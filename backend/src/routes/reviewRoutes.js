@@ -1,39 +1,17 @@
 // src/routes/reviewRoutes.js
 const express = require("express");
-const db = require("../db");
 const { authRequired } = require("../middleware/auth");
+const {
+  ReviewValidationError,
+  TARGETS,
+  createReview,
+  getOrderIfParticipant,
+  listOrderReviews,
+  listReviewsForClient,
+  listReviewsForSeller,
+} = require("../services/reviewService");
 
 const router = express.Router();
-const REVIEWS_TABLE = "reviews";
-
-const accountCte = `
-  WITH accounts AS (
-    SELECT s.id, COALESCE(s.store_name, s.name) AS name
-    FROM sellers s
-    UNION ALL
-    SELECT c.id, COALESCE(c.profile_name, c.name) AS name
-    FROM clients c
-  )
-`;
-
-// Vérifie qu'une commande existe bien entre l'acheteur et le vendeur avant d'autoriser un avis.
-const fetchOrderForReview = async (orderId, userId) => {
-  const orderRes = await db.query(
-    "SELECT id, buyer_id, seller_id, listing_id FROM orders WHERE id = $1",
-    [orderId]
-  );
-  const order = orderRes.rows[0];
-  if (!order) return null;
-
-  const isBuyer = order.buyer_id === userId;
-  const isSeller = order.seller_id === userId;
-
-  if (!isBuyer && !isSeller) {
-    return { forbidden: true };
-  }
-
-  return { order, isBuyer, isSeller };
-};
 
 /**
  * POST /api/reviews
@@ -41,48 +19,22 @@ const fetchOrderForReview = async (orderId, userId) => {
  */
 router.post("/", authRequired, async (req, res) => {
   try {
-    const { order_id, rating, comment } = req.body;
+    const { order_id, rating, comment, targetType, targetId } = req.body;
 
-    if (!order_id) {
-      return res.status(400).json({ message: "order_id requis" });
-    }
+    const review = await createReview({
+      orderId: order_id,
+      rating,
+      comment,
+      targetType,
+      targetId,
+      reviewer: req.user,
+    });
 
-    const normalizedRating = Number(rating);
-    if (!Number.isInteger(normalizedRating) || normalizedRating < 1 || normalizedRating > 5) {
-      return res.status(400).json({ message: "La note doit être un entier entre 1 et 5" });
-    }
-
-    const validation = await fetchOrderForReview(order_id, req.user.id);
-    if (!validation) {
-      return res.status(404).json({ message: "Commande introuvable" });
-    }
-    if (validation.forbidden) {
-      return res.status(403).json({ message: "Vous ne pouvez pas évaluer cette commande" });
-    }
-
-    const { order, isBuyer } = validation;
-    const revieweeId = isBuyer ? order.seller_id : order.buyer_id;
-    const productId = order.listing_id;
-
-    const existing = await db.query(
-      `SELECT id FROM ${REVIEWS_TABLE} WHERE order_id = $1 AND reviewer_id = $2`,
-      [order_id, req.user.id]
-    );
-    if (existing.rows[0]) {
-      return res
-        .status(400)
-        .json({ message: "Vous avez déjà laissé un avis pour cette commande" });
-    }
-
-    const result = await db.query(
-      `INSERT INTO ${REVIEWS_TABLE} (order_id, product_id, reviewer_id, reviewee_id, rating, comment)
-       VALUES ($1, $2, $3, $4, $5, $6)
-       RETURNING *`,
-      [order_id, productId, req.user.id, revieweeId, normalizedRating, comment || null]
-    );
-
-    res.status(201).json(result.rows[0]);
+    res.status(201).json(review);
   } catch (err) {
+    if (err instanceof ReviewValidationError) {
+      return res.status(err.status || 400).json({ message: err.message });
+    }
     console.error(err);
     res.status(500).json({ message: "Erreur serveur" });
   }
@@ -95,25 +47,44 @@ router.post("/", authRequired, async (req, res) => {
 router.get("/order/:orderId", authRequired, async (req, res) => {
   try {
     const orderId = req.params.orderId;
-    const validation = await fetchOrderForReview(orderId, req.user.id);
-    if (!validation) {
-      return res.status(404).json({ message: "Commande introuvable" });
-    }
-    if (validation.forbidden) {
-      return res.status(403).json({ message: "Accès refusé" });
-    }
+    await getOrderIfParticipant(orderId, req.user.id);
 
-    const reviews = await db.query(
-      `${accountCte}
-       SELECT r.*, a.name AS reviewer_name
-       FROM ${REVIEWS_TABLE} r
-       JOIN accounts a ON r.reviewer_id = a.id
-       WHERE r.order_id = $1
-       ORDER BY r.created_at ASC`,
-      [orderId]
-    );
+    const reviews = await listOrderReviews(orderId);
+    res.json(reviews);
+  } catch (err) {
+    if (err instanceof ReviewValidationError) {
+      const status = err.status || 400;
+      return res.status(status).json({ message: err.message });
+    }
+    console.error(err);
+    res.status(500).json({ message: "Erreur serveur" });
+  }
+});
 
-    res.json(reviews.rows);
+/**
+ * GET /api/reviews/seller/:sellerId
+ * Liste les avis reçus par un vendeur (publique).
+ */
+router.get("/seller/:sellerId", async (req, res) => {
+  try {
+    const sellerId = req.params.sellerId;
+    const reviews = await listReviewsForSeller(sellerId);
+    res.json(reviews);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Erreur serveur" });
+  }
+});
+
+/**
+ * GET /api/reviews/client/:clientId
+ * Liste les avis reçus par un acheteur (publique).
+ */
+router.get("/client/:clientId", async (req, res) => {
+  try {
+    const clientId = req.params.clientId;
+    const reviews = await listReviewsForClient(clientId);
+    res.json(reviews);
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Erreur serveur" });
@@ -122,26 +93,14 @@ router.get("/order/:orderId", authRequired, async (req, res) => {
 
 /**
  * GET /api/reviews/user/:userId
- * Liste les avis reçus par un utilisateur (publique).
+ * Route dépréciée : on nécessite désormais un targetType explicite pour éviter les collisions d'ID.
  */
 router.get("/user/:userId", async (req, res) => {
-  try {
-    const userId = req.params.userId;
-    const reviews = await db.query(
-      `${accountCte}
-       SELECT r.*, a.name AS reviewer_name
-       FROM ${REVIEWS_TABLE} r
-       JOIN accounts a ON r.reviewer_id = a.id
-       WHERE r.reviewee_id = $1
-       ORDER BY r.created_at DESC`,
-      [userId]
-    );
-
-    res.json(reviews.rows);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Erreur serveur" });
-  }
+  res.status(410).json({
+    message:
+      "Cette route est dépréciée. Utilisez /api/reviews/seller/:id ou /api/reviews/client/:id pour cibler un rôle explicite.",
+    allowedTargetTypes: Object.values(TARGETS),
+  });
 });
 
 module.exports = router;
