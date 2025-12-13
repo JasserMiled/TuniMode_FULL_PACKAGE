@@ -24,7 +24,7 @@ import {
 } from "react-icons/md";
 import { ArrowRightOnRectangleIcon } from "@heroicons/react/24/solid";
 
-/* ---------------- HAMBURGER ICON ---------------- */
+/* ================= HAMBURGER ICON ================= */
 function HamburgerIcon() {
   return (
     <div className="flex flex-col items-center gap-1.5">
@@ -35,19 +35,35 @@ function HamburgerIcon() {
   );
 }
 
-/* ---------------- APP HEADER ---------------- */
+/* ================= MEDIA QUERY HOOK ================= */
+function useIsDesktop() {
+  const [isDesktop, setIsDesktop] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 768px)");
+    const update = () => setIsDesktop(media.matches);
+
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+
+  return isDesktop;
+}
+
+/* ================= APP HEADER ================= */
 export default function AppHeader() {
+  const isDesktop = useIsDesktop();
+
   const router = useRouter();
   const searchParams = useSearchParams();
 
   const { user, logout } = useAuth();
   const { setSearch, lastSearch } = useSearch();
 
-  /* ---------------- DRAWERS ---------------- */
   const [navDrawerOpen, setNavDrawerOpen] = useState(false);
   const [userDrawerOpen, setUserDrawerOpen] = useState(false);
 
-  /* ---------------- SEARCH ---------------- */
   const [query, setQuery] = useState(
     searchParams.get("q") ?? lastSearch.query ?? ""
   );
@@ -59,13 +75,10 @@ export default function AppHeader() {
   useEffect(() => {
     const nextQuery =
       searchParams.get("query") ?? searchParams.get("q") ?? "";
-
     setQuery((prev) => (prev === nextQuery ? prev : nextQuery));
   }, [searchParams]);
 
-  /* ---------------- SELLER ROLE ---------------- */
-  const canCreateListing =
-    user?.role?.toLowerCase() === "seller";
+  const canCreateListing = user?.role?.toLowerCase() === "seller";
 
   /* ---------------- FILTER NORMALIZATION ---------------- */
   const normalizeSelection = (): QuickFiltersSelection => ({
@@ -78,35 +91,15 @@ export default function AppHeader() {
     deliveryAvailable: lastSearch.deliveryAvailable ?? null,
   });
 
-  const normalizedSelection = useMemo(
-    normalizeSelection,
-    [lastSearch]
-  );
-
+  const normalizedSelection = useMemo(normalizeSelection, [lastSearch]);
   const [lastFilters, setLastFilters] =
     useState<QuickFiltersSelection>(normalizedSelection);
 
-  const areSelectionsEqual = (
-    a: QuickFiltersSelection,
-    b: QuickFiltersSelection
-  ) =>
-    a.city === b.city &&
-    a.minPrice === b.minPrice &&
-    a.maxPrice === b.maxPrice &&
-    a.categoryId === b.categoryId &&
-    a.deliveryAvailable === b.deliveryAvailable &&
-    a.sizes.join(",") === b.sizes.join(",") &&
-    a.colors.join(",") === b.colors.join(",");
-
   useEffect(() => {
-    setLastFilters((prev) =>
-      areSelectionsEqual(prev, normalizedSelection)
-        ? prev
-        : normalizedSelection
-    );
+    setLastFilters(normalizedSelection);
   }, [normalizedSelection]);
 
-  /* ---------------- SEARCH HANDLER ---------------- */
+  /* ---------------- SEARCH ---------------- */
   const handleSearch = () => {
     const trimmed = query.trim();
     if (!trimmed) return;
@@ -116,26 +109,14 @@ export default function AppHeader() {
       query: trimmed,
     };
 
-    const nextUrl = buildResultsUrl(filters);
-
-    if (
-      lastSearch.query === trimmed &&
-      buildResultsUrl(lastSearch) === nextUrl
-    ) {
-      return;
-    }
-
     setSearch(filters);
-    router.push(nextUrl);
+    router.push(buildResultsUrl(filters));
   };
 
-  /* ---------------- FILTER HANDLERS ---------------- */
   const handleApplyFilters = (selection: QuickFiltersSelection) => {
-    const trimmed = query.trim();
-
     const filters: SearchFilters = {
       ...lastSearch,
-      query: trimmed,
+      query: query.trim(),
       city: selection.city ?? undefined,
       minPrice: selection.minPrice ?? undefined,
       maxPrice: selection.maxPrice ?? undefined,
@@ -145,35 +126,20 @@ export default function AppHeader() {
       deliveryAvailable: selection.deliveryAvailable ?? undefined,
     };
 
-    setLastFilters(selection);
     setSearch(filters);
     router.push(buildResultsUrl(filters));
   };
 
   const handleResetFilters = () => {
-    const trimmed = query.trim();
-
     const filters: SearchFilters = {
       ...lastSearch,
-      query: trimmed,
+      query: query.trim(),
     };
 
-    const emptySelection: QuickFiltersSelection = {
-      city: null,
-      minPrice: null,
-      maxPrice: null,
-      categoryId: null,
-      sizes: [],
-      colors: [],
-      deliveryAvailable: null,
-    };
-
-    setLastFilters(emptySelection);
     setSearch(filters);
     router.push(buildResultsUrl(filters));
   };
 
-  /* ---------------- DRAWER LINKS ---------------- */
   const drawerLinks = [
     { href: "/", label: "Accueil", Icon: MdHome },
     { href: "/about", label: "À propos", Icon: MdInfo },
@@ -181,84 +147,110 @@ export default function AppHeader() {
     { href: "/contact", label: "Contact", Icon: MdContactMail },
   ];
 
-  /* ================= RENDER ================= */
-  return (
-    <>
-      {/* ================= HEADER ================= */}
-      <header className="relative z-50 border-b border-neutral-200 bg-white">
-        {/* LEFT BURGER */}
+  /* ================= DESKTOP HEADER (ORIGINAL) ================= */
+  const DesktopHeader = () => (
+    <header className="relative z-50 border-b border-neutral-200 bg-white">
+      {/* LEFT BURGER */}
+      <button
+        onClick={() => setNavDrawerOpen(true)}
+        className="absolute left-6 top-1/2 -translate-y-1/2 p-3 hover:opacity-70 transition"
+        aria-label="Menu"
+      >
+        <HamburgerIcon />
+      </button>
+
+      {/* RIGHT BURGER */}
+      {user && (
         <button
-          onClick={() => setNavDrawerOpen(true)}
-          className="absolute left-6 top-1/2 -translate-y-1/2 p-3 hover:opacity-70 transition"
-          aria-label="Menu"
+          onClick={() => setUserDrawerOpen(true)}
+          className="absolute right-6 top-1/2 -translate-y-1/2 p-3 hover:opacity-70 transition"
+          aria-label="Menu utilisateur"
         >
           <HamburgerIcon />
         </button>
+      )}
 
-        {/* RIGHT BURGER (USER) */}
+<div className="max-w-6xl mx-auto px-4 py-2 pl-24 pr-24 flex items-center justify-center gap-3">
+        <Link href="/" className="flex items-center">
+          <img src="/tunimode_logo.svg" alt="TuniMode" className="h-6 w-auto" />
+        </Link>
+
+        <div className="flex-1 max-w-md">
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+            placeholder="Recherche…"
+            className="w-full rounded-md border border-neutral-200 px-4 py-2 text-sm outline-none"
+          />
+        </div>
+
+        <SegmentedSearchButton
+          onSearch={handleSearch}
+          onOpenFilters={() => setFiltersOpen(true)}
+        />
+
+{canCreateListing && isDesktop && (
+  <button
+    onClick={() => setListingModalOpen(true)}
+    className="ml-2 hidden lg:inline-flex px-4 py-2 rounded-full bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition"
+  >
+    Ajouter une annonce
+  </button>
+)}
+      </div>
+
+      {!user && (
+        <Link
+          href="/auth/login"
+          className="absolute right-16 top-1/2 -translate-y-1/2 flex items-center gap-1 text-sm font-semibold text-blue-900 hover:text-blue-800 transition"
+        >
+          <ArrowRightOnRectangleIcon className="w-6 h-5" />
+          Se connecter
+        </Link>
+      )}
+    </header>
+  );
+
+  /* ================= MOBILE HEADER ================= */
+  const MobileHeader = () => (
+    <header className="border-b border-neutral-200 bg-white px-4 py-2 space-y-2">
+      {/* ROW 1 */}
+      <div className="flex items-center gap-3">
+        <Link href="/" className="shrink-0">
+          <img src="/tunimode_logo.svg" alt="TuniMode" className="h-6 w-auto" />
+        </Link>
+
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+          placeholder="Recherche…"
+          className="flex-1 rounded-md border border-neutral-200 px-4 py-2 text-sm outline-none"
+        />
+
         {user && (
-          <button
-            onClick={() => setUserDrawerOpen(true)}
-            className="absolute right-6 top-1/2 -translate-y-1/2 p-3 hover:opacity-70 transition"
-            aria-label="Menu utilisateur"
-          >
+          <button onClick={() => setUserDrawerOpen(true)}>
             <HamburgerIcon />
           </button>
         )}
+      </div>
 
-        <div className="max-w-6xl mx-auto px-4 py-2 flex items-center justify-center gap-3">
-          {/* LOGO */}
-          <Link href="/" className="flex items-center">
-            <img
-              src="/tunimode_logo.svg"
-              alt="TuniMode"
-              className="h-6 w-auto"
-            />
-          </Link>
+      {/* ROW 2 */}
+      <div className="flex justify-center">
+        <SegmentedSearchButton
+          onSearch={handleSearch}
+          onOpenFilters={() => setFiltersOpen(true)}
+        />
+      </div>
+    </header>
+  );
 
-          {/* SEARCH */}
-          <div className="flex-1 max-w-md">
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-              placeholder="Recherche…"
-              className="w-full rounded-md border border-neutral-200 px-4 py-2 text-sm outline-none"
-            />
-          </div>
+  return (
+    <>
+      {isDesktop ? <DesktopHeader /> : <MobileHeader />}
 
-          {/* SEARCH + FILTERS (DESKTOP) */}
-          <div className="hidden md:block">
-            <SegmentedSearchButton
-              onSearch={handleSearch}
-              onOpenFilters={() => setFiltersOpen(true)}
-            />
-          </div>
-
-          {/* ADD LISTING (SELLER ONLY – DESKTOP) */}
-          {canCreateListing && (
-            <button
-              onClick={() => setListingModalOpen(true)}
-              className="hidden md:inline-flex ml-2 px-4 py-2 rounded-full bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition"
-            >
-              Ajouter une annonce
-            </button>
-          )}
-        </div>
-
-        {/* LOGIN (NOT CONNECTED) */}
-        {!user && (
-          <Link
-            href="/auth/login"
-            className="absolute right-16 top-1/2 -translate-y-1/2 flex items-center gap-1 text-sm font-semibold text-blue-900 hover:text-blue-800 transition"
-          >
-            <ArrowRightOnRectangleIcon className="w-6 h-5" />
-            Se connecter
-          </Link>
-        )}
-      </header>
-
-      {/* ================= NAV DRAWER ================= */}
+      {/* NAV DRAWER */}
       <Drawer
         open={navDrawerOpen}
         onClose={() => setNavDrawerOpen(false)}
@@ -284,84 +276,102 @@ export default function AppHeader() {
       </Drawer>
 
       {/* ================= USER DRAWER ================= */}
-      {user && (
-        <Drawer
-          open={userDrawerOpen}
-          onClose={() => setUserDrawerOpen(false)}
-          side="right"
-          title="Mon compte"
-        >
-          <nav className="py-4">
-            <ul className="space-y-1">
-              <li>
-                <Link
-                  href={`/profile/${user.id}`}
-                  onClick={() => setUserDrawerOpen(false)}
-                  className="block px-4 py-3 hover:bg-neutral-100"
-                >
-                  Mon profil
-                </Link>
-              </li>
+{user && (
+  <Drawer
+    open={userDrawerOpen}
+    onClose={() => setUserDrawerOpen(false)}
+    side="right"
+    title="Mon compte"
+  >
+    <nav className="py-4">
+      <ul className="space-y-1">
+        <li>
+          <Link
+            href={`/profile/${user.id}`}
+            onClick={() => setUserDrawerOpen(false)}
+            className="block px-4 py-3 hover:bg-neutral-100"
+          >
+            Mon profil
+          </Link>
+        </li>
 
-              <li>
-                <Link
-                  href="/favorites"
-                  onClick={() => setUserDrawerOpen(false)}
-                  className="block px-4 py-3 hover:bg-neutral-100"
-                >
-                  Mes favoris
-                </Link>
-              </li>
+        <li>
+          <Link
+            href="/favorites"
+            onClick={() => setUserDrawerOpen(false)}
+            className="block px-4 py-3 hover:bg-neutral-100"
+          >
+            Mes favoris
+          </Link>
+        </li>
 
-              {canCreateListing && (
-                <li>
-                  <Link
-                    href="/dashboard/listings"
-                    onClick={() => setUserDrawerOpen(false)}
-                    className="block px-4 py-3 hover:bg-neutral-100"
-                  >
-                    Mes annonces
-                  </Link>
-                </li>
-              )}
+        {canCreateListing && (
+          <>
+            <li>
+              <Link
+                href="/dashboard/listings"
+                onClick={() => setUserDrawerOpen(false)}
+                className="block px-4 py-3 hover:bg-neutral-100"
+              >
+                Mes annonces
+              </Link>
+            </li>
 
-              <li>
-                <Link
-                  href="/orders"
-                  onClick={() => setUserDrawerOpen(false)}
-                  className="block px-4 py-3 hover:bg-neutral-100"
-                >
-                  Mes commandes
-                </Link>
-              </li>
+            {/* 👉 AJOUT : créer une annonce (mobile-friendly) */}
+{!isDesktop && (
+  <li>
+    <button
+      onClick={() => {
+        setListingModalOpen(true);
+        setUserDrawerOpen(false);
+      }}
+      className="w-full text-left px-4 py-3 hover:bg-neutral-100 font-medium text-blue-700"
+    >
+      Ajouter une annonce
+    </button>
+  </li>
+)}
+          </>
+        )}
 
-              <li>
-                <Link
-                  href="/account/settings"
-                  onClick={() => setUserDrawerOpen(false)}
-                  className="block px-4 py-3 hover:bg-neutral-100"
-                >
-                  Paramètres
-                </Link>
-              </li>
+        <li>
+          <Link
+            href="/orders"
+            onClick={() => setUserDrawerOpen(false)}
+            className="block px-4 py-3 hover:bg-neutral-100"
+          >
+            Mes commandes
+          </Link>
+        </li>
 
-              <li className="border-t mt-2 pt-2">
-                <button
-                  onClick={() => {
-                    logout();
-                    setUserDrawerOpen(false);
-                  }}
-                  className="w-full text-left px-4 py-3 text-red-600 hover:bg-neutral-100"
-                >
-                  Se déconnecter
-                </button>
-              </li>
-            </ul>
-          </nav>
-        </Drawer>
-      )}
+        <li>
+          <Link
+            href="/account/settings"
+            onClick={() => setUserDrawerOpen(false)}
+            className="block px-4 py-3 hover:bg-neutral-100"
+          >
+            Paramètres
+          </Link>
+        </li>
 
-      {/* ================= MODALS ================= */}
+        <li className="border-t mt-2 pt-2">
+          <button
+            onClick={() => {
+              logout();
+              setUserDrawerOpen(false);
+            }}
+            className="w-full text-left px-4 py-3 text-red-600 hover:bg-neutral-100"
+          >
+            Se déconnecter
+          </button>
+        </li>
+      </ul>
+    </nav>
+  </Drawer>
+)}
+
+
+      {/* MODALS */}
       {filtersOpen && (
         <QuickFiltersDialog
           open={filtersOpen}

@@ -353,7 +353,7 @@ const [showFullDescription, setShowFullDescription] = useState(false);
   {listing.description && (
     <button
       onClick={() => setShowFullDescription((v) => !v)}
-      className="text-[#036BC3] font-semibold mt-1 hover:underline"
+      className="text-[#036BC3] font-bold mt-1 hover:underline"
     >
       {showFullDescription ? "Voir moins" : "Voir plus"}
     </button>

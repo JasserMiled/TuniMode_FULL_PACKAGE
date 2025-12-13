@@ -27,7 +27,7 @@ export function TabMenu<T extends string>({
           onClick={() => onChange(tab.key)}
           className={`px-6 py-2 font-semibold transition ${
             activeKey === tab.key
-              ? "border-b-2 border-blue-600 text-blue-600"
+              ? "border-b-2 border-[#036BC3] text-[#036BC3]"
               : "text-gray-500"
           }`}
         >
