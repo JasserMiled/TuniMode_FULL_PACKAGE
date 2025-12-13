@@ -344,11 +344,12 @@ export default function OrderDetailPage() {
   const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!order) return;
+    const normalizedRating = Math.min(5, Math.max(1, Math.round(reviewRating)));
     setIsSubmittingReview(true);
     try {
       await ApiService.submitReview({
         orderId: order.id,
-        rating: reviewRating,
+        rating: normalizedRating,
         comment: reviewComment.trim() || undefined,
       });
       const refreshed = await ApiService.fetchOrderReviews(order.id);
