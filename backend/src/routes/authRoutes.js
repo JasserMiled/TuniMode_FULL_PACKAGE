@@ -147,7 +147,10 @@ router.put("/me", verifyToken, async (req, res) => {
       date_of_birth,
     } = req.body;
 
-    const user = await userModel.getUserById(req.user.id, { includePassword: true });
+    const user = await userModel.getUserById(req.user.id, {
+      includePassword: true,
+      role: req.user.role,
+    });
     if (!user) {
       return res.status(404).json({ message: "Utilisateur introuvable" });
     }
@@ -202,7 +205,22 @@ router.get("/user/:id", async (req, res) => {
       return res.status(400).json({ message: "Identifiant utilisateur invalide" });
     }
 
-    const user = await userModel.getUserById(userId);
+    const authHeader = req.headers.authorization || "";
+    const [scheme, token] = authHeader.split(" ");
+    let role;
+
+    if (scheme === "Bearer" && token) {
+      try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        if (decoded?.id === userId) {
+          role = decoded.role;
+        }
+      } catch (err) {
+        console.warn("Token provided for /user/:id could not be verified", err.message);
+      }
+    }
+
+    const user = await userModel.getUserById(userId, { role });
     if (!user) {
       return res.status(404).json({ message: "Utilisateur introuvable" });
     }

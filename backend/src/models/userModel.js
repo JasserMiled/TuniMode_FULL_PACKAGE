@@ -63,8 +63,17 @@ async function getUserByEmail(email, options = {}) {
 }
 
 async function getUserById(userId, options = {}) {
-  const query = `${accountCte} ${buildSelect(options)} WHERE a.id = $1`;
-  const { rows } = await db.query(query, [userId]);
+  const { includePassword = false, role } = options;
+  const params = [userId];
+  let whereClause = "WHERE a.id = $1";
+
+  if (role) {
+    params.push(role);
+    whereClause += ` AND a.role = $${params.length}`;
+  }
+
+  const query = `${accountCte} ${buildSelect({ includePassword })} ${whereClause}`;
+  const { rows } = await db.query(query, params);
   return rows[0];
 }
 
@@ -108,7 +117,7 @@ async function createUser({
       ]
     );
 
-    return getUserById(rows[0].id);
+    return getUserById(rows[0].id, { role });
   }
 
   const { rows } = await db.query(
@@ -127,7 +136,7 @@ async function createUser({
     ]
   );
 
-  return getUserById(rows[0].id);
+  return getUserById(rows[0].id, { role });
 }
 
 async function updateUser(userId, role, {
@@ -200,7 +209,7 @@ async function updateUser(userId, role, {
   }
 
   if (!roleSpecificUpdates.length) {
-    return getUserById(userId);
+    return getUserById(userId, { role });
   }
 
   values.push(userId);
@@ -208,7 +217,7 @@ async function updateUser(userId, role, {
   const query = `UPDATE ${tableName} SET ${roleSpecificUpdates.join(", ")}, updated_at = NOW() WHERE id = $${idx} RETURNING id`;
   await db.query(query, values);
 
-  return getUserById(userId);
+  return getUserById(userId, { role });
 }
 
 async function deleteUserById(userId) {
