@@ -7,9 +7,11 @@ const router = express.Router();
 
 const accountCte = `
   WITH accounts AS (
-    SELECT id, COALESCE(store_name, name) AS name FROM sellers
-    UNION ALL
-    SELECT id, COALESCE(profile_name, name) AS name FROM clients
+    SELECT
+      COALESCE(s.id, c.id) AS id,
+      COALESCE(s.store_name, s.name, c.profile_name, c.name) AS name
+    FROM sellers s
+    FULL JOIN clients c ON c.id = s.id
   )
 `;
 
