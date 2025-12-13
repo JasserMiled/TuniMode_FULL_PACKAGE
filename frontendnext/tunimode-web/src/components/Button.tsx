@@ -17,11 +17,11 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const getStyles = (variant: ButtonVariant, size: ButtonSize, hover: boolean) => {
-  const sizes = {
-    sm: { padding: "6px 12px", fontSize: "14px" },
-    md: { padding: "10px 16px", fontSize: "16px" },
-    lg: { padding: "14px 24px", fontSize: "18px" },
-  };
+const sizes = {
+  sm: { padding: "8px 16px", fontSize: "14px" },
+  md: { padding: "10px 18px", fontSize: "16px" },
+  lg: { padding: "14px 26px", fontSize: "18px" },
+};
 
   const variants = {
     primary: {
@@ -29,11 +29,11 @@ const getStyles = (variant: ButtonVariant, size: ButtonSize, hover: boolean) => 
       color: "#fff",
       border: "none",
     },
-    secondary: {
-      backgroundColor: hover ? "rgba(39, 101, 245, 0.08)" : "transparent",
-      color: colors.primary,
-      border: `2px solid ${colors.primary}`,
-    },
+secondary: {
+  backgroundColor: hover ? "rgba(2, 90, 159, 0.08)" : "transparent",
+  color: colors.primary,
+  border: `1.5px solid ${colors.primary}`,
+},
     success: {
       backgroundColor: hover ? "#66BB6A" : colors.success,
       color: "#fff",

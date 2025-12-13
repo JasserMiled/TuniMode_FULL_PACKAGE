@@ -10,7 +10,7 @@ import AppHeader from "@/src/components/AppHeader";
 import { useAuth } from "@/src/context/AuthContext";
 import VendorCard from "@/src/components/VendorCard";
 import TabMenu from "@/src/components/TabMenu";
-
+import RatingStars from "@/src/components/RatingStars";
 
 type Review = {
   id: number;
@@ -103,13 +103,18 @@ export default function ProfilePage() {
             padding="p-5" // tu peux réduire si tu veux une version compacte
           />
         )}
+{user?.description && (
+  <div className="p-2 -mt-3 ml-4">
+    <h2 className="text-lg font-semibold mb-2 text-neutral-800">
+      À propos de la boutique
+    </h2>
+    <p className="text-neutral-700 whitespace-pre-line">
+      {user.description}
+    </p>
+  </div>
+)}
 
-        {user?.description && (
-          <div className="bg-white border rounded-xl p-4 shadow-sm">
-            <h2 className="text-lg font-semibold mb-2">À propos de la boutique</h2>
-            <p className="text-neutral-700 whitespace-pre-line">{user.description}</p>
-          </div>
-        )}
+
 
         {/* ===================== */}
         {/* ✅ TAB BAR */}
@@ -146,7 +151,7 @@ export default function ProfilePage() {
         {/* ✅ TAB AVIS */}
         {/* ===================== */}
         {activeTab === "avis" && (
-          <div className="py-6 space-y-4">
+          <div className="space-y-4">
             {reviews.length === 0 ? (
               <p className="text-neutral-500 text-center">
                 Cet utilisateur n’a pas encore reçu d’avis.
@@ -154,28 +159,28 @@ export default function ProfilePage() {
             ) : (
               reviews.map((review) => (
                 <div
-                  key={review.id}
-                  className="bg-white border rounded-xl p-4 shadow-sm"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="text-yellow-500 font-semibold">
-                      ⭐ {review.rating}/5
-                    </span>
-                    <span className="text-neutral-500 text-sm">
-                      {new Date(review.createdAt).toLocaleDateString()}
-                    </span>
-                  </div>
+  key={review.id}
+  className="bg-gray-100 rounded-xl p-4 shadow-md"
+>
+  <div className="flex items-center gap-2">
+<RatingStars rating={review.rating} size="md" />
 
-                  {review.comment && (
-                    <p className="mt-2 text-neutral-800">{review.comment}</p>
-                  )}
+    <span className="text-neutral-500 text-sm">
+      {new Date(review.createdAt).toLocaleDateString()}
+    </span>
+  </div>
 
-                  {review.reviewerName && (
-                    <p className="mt-1 text-neutral-500 text-sm">
-                      — {review.reviewerName}
-                    </p>
-                  )}
-                </div>
+  {review.comment && (
+    <p className="mt-2 text-neutral-800">{review.comment}</p>
+  )}
+
+  {review.reviewerName && (
+    <p className="mt-1 text-neutral-500 text-sm">
+      — {review.reviewerName}
+    </p>
+  )}
+</div>
+
               ))
             )}
           </div>

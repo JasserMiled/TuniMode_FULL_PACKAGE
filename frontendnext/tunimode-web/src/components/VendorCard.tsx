@@ -3,6 +3,8 @@
 import { KeyboardEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiService } from "@/src/services/api";
+import Button from "@/src/components/Button";
+import RatingStars from "@/src/components/RatingStars";
 
 type Props = {
   sellerId: number;
@@ -98,11 +100,16 @@ export default function VendorCard({
         <div>
           <h1 className="font-semibold">{sellerName}</h1>
 
-          {sellerRating !== null ? (
-            <p className="text-neutral-600">⭐ {sellerRating} / 5 ({sellerReviews} avis)</p>
-          ) : (
-            <p className="text-neutral-500">Aucun avis</p>
-          )}
+{sellerRating !== null ? (
+  <div className="flex items-center gap-2 text-sm text-neutral-600">
+    <RatingStars rating={sellerRating} />
+    <span>({sellerReviews} avis)</span>
+  </div>
+) : (
+  <p className="text-neutral-500">Aucun avis</p>
+)}
+
+
 
           <p className="text-neutral-500">
             📍 {sellerAddress ?? "Adresse non renseignée"}
@@ -111,15 +118,18 @@ export default function VendorCard({
       </div>
 
       {showEditButton && (
-        <button
-          onClick={(event) => {
-            event.stopPropagation();
-            router.push("/account/settings");
-          }}
-          className="px-4 py-2 border rounded-lg text-blue-600 hover:bg-blue-50"
-        >
-          Modifier profil
-        </button>
+<Button
+  variant="secondary"
+  size="sm"
+  className="px-4 py-2"
+  onClick={(event) => {
+    event.stopPropagation();
+    router.push("/account/settings");
+  }}
+>
+  Modifier profil
+</Button>
+
       )}
     </div>
   );
