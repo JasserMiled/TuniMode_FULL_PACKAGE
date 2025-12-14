@@ -287,7 +287,7 @@ export default function AppHeader() {
       <ul className="space-y-1">
         <li>
           <Link
-            href={`/profile/${user.id}`}
+            href={`/profile/${user.role}/${user.id}`}
             onClick={() => setUserDrawerOpen(false)}
             className="block px-4 py-3 hover:bg-neutral-100"
           >

@@ -387,12 +387,17 @@ export const ApiService = {
     return res.ok;
   },
 
-  async fetchUserProfile(userId: number): Promise<User> {
-    const res = await fetch(`${baseURL}/api/auth/user/${userId}`, {
-      headers: jsonHeaders(true),
+  async fetchUserProfile(role: "client" | "seller", userId: number): Promise<User> {
+    const res = await fetch(`${baseURL}/api/${role}s/${userId}`, {
+      headers: jsonHeaders(),
     });
-    const data = await handleResponse<{ user: User }>(res, "Impossible de charger le profil utilisateur");
-    return normalizeUser(data.user);
+
+    const data = await handleResponse<UserLike>(
+      res,
+      "Impossible de charger le profil utilisateur"
+    );
+
+    return normalizeUser({ ...data, role });
   },
 
   async fetchListings(params: {
@@ -442,11 +447,14 @@ export const ApiService = {
     return normalizeListing(data);
   },
 
-  async fetchUserListings(userId: number): Promise<Listing[]> {
-    const res = await fetch(`${baseURL}/api/listings/user/${userId}`, {
+  async fetchSellerListings(sellerId: number): Promise<Listing[]> {
+    const res = await fetch(`${baseURL}/api/sellers/${sellerId}/listings`, {
       headers: jsonHeaders(),
     });
-    const data = await handleResponse<Listing[]>(res, "Impossible de charger les annonces de cet utilisateur");
+    const data = await handleResponse<Listing[]>(
+      res,
+      "Impossible de charger les annonces de ce vendeur"
+    );
     return data.map(normalizeListing);
   },
 
@@ -651,31 +659,31 @@ export const ApiService = {
     return handleResponse<Order>(res, "Impossible de refuser la réception");
   },
 
-async fetchSellerReviews(sellerId: number) {
-  const res = await fetch(`${baseURL}/api/reviews/seller/${sellerId}`, {
-    headers: jsonHeaders(),
-  });
+  async fetchSellerReviews(sellerId: number) {
+    const res = await fetch(`${baseURL}/api/sellers/${sellerId}/reviews`, {
+      headers: jsonHeaders(),
+    });
 
-  const reviews = await handleResponse<any[]>(
-    res,
-    "Impossible de charger les avis du vendeur"
-  );
+    const reviews = await handleResponse<any[]>(
+      res,
+      "Impossible de charger les avis du vendeur"
+    );
 
-  return reviews.map(normalizeReview);
-},
+    return reviews.map(normalizeReview);
+  },
 
-async fetchClientReviews(clientId: number) {
-  const res = await fetch(`${baseURL}/api/reviews/client/${clientId}`, {
-    headers: jsonHeaders(),
-  });
+  async fetchClientReviews(clientId: number) {
+    const res = await fetch(`${baseURL}/api/clients/${clientId}/reviews`, {
+      headers: jsonHeaders(),
+    });
 
-  const reviews = await handleResponse<any[]>(
-    res,
-    "Impossible de charger les avis du client"
-  );
+    const reviews = await handleResponse<any[]>(
+      res,
+      "Impossible de charger les avis du client"
+    );
 
-  return reviews.map(normalizeReview);
-},
+    return reviews.map(normalizeReview);
+  },
 
 
   async fetchOrderReviews(orderId: number): Promise<Review[]> {

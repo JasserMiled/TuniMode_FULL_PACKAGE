@@ -55,7 +55,7 @@ const [showFullDescription, setShowFullDescription] = useState(false);
       setSelectedImage(data.imageUrls?.[0] ?? data.imageUrl ?? null);
 
       if (data.sellerId) {
-        const res = await ApiService.fetchUserListings(data.sellerId);
+        const res = await ApiService.fetchSellerListings(data.sellerId);
         setSellerListings(res.filter((x) => x.id !== id));
       }
     } catch (e: any) {

@@ -35,7 +35,7 @@ export default function ClientCard({
 
   // Fetch basic profile + avatar
   useEffect(() => {
-    ApiService.fetchUserProfile(clientId).then((profile) => {
+    ApiService.fetchUserProfile("client", clientId).then((profile) => {
       setClientName(profile.name);
       setClientAddress(profile.address ?? null);
 
@@ -69,7 +69,7 @@ export default function ClientCard({
 
 
   const goToClientProfile = () => {
-    router.push(`/profile/${clientId}`);
+    router.push(`/profile/client/${clientId}`);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {

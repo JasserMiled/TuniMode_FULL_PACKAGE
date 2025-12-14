@@ -196,40 +196,17 @@ router.put("/me", verifyToken, async (req, res) => {
 });
 
 // GET /api/auth/user/:id
-// Récupère les informations publiques d'un utilisateur
-router.get("/user/:id", async (req, res) => {
-  try {
-    const userId = Number(req.params.id);
-
-    if (!Number.isInteger(userId) || userId <= 0) {
-      return res.status(400).json({ message: "Identifiant utilisateur invalide" });
-    }
-
-    const authHeader = req.headers.authorization || "";
-    const [scheme, token] = authHeader.split(" ");
-    let role;
-
-    if (scheme === "Bearer" && token) {
-      try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        if (decoded?.id === userId) {
-          role = decoded.role;
-        }
-      } catch (err) {
-        console.warn("Token provided for /user/:id could not be verified", err.message);
-      }
-    }
-
-    const user = await userModel.getUserById(userId, { role });
-    if (!user) {
-      return res.status(404).json({ message: "Utilisateur introuvable" });
-    }
-
-    return res.json({ user });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Erreur serveur" });
-  }
+// Legacy entry point kept for backward compatibility: explicit role routes replace
+// this ambiguous lookup to avoid client/seller ID collisions.
+router.get("/user/:id", (req, res) => {
+  res.status(410).json({
+    message:
+      "Cette route est dépréciée. Utilisez /api/clients/:id ou /api/sellers/:id pour des profils publics sans collision d'identifiant.",
+    replacements: {
+      client: "/api/clients/:id",
+      seller: "/api/sellers/:id",
+    },
+  });
 });
 
 // DELETE /api/auth/me
