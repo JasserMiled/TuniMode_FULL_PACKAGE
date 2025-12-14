@@ -39,7 +39,7 @@ export default function VendorCard({
 
   // Fetch basic profile + avatar
   useEffect(() => {
-    ApiService.fetchUserProfile(sellerId).then((profile) => {
+    ApiService.fetchUserProfile("seller", sellerId).then((profile) => {
       setSellerName(profile.name);
       setSellerAddress(profile.address ?? null);
 
@@ -58,7 +58,7 @@ useEffect(() => {
 
 
   const goToSellerProfile = () => {
-    router.push(`/profile/${sellerId}`);
+    router.push(`/profile/seller/${sellerId}`);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
