@@ -9,6 +9,7 @@ import ListingsGrid from "@/src/components/ListingsGrid";
 import AppHeader from "@/src/components/AppHeader";
 import { useAuth } from "@/src/context/AuthContext";
 import VendorCard from "@/src/components/VendorCard";
+import ClientCard from "@/src/components/ClientCard";
 import TabMenu from "@/src/components/TabMenu";
 import RatingStars from "@/src/components/RatingStars";
 
@@ -100,19 +101,31 @@ export default function ProfilePage() {
       <div className="max-w-6xl mx-auto px-4 py-6 space-y-6">
         {error && <p className="text-red-600">{error}</p>}
 
-        {user && (
-          <VendorCard
-            sellerId={userId}
-            name={user.name}
-            avatarUrl={user.avatarUrl}
-            rating={averageRating ? Number(averageRating) : null}
-            reviewsCount={reviews.length}
-            address={user.address}
-            showEditButton={isCurrentUser}
-            avatarSize={80}
-            padding="p-5"
-          />
-        )}
+        {user &&
+          (isSellerProfile ? (
+            <VendorCard
+              sellerId={userId}
+              name={user.name}
+              avatarUrl={user.avatarUrl}
+              rating={averageRating ? Number(averageRating) : null}
+              reviewsCount={reviews.length}
+              address={user.address}
+              showEditButton={isCurrentUser}
+              avatarSize={80}
+              padding="p-5"
+            />
+          ) : (
+            <ClientCard
+              clientId={userId}
+              name={user.name}
+              avatarUrl={user.avatarUrl}
+              rating={averageRating ? Number(averageRating) : null}
+              reviewsCount={reviews.length}
+              address={user.address}
+              avatarSize={80}
+              padding="p-5"
+            />
+          ))}
 
         {user?.description && (
           <div className="p-2 -mt-3 ml-4">
