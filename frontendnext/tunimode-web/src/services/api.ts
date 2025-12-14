@@ -651,16 +651,32 @@ export const ApiService = {
     return handleResponse<Order>(res, "Impossible de refuser la réception");
   },
 
-  async fetchUserReviews(userId: number): Promise<Review[]> {
-    const res = await fetch(`${baseURL}/api/reviews/user/${userId}`, {
-      headers: jsonHeaders(),
-    });
-    const reviews = await handleResponse<ReviewLike[]>(
-      res,
-      "Impossible de charger les avis de cet utilisateur"
-    );
-    return reviews.map(normalizeReview);
-  },
+async fetchSellerReviews(sellerId: number) {
+  const res = await fetch(`${baseURL}/api/reviews/seller/${sellerId}`, {
+    headers: jsonHeaders(),
+  });
+
+  const reviews = await handleResponse<any[]>(
+    res,
+    "Impossible de charger les avis du vendeur"
+  );
+
+  return reviews.map(normalizeReview);
+},
+
+async fetchClientReviews(clientId: number) {
+  const res = await fetch(`${baseURL}/api/reviews/client/${clientId}`, {
+    headers: jsonHeaders(),
+  });
+
+  const reviews = await handleResponse<any[]>(
+    res,
+    "Impossible de charger les avis du client"
+  );
+
+  return reviews.map(normalizeReview);
+},
+
 
   async fetchOrderReviews(orderId: number): Promise<Review[]> {
     const res = await fetch(`${baseURL}/api/reviews/order/${orderId}`, {
@@ -673,20 +689,30 @@ export const ApiService = {
     return reviews.map(normalizeReview);
   },
 
-  async submitReview(payload: { orderId: number; rating: number; comment?: string }): Promise<Review> {
-    const res = await fetch(`${baseURL}/api/reviews`, {
-      method: "POST",
-      headers: jsonHeaders(true),
-      body: JSON.stringify({
-        order_id: payload.orderId,
-        rating: payload.rating,
-        comment: payload.comment,
-      }),
-    });
-    const review = await handleResponse<ReviewLike>(
-      res,
-      "Impossible d'enregistrer votre avis pour cette commande"
-    );
-    return normalizeReview(review);
-  },
+  async submitReview(payload: {
+  orderId: number;
+  rating: number;
+  comment?: string;
+  targetType: "CLIENT" | "SELLER";
+  targetId: number;
+}): Promise<Review> {
+  const res = await fetch(`${baseURL}/api/reviews`, {
+    method: "POST",
+    headers: jsonHeaders(true),
+    body: JSON.stringify({
+      order_id: payload.orderId,
+      rating: payload.rating,
+      comment: payload.comment,
+      targetType: payload.targetType,
+      targetId: payload.targetId,
+    }),
+  });
+
+  const review = await handleResponse<ReviewLike>(
+    res,
+    "Impossible d'enregistrer votre avis pour cette commande"
+  );
+
+  return normalizeReview(review);
+},
 };

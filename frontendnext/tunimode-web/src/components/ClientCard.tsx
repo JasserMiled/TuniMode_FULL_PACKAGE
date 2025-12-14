@@ -46,19 +46,27 @@ export default function ClientCard({
 
   // FETCH REVIEWS TO COMPUTE RATING
   useEffect(() => {
-    ApiService.fetchUserReviews(clientId).then((reviews) => {
+  ApiService.fetchClientReviews(clientId)
+    .then((reviews) => {
       if (reviews.length === 0) {
         setClientRating(null);
         setClientReviews(0);
         return;
       }
 
-      const avg = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
+      const avg =
+        reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
 
       setClientRating(Number(avg.toFixed(1)));
       setClientReviews(reviews.length);
+    })
+    .catch((e) => {
+      console.error("Failed to load client reviews", e);
+      setClientRating(null);
+      setClientReviews(0);
     });
-  }, [clientId]);
+}, [clientId]);
+
 
   const goToClientProfile = () => {
     router.push(`/profile/${clientId}`);

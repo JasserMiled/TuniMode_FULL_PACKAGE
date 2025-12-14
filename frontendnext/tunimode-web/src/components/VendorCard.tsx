@@ -50,21 +50,12 @@ export default function VendorCard({
 
 
   // FETCH REVIEWS TO COMPUTE RATING  ← MISSING BEFORE
-  useEffect(() => {
-    ApiService.fetchUserReviews(sellerId).then((reviews) => {
-      if (reviews.length === 0) {
-        setSellerRating(null);
-        setSellerReviews(0);
-        return;
-      }
+useEffect(() => {
+  setSellerRating(rating ?? null);
+  setSellerReviews(reviewsCount ?? 0);
+}, [rating, reviewsCount]);
 
-      const avg =
-        reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
 
-      setSellerRating(Number(avg.toFixed(1)));
-      setSellerReviews(reviews.length);
-    });
-  }, [sellerId]);
 
   const goToSellerProfile = () => {
     router.push(`/profile/${sellerId}`);
@@ -76,6 +67,7 @@ export default function VendorCard({
       goToSellerProfile();
     }
   };
+console.log("VendorCard rating =", sellerRating);
 
   return (
     <div

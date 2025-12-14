@@ -37,28 +37,33 @@ export default function ProfilePage() {
   const isClient = user?.role === "client";
 
   useEffect(() => {
-    if (!userId) return;
+  if (!userId) return;
 
-    ApiService.fetchUserProfile(userId)
-      .then((profile) =>
-        setUser({
-          ...profile,
-          avatarUrl:
-            ApiService.resolveImageUrl(profile.avatarUrl ?? null) ??
-            profile.avatarUrl ??
-            null,
-        })
-      )
-      .catch((e) => setError(e.message));
+  ApiService.fetchUserProfile(userId)
+    .then((profile) => {
+      setUser(profile);
+    })
+    .catch((e) => setError(e.message));
 
-    ApiService.fetchUserListings(userId)
-      .then(setListings)
-      .catch(() => {});
+  ApiService.fetchUserListings(userId)
+    .then(setListings)
+    .catch(() => {});
+}, [userId]);
+useEffect(() => {
+  if (!user) return;
 
-    ApiService.fetchUserReviews(userId)
+  console.log("PROFILE USER READY", user.role);
+
+  if (user.role === "seller") {
+    ApiService.fetchSellerReviews(user.id)
       .then(setReviews)
       .catch(() => {});
-  }, [userId]);
+  } else {
+    ApiService.fetchClientReviews(user.id)
+      .then(setReviews)
+      .catch(() => {});
+  }
+}, [user]);
 
   const averageRating =
     reviews.length > 0

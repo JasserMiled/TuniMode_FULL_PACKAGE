@@ -341,29 +341,45 @@ export default function OrderDetailPage() {
     user && reviews.some((review) => review.reviewerId === user.id)
   );
 
-  const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!order) return;
-    const normalizedRating = Math.min(5, Math.max(1, Math.round(reviewRating)));
-    setIsSubmittingReview(true);
-    try {
-      await ApiService.submitReview({
-        orderId: order.id,
-        rating: normalizedRating,
-        comment: reviewComment.trim() || undefined,
-      });
-      const refreshed = await ApiService.fetchOrderReviews(order.id);
-      setReviews(refreshed);
-      setShowReviewForm(false);
-      setReviewComment("");
-      setReviewRating(5);
-      setReviewsError(null);
-    } catch (e) {
-      setReviewsError(extractError(e));
-    } finally {
-      setIsSubmittingReview(false);
-    }
-  };
+const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
+  event.preventDefault();
+  if (!order || !user) return;
+
+  const normalizedRating = Math.min(5, Math.max(1, Math.round(reviewRating)));
+
+  // 👉 Determine review target
+  const isClient = user.role === "client";
+  const targetType = isClient ? "SELLER" : "CLIENT";
+  const targetId = isClient ? order.sellerId : order.clientId;
+
+  if (!targetId) {
+    setReviewsError("Impossible de déterminer la cible de l’évaluation");
+    return;
+  }
+
+  setIsSubmittingReview(true);
+
+  try {
+    await ApiService.submitReview({
+      orderId: order.id,
+      rating: normalizedRating,
+      comment: reviewComment.trim() || undefined,
+      targetType,
+      targetId,
+    });
+
+    const refreshed = await ApiService.fetchOrderReviews(order.id);
+    setReviews(refreshed);
+    setShowReviewForm(false);
+    setReviewComment("");
+    setReviewRating(5);
+    setReviewsError(null);
+  } catch (e) {
+    setReviewsError(extractError(e));
+  } finally {
+    setIsSubmittingReview(false);
+  }
+};
 
   return (
     <Protected>

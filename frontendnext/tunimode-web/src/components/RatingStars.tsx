@@ -24,7 +24,7 @@ export default function RatingStars({
           if (diff >= 1) {
             return (
               <span key={i} className={`${starSize} text-yellow-500`}>
-                ⭐
+                ★
               </span>
             );
           }
@@ -32,14 +32,14 @@ export default function RatingStars({
           if (diff >= 0.5) {
             return (
               <span key={i} className={`${starSize} text-yellow-400`}>
-                ⭐
+                ★
               </span>
             );
           }
 
           return (
             <span key={i} className={`${starSize} text-gray-300`}>
-              ⭐
+              ☆
             </span>
           );
         })}
