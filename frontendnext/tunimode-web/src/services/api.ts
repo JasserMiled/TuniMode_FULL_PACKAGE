@@ -389,7 +389,7 @@ export const ApiService = {
 
   async fetchUserProfile(userId: number): Promise<User> {
     const res = await fetch(`${baseURL}/api/auth/user/${userId}`, {
-      headers: jsonHeaders(),
+      headers: jsonHeaders(true),
     });
     const data = await handleResponse<{ user: User }>(res, "Impossible de charger le profil utilisateur");
     return normalizeUser(data.user);
