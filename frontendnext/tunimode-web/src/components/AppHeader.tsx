@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { useAuth } from "@/src/context/AuthContext";
 import { useSearch, SearchFilters } from "@/src/context/SearchContext";
+import { MdAdd  } from "react-icons/md";
 
 import SegmentedSearchButton from "./SegmentedSearchButton";
 import QuickFiltersDialog, {
@@ -21,29 +23,38 @@ import {
   MdInfo,
   MdDescription,
   MdContactMail,
+    MdPerson,
+  MdFavorite,
+  MdListAlt,
+  MdAddBox,
+  MdShoppingBag,
+  MdSettings,
+  MdLogout,
 } from "react-icons/md";
 import { ArrowRightOnRectangleIcon } from "@heroicons/react/24/solid";
 
 /* ================= HAMBURGER ICON ================= */
 function HamburgerIcon() {
   return (
-    <div className="flex flex-col items-center gap-1.5">
-      <span className="block w-6 h-[2.5px] bg-neutral-900 rounded-full" />
-      <span className="block w-6 h-[2.5px] bg-neutral-900 rounded-full" />
-      <span className="block w-6 h-[2.5px] bg-neutral-900 rounded-full" />
+    <div className="flex flex-col items-center gap-[3px]">
+      <span className="block w-6 h-[2px] bg-neutral-900 rounded-full" />
+      <span className="block w-6 h-[2px] bg-neutral-900 rounded-full" />
+      <span className="block w-6 h-[2px] bg-neutral-900 rounded-full" />
     </div>
   );
 }
 
 /* ================= MEDIA QUERY HOOK ================= */
 function useIsDesktop() {
-  const [isDesktop, setIsDesktop] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(() => {
+    if (typeof window === "undefined") return true; // SSR safe
+    return window.matchMedia("(min-width: 768px)").matches;
+  });
 
   useEffect(() => {
     const media = window.matchMedia("(min-width: 768px)");
     const update = () => setIsDesktop(media.matches);
 
-    update();
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
@@ -51,15 +62,20 @@ function useIsDesktop() {
   return isDesktop;
 }
 
+
 /* ================= APP HEADER ================= */
 export default function AppHeader() {
   const isDesktop = useIsDesktop();
+const inputRef = useRef<HTMLInputElement>(null);
 
   const router = useRouter();
   const searchParams = useSearchParams();
+  const urlQuery = searchParams.get("q") ?? "";
+const lastUrlQueryRef = useRef(urlQuery);
 
   const { user, logout } = useAuth();
   const { setSearch, lastSearch } = useSearch();
+const isTypingRef = useRef(false);
 
   const [navDrawerOpen, setNavDrawerOpen] = useState(false);
   const [userDrawerOpen, setUserDrawerOpen] = useState(false);
@@ -71,12 +87,19 @@ export default function AppHeader() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [listingModalOpen, setListingModalOpen] = useState(false);
 
-  /* ---------------- URL ↔ QUERY SYNC ---------------- */
-  useEffect(() => {
-    const nextQuery =
-      searchParams.get("query") ?? searchParams.get("q") ?? "";
-    setQuery((prev) => (prev === nextQuery ? prev : nextQuery));
-  }, [searchParams]);
+/* ---------------- URL → QUERY SYNC (SAFE) ---------------- */
+useEffect(() => {
+  // Only sync when navigation happens (not while typing)
+  if (!isTypingRef.current && lastUrlQueryRef.current !== urlQuery) {
+    lastUrlQueryRef.current = urlQuery;
+    setQuery(urlQuery);
+  }
+}, [urlQuery]);
+useEffect(() => {
+  if (document.activeElement !== inputRef.current) {
+    inputRef.current?.focus();
+  }
+}, [query]);
 
   const canCreateListing = user?.role?.toLowerCase() === "seller";
 
@@ -176,13 +199,14 @@ export default function AppHeader() {
         </Link>
 
         <div className="flex-1 max-w-md">
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-            placeholder="Recherche…"
-            className="w-full rounded-md border border-neutral-200 px-4 py-2 text-sm outline-none"
-          />
+<input
+  ref={inputRef}
+  value={query}
+  onChange={(e) => setQuery(e.target.value)}
+  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+  placeholder="Recherche…"
+  className="w-full rounded-md bg-blue-50 px-4 py-1 text-sm outline-none"
+/>
         </div>
 
         <SegmentedSearchButton
@@ -190,14 +214,26 @@ export default function AppHeader() {
           onOpenFilters={() => setFiltersOpen(true)}
         />
 
+
+
 {canCreateListing && isDesktop && (
   <button
     onClick={() => setListingModalOpen(true)}
-    className="ml-2 hidden lg:inline-flex px-4 py-2 rounded-full bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition"
+    className="ml-2 hidden lg:inline-flex items-center gap-1.5
+               px-3 py-1.5 rounded-md
+               bg-[#24A18E] hover:bg-[#3BB3A5]
+               text-white text-sm font-semibold
+               transition"
   >
+    <MdAdd className="text-base" />
     Ajouter une annonce
   </button>
 )}
+
+
+
+
+
       </div>
 
       {!user && (
@@ -221,13 +257,14 @@ export default function AppHeader() {
           <img src="/tunimode_logo.svg" alt="TuniMode" className="h-6 w-auto" />
         </Link>
 
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-          placeholder="Recherche…"
-          className="flex-1 rounded-md border border-neutral-200 px-4 py-2 text-sm outline-none"
-        />
+<input
+  ref={inputRef}
+  value={query}
+  onChange={(e) => setQuery(e.target.value)}
+  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+  placeholder="Recherche…"
+  className="w-full rounded-md bg-blue-50 px-4 py-1 text-sm outline-none"
+/>
 
         {user && (
           <button onClick={() => setUserDrawerOpen(true)}>
@@ -251,12 +288,13 @@ export default function AppHeader() {
       {isDesktop ? <DesktopHeader /> : <MobileHeader />}
 
       {/* NAV DRAWER */}
-      <Drawer
-        open={navDrawerOpen}
-        onClose={() => setNavDrawerOpen(false)}
-        side="left"
-        title="Menu"
-      >
+{navDrawerOpen && (
+  <Drawer
+    open
+    onClose={() => setNavDrawerOpen(false)}
+    side="left"
+    title="Menu"
+  >
         <nav className="py-4">
           <ul className="space-y-1">
             {drawerLinks.map(({ href, label, Icon }) => (
@@ -273,7 +311,7 @@ export default function AppHeader() {
             ))}
           </ul>
         </nav>
-      </Drawer>
+</Drawer>)}
 
       {/* ================= USER DRAWER ================= */}
 {user && (
@@ -282,15 +320,18 @@ export default function AppHeader() {
     onClose={() => setUserDrawerOpen(false)}
     side="right"
     title="Mon compte"
+
   >
     <nav className="py-4">
       <ul className="space-y-1">
+
         <li>
           <Link
             href={`/profile/${user.role}/${user.id}`}
             onClick={() => setUserDrawerOpen(false)}
-            className="block px-4 py-3 hover:bg-neutral-100"
+            className="flex items-center gap-3 px-4 py-3 hover:bg-neutral-100"
           >
+            <MdPerson className="text-xl text-neutral-600" />
             Mon profil
           </Link>
         </li>
@@ -299,8 +340,9 @@ export default function AppHeader() {
           <Link
             href="/favorites"
             onClick={() => setUserDrawerOpen(false)}
-            className="block px-4 py-3 hover:bg-neutral-100"
+            className="flex items-center gap-3 px-4 py-3 hover:bg-neutral-100"
           >
+            <MdFavorite className="text-xl text-neutral-600" />
             Mes favoris
           </Link>
         </li>
@@ -311,26 +353,27 @@ export default function AppHeader() {
               <Link
                 href="/dashboard/listings"
                 onClick={() => setUserDrawerOpen(false)}
-                className="block px-4 py-3 hover:bg-neutral-100"
+                className="flex items-center gap-3 px-4 py-3 hover:bg-neutral-100"
               >
+                <MdListAlt className="text-xl text-neutral-600" />
                 Mes annonces
               </Link>
             </li>
 
-            {/* 👉 AJOUT : créer une annonce (mobile-friendly) */}
-{!isDesktop && (
-  <li>
-    <button
-      onClick={() => {
-        setListingModalOpen(true);
-        setUserDrawerOpen(false);
-      }}
-      className="w-full text-left px-4 py-3 hover:bg-neutral-100 font-medium text-blue-700"
-    >
-      Ajouter une annonce
-    </button>
-  </li>
-)}
+            {!isDesktop && (
+              <li>
+                <button
+                  onClick={() => {
+                    setListingModalOpen(true);
+                    setUserDrawerOpen(false);
+                  }}
+                  className="flex items-center gap-3 w-full px-4 py-3 hover:bg-neutral-100 text-blue-700 font-medium"
+                >
+                  <MdAddBox className="text-xl" />
+                  Ajouter une annonce
+                </button>
+              </li>
+            )}
           </>
         )}
 
@@ -338,8 +381,9 @@ export default function AppHeader() {
           <Link
             href="/orders"
             onClick={() => setUserDrawerOpen(false)}
-            className="block px-4 py-3 hover:bg-neutral-100"
+            className="flex items-center gap-3 px-4 py-3 hover:bg-neutral-100"
           >
+            <MdShoppingBag className="text-xl text-neutral-600" />
             Mes commandes
           </Link>
         </li>
@@ -348,8 +392,9 @@ export default function AppHeader() {
           <Link
             href="/account/settings"
             onClick={() => setUserDrawerOpen(false)}
-            className="block px-4 py-3 hover:bg-neutral-100"
+            className="flex items-center gap-3 px-4 py-3 hover:bg-neutral-100"
           >
+            <MdSettings className="text-xl text-neutral-600" />
             Paramètres
           </Link>
         </li>
@@ -360,15 +405,18 @@ export default function AppHeader() {
               logout();
               setUserDrawerOpen(false);
             }}
-            className="w-full text-left px-4 py-3 text-red-600 hover:bg-neutral-100"
+            className="flex items-center gap-3 w-full px-4 py-3 text-red-600 hover:bg-neutral-100"
           >
+            <MdLogout className="text-xl" />
             Se déconnecter
           </button>
         </li>
+
       </ul>
     </nav>
   </Drawer>
 )}
+
 
 
       {/* MODALS */}

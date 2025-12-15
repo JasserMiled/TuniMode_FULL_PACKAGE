@@ -17,7 +17,7 @@ const toList = (value: string | null, fallback: string[] = []) => {
 export const buildResultsUrl = (filters: SearchFilters) => {
   const params = new URLSearchParams();
 
-  if (filters.query?.trim()) params.set("query", filters.query.trim());
+  if (filters.query?.trim()) params.set("q", filters.query.trim());
   if (filters.city) params.set("city", filters.city);
   if (filters.minPrice !== undefined) params.set("min_price", String(filters.minPrice));
   if (filters.maxPrice !== undefined) params.set("max_price", String(filters.maxPrice));

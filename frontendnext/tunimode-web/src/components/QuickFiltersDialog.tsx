@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { ApiService, type ColorOption } from "@/src/services/api";
+import ColorMultiSelect from "@/src/components/ColorMultiSelect";
+import SizeMultiSelect from "@/src/components/SizeMultiSelect";
 
 export type QuickFiltersSelection = {
   city?: string | null;
@@ -200,27 +202,13 @@ export default function QuickFiltersDialog({
             onClick={onClose}
             className="text-neutral-500 hover:text-neutral-800 text-xl"
           >
-            ×
+            X
           </button>
         </div>
 
         {/* Content */}
         <div className="px-5 py-4 overflow-y-auto space-y-5">
-          {/* VILLE */}
-          <section>
-            <p className="text-sm font-semibold mb-1">Ville</p>
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500">
-                📍
-              </span>
-              <input
-                className="w-full pl-9 pr-3 py-2 rounded-md border border-neutral-300 bg-white text-sm"
-                placeholder="Ex : Tunis, Sousse, Bizerte..."
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-              />
-            </div>
-          </section>
+
 
           {/* CATEGORIE */}
           <section>
@@ -252,74 +240,55 @@ export default function QuickFiltersDialog({
           {/* TAILLES / COULEURS / LIVRAISON */}
           <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Tailles */}
-            <div>
-              <p className="text-sm font-semibold mb-1">Tailles</p>
-              {!categoryId ? (
-                <p className="text-xs text-neutral-500">
-                  Sélectionnez une catégorie pour afficher les tailles.
-                </p>
-              ) : sizesLoading ? (
-                <p className="text-xs text-neutral-500">
-                  Chargement des tailles...
-                </p>
-              ) : sizesError ? (
-                <p className="text-xs text-red-600">{sizesError}</p>
-              ) : sizeOptions.length === 0 ? (
-                <p className="text-xs text-neutral-500">
-                  Aucune taille pour cette catégorie.
-                </p>
-              ) : (
-                <div className="flex flex-wrap gap-2">
-                  {sizeOptions.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => toggleSize(s)}
-                      className={`px-2 py-1 rounded-full border text-xs ${
-                        sizes.includes(s)
-                          ? "bg-blue-600 text-white border-blue-600"
-                          : "bg-white text-neutral-700 border-neutral-300"
-                      }`}
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            {/* Tailles */}
+<div>
+  <p className="text-sm font-semibold mb-1">Tailles</p>
 
-            {/* Couleurs */}
-            <div>
-              <p className="text-sm font-semibold mb-1">Couleurs</p>
-              {colorsLoading ? (
-                <p className="text-xs text-neutral-500">Chargement des couleurs...</p>
-              ) : colorsError ? (
-                <p className="text-xs text-red-600">{colorsError}</p>
-              ) : colorOptions.length === 0 ? (
-                <p className="text-xs text-neutral-500">Aucune couleur disponible.</p>
-              ) : (
-                <div className="flex flex-wrap gap-2">
-                  {colorOptions.map((c) => (
-                    <button
-                      key={`${c.id}-${c.name}`}
-                      type="button"
-                      onClick={() => toggleColor(c.name)}
-                      className={`flex items-center gap-1 px-2 py-1 rounded-full border text-xs ${
-                        colors.includes(c.name)
-                          ? "border-blue-600 bg-blue-50"
-                          : "border-neutral-300 bg-white"
-                      }`}
-                    >
-                      <span
-                        style={{ backgroundColor: c.hex ?? "#f3f4f6" }}
-                        className="w-3 h-3 rounded-full border border-neutral-300"
-                      />
-                      <span>{c.name}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+  {!categoryId ? (
+    <p className="text-xs text-neutral-500">
+      Sélectionnez une catégorie pour afficher les tailles.
+    </p>
+  ) : sizesLoading ? (
+    <p className="text-xs text-neutral-500">
+      Chargement des tailles...
+    </p>
+  ) : sizesError ? (
+    <p className="text-xs text-red-600">{sizesError}</p>
+  ) : sizeOptions.length === 0 ? (
+    <p className="text-xs text-neutral-500">
+      Aucune taille pour cette catégorie.
+    </p>
+  ) : (
+    <SizeMultiSelect
+      options={sizeOptions}
+      value={sizes}
+      onChange={setSizes}
+      placeholder="Toutes"
+    />
+  )}
+</div>
+
+          {/* Couleurs */}
+<div>
+  <p className="text-sm font-semibold mb-1">Couleurs</p>
+
+  {colorsLoading ? (
+    <p className="text-xs text-neutral-500">Chargement des couleurs...</p>
+  ) : colorsError ? (
+    <p className="text-xs text-red-600">{colorsError}</p>
+  ) : colorOptions.length === 0 ? (
+    <p className="text-xs text-neutral-500">Aucune couleur disponible.</p>
+  ) : (
+    <ColorMultiSelect
+      options={colorOptions}
+      value={colors}
+      onChange={setColors}
+      placeholder="Toutes"
+    />
+  )}
+</div>
+
+
 
             {/* Livraison */}
             <div>
@@ -348,30 +317,40 @@ export default function QuickFiltersDialog({
 
           {/* Budget */}
           <section>
-            <p className="text-sm font-semibold mb-1">Budget</p>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs text-neutral-500 mb-1">
-                  Min
-                </label>
-                <input
-                  className="w-full border border-neutral-300 rounded-md px-3 py-2 text-sm bg-white"
-                  value={minPrice}
-                  onChange={(e) => setMinPrice(e.target.value)}
-                  inputMode="decimal"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-neutral-500 mb-1">
-                  Max
-                </label>
-                <input
-                  className="w-full border border-neutral-300 rounded-md px-3 py-2 text-sm bg-white"
-                  value={maxPrice}
-                  onChange={(e) => setMaxPrice(e.target.value)}
-                  inputMode="decimal"
-                />
-              </div>
+  <p className="text-sm font-semibold mb-1">Budget</p>
+
+  <div className="grid grid-cols-2 gap-3">
+    <input
+      className="w-full border border-neutral-300 rounded-md px-3 py-2 text-sm bg-white"
+      placeholder="Min"
+      value={minPrice}
+      onChange={(e) => setMinPrice(e.target.value)}
+      inputMode="decimal"
+    />
+
+    <input
+      className="w-full border border-neutral-300 rounded-md px-3 py-2 text-sm bg-white"
+      placeholder="Max"
+      value={maxPrice}
+      onChange={(e) => setMaxPrice(e.target.value)}
+      inputMode="decimal"
+    />
+  </div>
+</section>
+
+		            {/* VILLE */}
+          <section>
+            <p className="text-sm font-semibold mb-1">Ville</p>
+            <div className="relative">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500">
+                📍
+              </span>
+              <input
+                className="w-full pl-9 pr-3 py-2 rounded-md border border-neutral-300 bg-white text-sm"
+                placeholder="Ex : Tunis, Sousse, Bizerte..."
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+              />
             </div>
           </section>
         </div>

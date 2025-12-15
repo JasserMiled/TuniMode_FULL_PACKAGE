@@ -107,15 +107,17 @@ async function createReview({ orderId, rating, comment, targetType, targetId, re
     throw new ReviewValidationError("Vous avez déjà laissé un avis pour cette commande");
   }
 
-  const payload = buildReviewPayload({
-    orderId,
-    productId: order.listing_id,
-    reviewerId: reviewer.id,
-    rating: normalizedRating,
-    comment,
-    clientId: target.clientId,
-    sellerId: target.sellerId,
-  });
+const payload = buildReviewPayload({
+  orderId,
+  productId: order.listing_id,
+  reviewerId: reviewer.id,
+  reviewerRole: reviewer.role, // 👈 FIX
+  rating: normalizedRating,
+  comment,
+  clientId: target.clientId,
+  sellerId: target.sellerId,
+});
+
 
   const insertColumns = Object.keys(payload).join(", ");
   const placeholders = Object.keys(payload)

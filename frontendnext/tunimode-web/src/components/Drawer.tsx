@@ -7,6 +7,7 @@ type DrawerProps = {
   onClose: () => void;
   side?: "left" | "right";
   title?: string;
+  width?: string; // 
   children: ReactNode;
 };
 
@@ -16,6 +17,8 @@ export default function Drawer({
   side = "left",
   title,
   children,
+    width = "16rem", // ✅ valeur par défaut ici
+
 }: DrawerProps) {
   // Close on ESC
   useEffect(() => {
@@ -38,19 +41,20 @@ export default function Drawer({
 
       {/* Drawer */}
       <div
-        className={`
-          fixed inset-y-0 z-50 w-72 bg-white shadow-xl overflow-y-auto
-          transition-transform duration-300 ease-out
-          ${side === "left" ? "left-0" : "right-0"}
-          ${
-            open
-              ? "translate-x-0"
-              : side === "left"
-              ? "-translate-x-full"
-              : "translate-x-full"
-          }
-        `}
-      >
+  className={`
+    fixed inset-y-0 z-50 bg-white shadow-xl overflow-y-auto
+    transition-transform duration-300 ease-out
+    ${side === "left" ? "left-0" : "right-0"}
+    ${
+      open
+        ? "translate-x-0"
+        : side === "left"
+        ? "-translate-x-full"
+        : "translate-x-full"
+    }
+  `}
+  style={{ width }} // 👈 LARGEUR DYNAMIQUE
+>
         {title && (
           <div className="px-4 py-5 border-b border-neutral-200 flex items-center justify-between">
             <span className="text-lg font-semibold text-neutral-900">

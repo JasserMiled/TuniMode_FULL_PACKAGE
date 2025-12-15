@@ -5,6 +5,7 @@ import { Protected } from "@/src/components/app/Protected";
 import { useAuth } from "@/src/context/AuthContext";
 import { ApiService } from "@/src/services/api";
 import AppHeader from "@/src/components/AppHeader";
+import TabMenu from "@/src/components/TabMenu";
 
 export default function AccountSettingsPage() {
   const { user, refreshUser, logout } = useAuth();
@@ -24,10 +25,6 @@ export default function AccountSettingsPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const activeTab =
-    "pb-2 border-b-2 border-blue-600 text-blue-600 font-semibold";
-  const inactiveTab =
-    "pb-2 border-b-2 border-transparent text-neutral-500 hover:text-neutral-800";
 
   const handleUpdateGeneral = async () => {
     try {
@@ -148,23 +145,15 @@ export default function AccountSettingsPage() {
           </div>
         )}
 
-        {/* --- TAB BAR (same style as My Listings) --- */}
-        <div className="flex border-b mb-4 space-x-6">
-          <button
-            onClick={() => setTab("general")}
-            className={tab === "general" ? activeTab : inactiveTab}
-          >
-            Informations générales
-          </button>
-
-          <button
-            onClick={() => setTab("security")}
-            className={tab === "security" ? activeTab : inactiveTab}
-          >
-            Sécurité
-          </button>
-        </div>
-
+<TabMenu
+  className="mb-6"
+  activeKey={tab}
+  onChange={(key) => setTab(key as "general" | "security")}
+  tabs={[
+    { key: "general", label: "Informations générales" },
+    { key: "security", label: "Sécurité" },
+  ]}
+/>
         {/* --- TAB CONTENT --- */}
         {tab === "general" && (
           <div className="space-y-6">

@@ -63,44 +63,50 @@ export default function OrderDetailPage() {
   };
 
   const loadOrder = async () => {
-    const id = Number(params?.id);
-    if (!id || !user?.role) return;
-    try {
-      const isClient = user?.role === "client";
-      const isSeller = user?.role === "seller";
-      const list = isClient
-        ? await ApiService.fetchClientOrders()
-        : isSeller
-          ? await ApiService.fetchSellerOrders()
-          : [];
-      const found = list.find((o) => o.id === id);
-      if (!found) throw new Error("Commande introuvable");
-      setOrder(found);
-      setListing(null);
-      setError(null);
-    } catch (e) {
-      setError(extractError(e));
-    }
-  };
+  const id = Number(params?.id);
+  if (!id || !user?.role) return;
+
+  try {
+    const isClient = user.role === "client";
+    const isSeller = user.role === "seller";
+
+    const list = isClient
+      ? await ApiService.fetchClientOrders()
+      : isSeller
+        ? await ApiService.fetchSellerOrders()
+        : [];
+
+    const found = list.find((o) => o.id === id);
+    if (!found) throw new Error("Commande introuvable");
+
+    setOrder(found);
+    setError(null);
+  } catch (e) {
+    setError(extractError(e));
+  }
+};
+
 
   useEffect(() => {
     loadOrder();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params?.id, user?.role]);
 
-  useEffect(() => {
-    const fetchListing = async () => {
-      if (!order?.listingId) return;
-      try {
-        const listingDetail = await ApiService.fetchListingDetail(order.listingId);
-        setListing(listingDetail);
-      } catch (e) {
-        setError(extractError(e));
-      }
-    };
+useEffect(() => {
+  const fetchListing = async () => {
+    if (!order?.listingId) return;
 
-    fetchListing();
-  }, [order?.listingId, user?.role]);
+    try {
+      const listingDetail = await ApiService.fetchListingDetail(order.listingId);
+      setListing(listingDetail);
+    } catch (e) {
+      setError(extractError(e));
+    }
+  };
+
+  fetchListing();
+}, [order?.listingId]);
+
 
   useEffect(() => {
     const loadReviews = async () => {
@@ -151,177 +157,195 @@ export default function OrderDetailPage() {
     }
   };
 
-  const renderActions = () => {
-    if (!order || !user?.role) return null;
+const renderActions = () => {
+  if (!order || !user?.role) return null;
 
-    if (user.role === "seller") {
-      switch (order.status) {
-        case "pending":
-          return (
-            <div className="flex flex-wrap gap-2">
+  const Wrapper = ({ children }: { children: React.ReactNode }) => (
+    <div className="flex flex-col gap-2 items-stretch">
+      {children}
+    </div>
+  );
+
+  /* ===================== */
+  /* ===== SELLER ===== */
+  /* ===================== */
+  if (user.role === "seller") {
+    switch (order.status) {
+      case "pending":
+        return (
+          <Wrapper>
+            <button
+              onClick={() => updateSellerStatus("confirmed")}
+              className="w-full bg-blue-600 text-white px-3 py-1.5 rounded-lg"
+            >
+              Confirmer
+            </button>
+            <button
+              onClick={() => updateSellerStatus("cancelled")}
+              className="w-full border border-red-500 text-red-600 px-3 py-1.5 rounded-lg"
+            >
+              Annuler
+            </button>
+          </Wrapper>
+        );
+
+      case "confirmed":
+        return (
+          <Wrapper>
+            {order.receptionMode === "livraison" && (
               <button
-                onClick={() => updateSellerStatus("confirmed")}
-                className="bg-blue-600 text-white px-3 py-1 rounded-lg"
+                onClick={() => updateSellerStatus("shipped")}
+                className="w-full bg-purple-600 text-white px-3 py-1.5 rounded-lg"
               >
-                Confirmer
+                Marquer expédiée
               </button>
+            )}
+
+            {order.receptionMode === "retrait" && (
               <button
-                onClick={() => updateSellerStatus("cancelled")}
-                className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
+                onClick={() => updateSellerStatus("ready_for_pickup")}
+                className="w-full border border-orange-500 text-orange-600 px-3 py-1.5 rounded-lg"
               >
-                Annuler
+                Mettre à retirer
               </button>
-            </div>
-          );
-        case "confirmed":
-          return (
-            <div className="flex flex-wrap gap-2">
-              {order.receptionMode === "livraison" && (
-                <button
-                  onClick={() => updateSellerStatus("shipped")}
-                  className="bg-purple-600 text-white px-3 py-1 rounded-lg"
-                >
-                  Marquer expédiée
-                </button>
-              )}
-              {order.receptionMode === "retrait" && (
-                <button
-                  onClick={() => updateSellerStatus("ready_for_pickup")}
-                  className="border border-orange-500 text-orange-600 px-3 py-1 rounded-lg"
-                >
-                  Mettre à retirer
-                </button>
-              )}
-              <button
-                onClick={() => updateSellerStatus("cancelled")}
-                className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
-              >
-                Annuler
-              </button>
-            </div>
-          );
-        case "shipped":
-          return (
-            <div className="flex flex-wrap gap-2">
-              <button
-                onClick={() => updateSellerStatus("delivred")}
-                className="bg-indigo-600 text-white px-3 py-1 rounded-lg"
-              >
-                Marquer livrée
-              </button>
-              <button
-                onClick={() => updateSellerStatus("reception_refused")}
-                className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
-              >
-                Refus de réception
-              </button>
-              <button
-                onClick={() => updateSellerStatus("cancelled")}
-                className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
-              >
-                Annuler
-              </button>
-            </div>
-          );
-        case "delivred":
-          return (
-            <div className="flex flex-wrap gap-2">
-              <button
-                onClick={() => updateSellerStatus("completed")}
-                className="bg-emerald-600 text-white px-3 py-1 rounded-lg"
-              >
-                Terminer
-              </button>
-              <button
-                onClick={() => updateSellerStatus("reception_refused")}
-                className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
-              >
-                Refus de réception
-              </button>
-            </div>
-          );
-        case "ready_for_pickup":
-          return (
-            <div className="flex flex-wrap gap-2">
-              <button
-                onClick={() => updateSellerStatus("picked_up")}
-                className="bg-teal-600 text-white px-3 py-1 rounded-lg"
-              >
-                Marquer retirée
-              </button>
-              <button
-                onClick={() => updateSellerStatus("cancelled")}
-                className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
-              >
-                Annuler
-              </button>
-            </div>
-          );
-        case "picked_up":
-          return (
+            )}
+
+            <button
+              onClick={() => updateSellerStatus("cancelled")}
+              className="w-full border border-red-500 text-red-600 px-3 py-1.5 rounded-lg"
+            >
+              Annuler
+            </button>
+          </Wrapper>
+        );
+
+      case "shipped":
+        return (
+          <Wrapper>
+            <button
+              onClick={() => updateSellerStatus("delivred")}
+              className="w-full bg-indigo-600 text-white px-3 py-1.5 rounded-lg"
+            >
+              Marquer livrée
+            </button>
+
+            <button
+              onClick={() => updateSellerStatus("reception_refused")}
+              className="w-full border border-red-500 text-red-600 px-3 py-1.5 rounded-lg"
+            >
+              Refus de réception
+            </button>
+
+            <button
+              onClick={() => updateSellerStatus("cancelled")}
+              className="w-full border border-red-500 text-red-600 px-3 py-1.5 rounded-lg"
+            >
+              Annuler
+            </button>
+          </Wrapper>
+        );
+
+      case "delivred":
+        return (
+          <Wrapper>
+            <button
+              onClick={() => updateSellerStatus("received")}
+              className="w-full bg-green-600 text-white px-3 py-1.5 rounded-lg"
+            >
+              Marquer reçue
+            </button>
+
+            <button
+              onClick={() => updateSellerStatus("reception_refused")}
+              className="w-full border border-red-500 text-red-600 px-3 py-1.5 rounded-lg"
+            >
+              Refus de réception
+            </button>
+          </Wrapper>
+        );
+
+      case "ready_for_pickup":
+        return (
+          <Wrapper>
+            <button
+              onClick={() => updateSellerStatus("picked_up")}
+              className="w-full bg-teal-600 text-white px-3 py-1.5 rounded-lg"
+            >
+              Marquer retirée
+            </button>
+
+            <button
+              onClick={() => updateSellerStatus("cancelled")}
+              className="w-full border border-red-500 text-red-600 px-3 py-1.5 rounded-lg"
+            >
+              Annuler
+            </button>
+          </Wrapper>
+        );
+
+      case "picked_up":
+      case "received":
+        return (
+          <Wrapper>
             <button
               onClick={() => updateSellerStatus("completed")}
-              className="bg-emerald-600 text-white px-3 py-1 rounded-lg"
+              className="w-full bg-emerald-600 text-white px-3 py-1.5 rounded-lg"
             >
               Terminer
             </button>
-          );
-        case "received":
-          return (
-            <div className="flex flex-wrap gap-2">
-              <button
-                onClick={() => updateSellerStatus("completed")}
-                className="bg-emerald-600 text-white px-3 py-1 rounded-lg"
-              >
-                Terminer
-              </button>
-              <button
-                onClick={() => updateSellerStatus("reception_refused")}
-                className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
-              >
-                Refus de réception
-              </button>
-            </div>
-          );
-        default:
-          return null;
-      }
-    }
+          </Wrapper>
+        );
 
-      if (user.role === "client") {
-        if (order.status === "pending") {
-          return (
+      default:
+        return null;
+    }
+  }
+
+  /* ===================== */
+  /* ===== CLIENT ===== */
+  /* ===================== */
+  if (user.role === "client") {
+    switch (order.status) {
+      case "pending":
+        return (
+          <Wrapper>
             <button
               onClick={cancelClientOrder}
-            className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
-          >
-            Annuler la commande
-          </button>
-          );
-        }
+              className="w-full border border-red-500 text-red-600 px-3 py-1.5 rounded-lg"
+            >
+              Annuler la commande
+            </button>
+          </Wrapper>
+        );
 
-      if (["shipped", "delivred"].includes(order.status)) {
+      case "shipped":
+      case "delivred":
         return (
-          <div className="flex flex-wrap gap-2">
+          <Wrapper>
             <button
               onClick={() => clientReceptionAction("receive")}
-              className="bg-green-600 text-white px-3 py-1 rounded-lg"
+              className="w-full bg-green-600 text-white px-3 py-1.5 rounded-lg"
             >
               Confirmer la réception
             </button>
+
             <button
               onClick={() => clientReceptionAction("refuse")}
-              className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
+              className="w-full border border-red-500 text-red-600 px-3 py-1.5 rounded-lg"
             >
               Refuser la réception
             </button>
-          </div>
+          </Wrapper>
         );
-      }
-    }
 
-    return null;
-  };
+      default:
+        return null;
+    }
+  }
+
+  return null;
+};
+
 
   const eligibleForReviewStatuses = new Set([
     "confirmed",
@@ -381,168 +405,237 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
   }
 };
 
-  return (
-    <Protected>
-      <main className="bg-gray-50 min-h-screen">
-        <AppHeader />
+ return (
+  <Protected>
+    <main className="bg-gray-50 min-h-screen">
+      <AppHeader />
 
-        <div className="max-w-3xl mx-auto px-4 py-8 space-y-3">
-          {error && <p className="text-red-600">{error}</p>}
-          {!order && !error && <p>Chargement...</p>}
-          {order && (
-            <>
-              <h1 className="text-2xl font-semibold">Commande #{order.id}</h1>
-              <p className="text-neutral-600">{order.listingTitle}</p>
-              <p className="text-sm text-gray-700">
-                Référence annonce : {listing?.referenceCode ?? order.listingReferenceCode ?? "—"}
-              </p>
-              <p className="font-semibold text-blue-600">{order.totalAmount} DT</p>
+      <div className="max-w-5xl mx-auto px-4 py-8 space-y-4">
+        {error && <p className="text-red-600">{error}</p>}
+        {!order && !error && <p>Chargement...</p>}
 
-              <div className="flex items-center gap-3">
-                <span
-                  className={`px-3 py-1 rounded-full text-xs font-semibold ${statusColor(
-                    order.status
-                  )}`}
-                >
-                  {statusLabel(order.status)}
-                </span>
-                <span className="text-sm text-gray-600">
-                  Mode : {order.receptionMode === "livraison" ? "Livraison" : "Retrait"}
-                </span>
-              </div>
+        {order && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
 
-              <p>Quantité : {order.quantity}</p>
+            {/* ===================== */}
+            {/* COLONNE GAUCHE – LISTING */}
+            {/* ===================== */}
+<div className="md:col-span-1">
+  <div className="bg-gray-50 rounded-2xl p-4 space-y-3">
 
-              {order.shippingAddress && (
-                <p>Adresse : {order.shippingAddress}</p>
-              )}
+    {listing ? (
+      <div className="max-w-[240px] scale-[0.9] origin-top">
+        <ListingCard listing={listing} />
+      </div>
+    ) : (
+      <p className="text-sm text-gray-600">
+        Chargement de l’annonce…
+      </p>
+    )}
 
-              {order.phone && <p>Téléphone : {order.phone}</p>}
+  </div>
+</div>
 
-              {user?.role === "client" && (
-                <div className="space-y-3 pt-4 border-t">
-                  <p className="font-semibold">Annonce commandée</p>
-                  {listing ? (
-                    <ListingCard listing={listing} />
-                  ) : (
-                    <p className="text-sm text-gray-600">Annonce introuvable.</p>
-                  )}
+            {/* ===================== */}
+            {/* COLONNE DROITE */}
+            {/* ===================== */}
+            <div className="md:col-span-2">
 
-                  <p className="font-semibold">Vendeur</p>
-                  {order.sellerId ? (
-                    <VendorCard
-                      sellerId={order.sellerId}
-                      name={order.sellerName ?? undefined}
-                      padding="p-4"
-                      avatarSize={64}
-                    />
-                  ) : (
-                    <p className="text-sm text-gray-600">Vendeur introuvable.</p>
-                  )}
-                </div>
-              )}
+<div className="bg-gray-50 p-6 rounded-2xl space-y-6">
 
-              {user?.role === "seller" && (
-                <div className="space-y-3 pt-4 border-t">
-                  <p className="font-semibold">Informations client</p>
-                  {order.clientId ? (
-                    <ClientCard clientId={order.clientId} padding="p-4" avatarSize={64} />
-                  ) : (
-                    <p className="text-sm text-gray-600">Client introuvable.</p>
-                  )}
+                {/* ================================================= */}
+                {/* INFOS + ACTIONS (BOUTONS À DROITE, items-start) */}
+                {/* ================================================= */}
+<div className="flex justify-between items-start gap-6">
 
-                  <p className="font-semibold">Annonce commandée</p>
-                  {listing ? (
-                    <ListingCard listing={listing} />
-                  ) : (
-                    <p className="text-sm text-gray-600">Annonce introuvable.</p>
-                  )}
-                </div>
-              )}
+                  {/* ===== INFOS (GAUCHE) ===== */}
+                  <div className="space-y-3">
 
-              <div className="pt-4 border-t space-y-2">
-                <p className="font-semibold">Actions disponibles</p>
-                {renderActions() ?? (
-                  <p className="text-sm text-gray-600">Aucune action disponible.</p>
-                )}
-              </div>
-
-              <div className="pt-4 border-t space-y-3">
-                <div className="flex items-center justify-between">
-                  <p className="font-semibold">Évaluations</p>
-                  {canEvaluate && !hasLeftReview && (
-                    <button
-                      onClick={() => setShowReviewForm((prev) => !prev)}
-                      className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700"
-                    >
-                      {showReviewForm ? "Fermer" : "Ajouter une évaluation"}
-                    </button>
-                  )}
-                </div>
-
-                {canEvaluate && hasLeftReview && (
-                  <p className="text-sm text-green-700">
-                    Vous avez déjà évalué cette commande.
-                  </p>
-                )}
-
-                {canEvaluate && showReviewForm && !hasLeftReview && (
-                  <form onSubmit={submitReview} className="space-y-3 bg-white p-4 rounded-xl shadow-sm border">
+                    {/* Status */}
                     <div>
-                      <label className="block text-sm font-medium mb-1">
-                        Note (1 à 5)
-                      </label>
-                      <select
-                        value={reviewRating}
-                        onChange={(e) => setReviewRating(Number(e.target.value))}
-                        className="w-full rounded-lg border border-gray-300 px-3 py-2"
+                      <span className="text-sm text-gray-600 mr-2">
+                        Statut :
+                      </span>
+                      <span
+                        className={`px-3 py-1 rounded-full text-xs font-semibold ${statusColor(
+                          order.status
+                        )}`}
                       >
-                        {[1, 2, 3, 4, 5].map((value) => (
-                          <option key={value} value={value}>
-                            {value}
-                          </option>
-                        ))}
-                      </select>
+                        {statusLabel(order.status)}
+                      </span>
                     </div>
 
-                    <div>
-                      <label className="block text-sm font-medium mb-1">
-                        Votre message d'évaluation
-                      </label>
-                      <textarea
-                        value={reviewComment}
-                        onChange={(e) => setReviewComment(e.target.value)}
-                        className="w-full rounded-lg border border-gray-300 px-3 py-2"
-                        rows={4}
-                        placeholder="Partagez votre expérience avec votre interlocuteur"
-                        required
-                      />
-                    </div>
+                    {/* Infos verticales */}
+                    <div className="space-y-1 text-sm text-gray-600">
+                      <p>
+                        Commande :{" "}
+                        <span className="text-gray-800 font-medium">
+                          {listing?.referenceCode ??
+                            order.listingReferenceCode ??
+                            "—"}
+                        </span>
+                      </p>
 
-                    <div className="flex justify-end gap-2">
+                      <p>
+                        Somme totale :{" "}
+                        <span className="text-gray-800 font-medium">
+                          {order.totalAmount} DT
+                        </span>
+                      </p>
+                      <p>
+                        Quantité :{" "}
+                        <span className="text-gray-800 font-medium">
+                          {order.quantity}
+                        </span>
+                      </p>
+                      <p>
+                        Mode :{" "}
+                        <span className="text-gray-800 font-medium">
+                          {order.receptionMode === "livraison"
+                            ? "Livraison"
+                            : "Retrait"}
+                        </span>
+                      </p>
+
+
+                    </div>
+                  </div>
+
+                  {/* ===== ACTIONS (DROITE – ZONE ROUGE) ===== */}
+<div className="flex flex-col gap-2 min-w-[180px]">
+  {renderActions()}
+</div>
+                </div>
+
+                {/* ===================== */}
+                {/* CLIENT / VENDEUR */}
+                {/* ===================== */}
+                <div className="border-t pt-4">
+                  {user?.role === "seller" && (
+                    <>
+                      <p className="font-semibold mb-3">Client</p>
+                      {order.clientId ? (
+                        <ClientCard
+                          clientId={order.clientId}
+                          padding="p-3"
+                          avatarSize={56}
+                        />
+                      ) : (
+                        <p className="text-sm text-gray-600">
+                          Client introuvable.
+                        </p>
+                      )}
+                    </>
+                  )}
+
+                  {user?.role === "client" && (
+                    <>
+                      <p className="font-semibold mb-3">Vendeur</p>
+                      {order.sellerId ? (
+                        <VendorCard
+                          sellerId={order.sellerId}
+                          name={order.sellerName ?? undefined}
+                          padding="p-3"
+                          avatarSize={56}
+                        />
+                      ) : (
+                        <p className="text-sm text-gray-600">
+                          Vendeur introuvable.
+                        </p>
+                      )}
+                    </>
+                  )}
+                </div>
+
+                {/* ===================== */}
+                {/* ÉVALUATIONS */}
+                {/* ===================== */}
+                <div className="border-t pt-4 space-y-3">
+
+                  <div className="flex items-center justify-between">
+                    <p className="font-semibold">Évaluations</p>
+
+                    {canEvaluate && !hasLeftReview && (
                       <button
-                        type="button"
-                        onClick={() => setShowReviewForm(false)}
-                        className="px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-100"
+                        onClick={() =>
+                          setShowReviewForm((p) => !p)
+                        }
+                        className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700"
                       >
-                        Annuler
+                        {showReviewForm
+                          ? "Fermer"
+                          : "Ajouter une évaluation"}
                       </button>
-                      <button
-                        type="submit"
-                        disabled={isSubmittingReview}
-                        className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60"
+                    )}
+                  </div>
+
+                  {canEvaluate && hasLeftReview && (
+                    <p className="text-sm text-green-700">
+                      Vous avez déjà évalué cette commande.
+                    </p>
+                  )}
+
+                  {canEvaluate &&
+                    showReviewForm &&
+                    !hasLeftReview && (
+                      <form
+                        onSubmit={submitReview}
+                        className="space-y-3"
                       >
-                        {isSubmittingReview ? "Envoi..." : "Envoyer l'évaluation"}
-                      </button>
-                    </div>
-                  </form>
-                )}
+                        <select
+                          value={reviewRating}
+                          onChange={(e) =>
+                            setReviewRating(Number(e.target.value))
+                          }
+                          className="w-full rounded-lg border px-3 py-2"
+                        >
+                          {[1, 2, 3, 4, 5].map((v) => (
+                            <option key={v} value={v}>
+                              {v}
+                            </option>
+                          ))}
+                        </select>
 
-                {reviewsError && (
-                  <p className="text-sm text-red-600">{reviewsError}</p>
-                )}
+                        <textarea
+                          value={reviewComment}
+                          onChange={(e) =>
+                            setReviewComment(e.target.value)
+                          }
+                          rows={4}
+                          className="w-full rounded-lg border px-3 py-2"
+                          placeholder="Votre avis"
+                          required
+                        />
 
-                <div className="space-y-2">
+                        <div className="flex justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setShowReviewForm(false)
+                            }
+                            className="px-4 py-2 rounded-lg border"
+                          >
+                            Annuler
+                          </button>
+                          <button
+                            type="submit"
+                            disabled={isSubmittingReview}
+                            className="px-4 py-2 rounded-lg bg-blue-600 text-white disabled:opacity-60"
+                          >
+                            {isSubmittingReview
+                              ? "Envoi..."
+                              : "Envoyer"}
+                          </button>
+                        </div>
+                      </form>
+                    )}
+
+                  {reviewsError && (
+                    <p className="text-sm text-red-600">
+                      {reviewsError}
+                    </p>
+                  )}
+
                   {reviews.length === 0 ? (
                     <p className="text-sm text-gray-600">
                       Aucun avis pour le moment.
@@ -551,33 +644,36 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
                     reviews.map((review) => (
                       <div
                         key={review.id}
-                        className="bg-white p-4 rounded-xl shadow-sm border"
+                        className="border rounded-lg p-3"
                       >
-                        <div className="flex items-center justify-between">
+                        <div className="flex justify-between">
                           <p className="font-semibold">
-                            {review.reviewerName ?? "Utilisateur"}
+                            {review.reviewerName ??
+                              "Utilisateur"}
                           </p>
-                          <span className="text-yellow-600 font-semibold">
-                            ⭐ {review.rating} / 5
+                          <span className="text-yellow-600">
+                            ⭐ {review.rating}/5
                           </span>
                         </div>
                         {review.comment && (
-                          <p className="text-sm text-gray-700 mt-2 whitespace-pre-line">
+                          <p className="text-sm mt-2">
                             {review.comment}
                           </p>
                         )}
-                        <p className="text-xs text-gray-500 mt-2">
-                          {new Date(review.createdAt).toLocaleDateString()}
-                        </p>
                       </div>
                     ))
                   )}
                 </div>
               </div>
-            </>
-          )}
-        </div>
-      </main>
-    </Protected>
-  );
+            </div>
+          </div>
+        )}
+      </div>
+    </main>
+  </Protected>
+);
+
+
+
+
 }

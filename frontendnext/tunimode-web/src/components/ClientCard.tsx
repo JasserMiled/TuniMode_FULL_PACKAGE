@@ -3,6 +3,7 @@
 import { KeyboardEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiService } from "@/src/services/api";
+import RatingStars from "@/src/components/RatingStars";
 
 type Props = {
   clientId: number;
@@ -101,11 +102,15 @@ export default function ClientCard({
 
         <div>
           <h1 className="font-semibold">{clientName}</h1>
-          {clientRating !== null ? (
-            <p className="text-neutral-600">⭐ {clientRating} / 5 ({clientReviews} avis)</p>
-          ) : (
-            <p className="text-neutral-500">Aucun avis</p>
-          )}
+{clientRating !== null ? (
+  <div className="flex items-center gap-2 text-sm text-neutral-600">
+    <RatingStars rating={clientRating} />
+    <span>({clientReviews} avis)</span>
+  </div>
+) : (
+  <p className="text-neutral-500">Aucun avis</p>
+)}
+
           <p className="text-neutral-500">
             📍 {clientAddress ?? "Adresse non renseignée"}
           </p>

@@ -26,6 +26,7 @@ function buildReviewPayload({
   orderId,
   productId,
   reviewerId,
+  reviewerRole, // 👈 NOUVEAU
   rating,
   comment,
   clientId = null,
@@ -33,16 +34,22 @@ function buildReviewPayload({
 }) {
   ensureSingleTarget({ clientId, sellerId });
 
+  if (!["client", "seller"].includes(reviewerRole)) {
+    throw new ReviewValidationError("reviewer_role invalide");
+  }
+
   return {
     order_id: orderId,
     product_id: productId,
     reviewer_id: reviewerId,
+    reviewer_role: reviewerRole, // ✅ AJOUT CRUCIAL
     client_id: clientId,
     seller_id: sellerId,
     rating,
     comment: comment || null,
   };
 }
+
 
 module.exports = {
   ReviewValidationError,
