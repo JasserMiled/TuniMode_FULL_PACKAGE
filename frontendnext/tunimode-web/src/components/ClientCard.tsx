@@ -11,7 +11,6 @@ type Props = {
   avatarUrl?: string | null;
   rating?: number | null;
   reviewsCount?: number;
-  address?: string | null;
   avatarSize?: number;
   padding?: string;
 };
@@ -22,7 +21,6 @@ export default function ClientCard({
   avatarUrl,
   rating,
   reviewsCount,
-  address,
   avatarSize = 80,
   padding = "p-5",
 }: Props) {
@@ -31,14 +29,12 @@ export default function ClientCard({
   const [avatar, setAvatar] = useState<string | null>(avatarUrl ?? null);
   const [clientRating, setClientRating] = useState<number | null>(rating ?? null);
   const [clientReviews, setClientReviews] = useState<number>(reviewsCount ?? 0);
-  const [clientAddress, setClientAddress] = useState<string | null>(address ?? null);
   const [clientName, setClientName] = useState<string>(name ?? "");
 
   // Fetch basic profile + avatar
   useEffect(() => {
     ApiService.fetchUserProfile("client", clientId).then((profile) => {
       setClientName(profile.name);
-      setClientAddress(profile.address ?? null);
 
       const resolved = ApiService.resolveImageUrl(profile.avatarUrl ?? null);
       setAvatar(resolved);
@@ -110,10 +106,6 @@ export default function ClientCard({
 ) : (
   <p className="text-neutral-500">Aucun avis</p>
 )}
-
-          <p className="text-neutral-500">
-            📍 {clientAddress ?? "Adresse non renseignée"}
-          </p>
         </div>
       </div>
     </div>
