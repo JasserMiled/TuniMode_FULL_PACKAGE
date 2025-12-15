@@ -400,17 +400,19 @@ export const ApiService = {
     return normalizeUser({ ...data, role });
   },
 
-  async fetchListings(params: {
-    query?: string;
-    gender?: string;
-    city?: string;
-    minPrice?: number;
-    maxPrice?: number;
-    categoryId?: number;
-    sizes?: string[];
-    colors?: string[];
-    deliveryAvailable?: boolean;
-  } = {}): Promise<Listing[]> {
+async fetchListings(params: {
+  query?: string;
+  gender?: string;
+  city?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  categoryId?: number;
+  sizes?: string[];
+  colors?: string[];
+  deliveryAvailable?: boolean;
+  limit?: number;
+  offset?: number;
+} = {}): Promise<Listing[]> {
     const queryParams = new URLSearchParams();
     if (params.query) queryParams.set("q", params.query.trim());
     if (params.gender) queryParams.set("gender", params.gender.trim().toLowerCase());
@@ -420,6 +422,9 @@ export const ApiService = {
     if (params.categoryId !== undefined) queryParams.set("category_id", String(params.categoryId));
     if (params.sizes?.length) queryParams.set("sizes", params.sizes.join(","));
     if (params.colors?.length) queryParams.set("colors", params.colors.join(","));
+	if (params.limit !== undefined) queryParams.set("limit", String(params.limit));
+	if (params.offset !== undefined) queryParams.set("offset", String(params.offset));
+
     if (params.deliveryAvailable !== undefined)
       queryParams.set("delivery_available", String(params.deliveryAvailable));
 

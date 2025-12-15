@@ -145,29 +145,39 @@ router.get("/", async (req, res) => {
       idx++;
     }
 
-    const sql = `
-      SELECT
-        l.*,
-        COALESCE(s.store_name, s.name) AS seller_name,
-        c.name AS category_name,
-        COALESCE(
-          (
-            SELECT json_agg(
-              json_build_object('url', li.url, 'sort_order', li.sort_order)
-              ORDER BY li.sort_order
-            )
-            FROM listing_images li
-            WHERE li.listing_id = l.id
-          ),
-          '[]'::json
-        ) AS images
-      FROM listings l
-      JOIN sellers s ON l.seller_id = s.id
-      LEFT JOIN categories c ON l.category_id = c.id
-      WHERE ${conditions.join(" AND ")}
-      ORDER BY l.created_at DESC
-      LIMIT 8
-    `;
+    const limit = Math.min(Number(req.query.limit) || 15, 100);
+const offset = Math.max(Number(req.query.offset) || 0, 0);
+
+const limitIndex = idx;
+const offsetIndex = idx + 1;
+
+params.push(limit, offset);
+idx += 2;
+
+const sql = `
+  SELECT
+    l.*,
+    COALESCE(s.store_name, s.name) AS seller_name,
+    c.name AS category_name,
+    COALESCE(
+      (
+        SELECT json_agg(
+          json_build_object('url', li.url, 'sort_order', li.sort_order)
+          ORDER BY li.sort_order
+        )
+        FROM listing_images li
+        WHERE li.listing_id = l.id
+      ),
+      '[]'::json
+    ) AS images
+  FROM listings l
+  JOIN sellers s ON l.seller_id = s.id
+  LEFT JOIN categories c ON l.category_id = c.id
+  WHERE ${conditions.join(" AND ")}
+  ORDER BY l.created_at DESC
+  LIMIT $${limitIndex} OFFSET $${offsetIndex}
+`;
+
 
     const result = await db.query(sql, params);
 

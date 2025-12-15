@@ -26,33 +26,73 @@ export default function HomePage() {
   }, [searchParams, lastSearch.query]);
 
   const [query, setQuery] = useState(initialQuery);
-
+const HOME_MAX = 60;
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const hasMore =
+  listings.length < HOME_MAX &&
+  !loading;
+
+const PAGE_SIZE = 15;
+const [page, setPage] = useState(0);
+
+
+
+const fetchPage = async (pageToLoad: number) => {
+  const remaining = HOME_MAX - listings.length;
+  if (remaining <= 0) return;
+
+  setLoading(true);
+  setError(null);
+
+  try {
+    const limit = Math.min(PAGE_SIZE, remaining);
+
+    const data = await ApiService.fetchListings({
+      query: query || undefined,
+      limit,
+      offset: pageToLoad * PAGE_SIZE,
+    });
+
+    setListings(prev =>
+      pageToLoad === 0 ? data : [...prev, ...data]
+    );
+  } catch (e: any) {
+    console.error("API ERROR:", e);
+    setError(e.message ?? "Erreur");
+  } finally {
+    setLoading(false);
+  }
+};
+
+
+const handleLoadMore = async () => {
+  if (loading || !hasMore) return;
+
+  const next = page + 1;
+  setPage(next);
+  await fetchPage(next);
+};
+ 
 
   // ✅ FIXED: Proper dependency handling (no more cascading renders)
   useEffect(() => {
-    let isMounted = true;
+  let isMounted = true;
 
-    setLoading(true);
-    setError(null);
+  // reset pagination when query changes
+  setListings([]);
+  setPage(0);
+  (async () => {
+    if (!isMounted) return;
+    await fetchPage(0);
+  })();
 
-    ApiService.fetchListings({ query: query || undefined })
-      .then((data) => {
-        if (isMounted) setListings(data);
-      })
-      .catch((e) => {
-        if (isMounted) setError(e.message);
-      })
-      .finally(() => {
-        if (isMounted) setLoading(false);
-      });
+  return () => {
+    isMounted = false;
+  };
+}, [query]);
 
-    return () => {
-      isMounted = false;
-    };
-  }, [query]);
 
   // ✅ Safe outside-click handler
   useEffect(() => {
@@ -70,8 +110,9 @@ export default function HomePage() {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [menuOpen]);
+  
 
-  const latest = useMemo(() => listings.slice(0, 8), [listings]);
+
 
   const handleSearch = () => {
     const trimmed = query.trim();
@@ -131,9 +172,8 @@ export default function HomePage() {
         {error}
       </div>
     )}
-
 <ListingsGrid
-  listings={latest}
+  listings={listings}
   columns={{
     base: 2,
     sm: 2,
@@ -142,6 +182,28 @@ export default function HomePage() {
     xl: 5,
   }}
 />
+
+
+{hasMore && !error && (
+  <div className="flex justify-center mt-10">
+    <button
+      onClick={handleLoadMore}
+      disabled={loading}
+      className="
+        px-6 py-3 rounded-full
+        border border-neutral-900
+        text-neutral-900 font-medium
+        hover:bg-neutral-900 hover:text-white
+        transition
+        disabled:opacity-50
+      "
+    >
+      {loading ? "Chargement..." : "Voir plus"}
+    </button>
+  </div>
+)}
+
+
 
   </div>
 </section>
