@@ -1,0 +1,13 @@
+-- 1) Add the column (nullable first)
+ALTER TABLE reviews
+ADD COLUMN reviewer_role TEXT
+CHECK (reviewer_role IN ('client', 'seller'));
+
+-- 2) Backfill existing rows (temporary default; adjust if you can infer better)
+UPDATE reviews
+SET reviewer_role = 'client'
+WHERE reviewer_role IS NULL;
+
+-- 3) Enforce not null
+ALTER TABLE reviews
+ALTER COLUMN reviewer_role SET NOT NULL;
