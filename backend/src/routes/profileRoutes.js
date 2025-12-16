@@ -120,7 +120,6 @@ router.get("/users/:id/listings", async (req, res) => {
       LEFT JOIN sellers s ON s.user_id = u.id
       LEFT JOIN categories c ON c.id = l.category_id
       WHERE l.seller_id = $1
-        AND l.status = 'active'
       ORDER BY l.created_at DESC
       `,
       [userId]
