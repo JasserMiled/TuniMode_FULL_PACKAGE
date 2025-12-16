@@ -41,6 +41,10 @@ const resolveImageUrl = (url?: string | null) => {
 
 type UserLike = Partial<User> & {
   avatar_url?: string | null;
+  seller_id?: number | null;
+  client_id?: number | null;
+  sellerId?: number | null;
+  clientId?: number | null;
 };
 
 const normalizeUser = (user: UserLike): User => ({
@@ -48,6 +52,8 @@ const normalizeUser = (user: UserLike): User => ({
   name: user.name ?? "",
   email: user.email ?? "",
   role: user.role ?? "client",
+  sellerId: user.sellerId ?? user.seller_id ?? null,
+  clientId: user.clientId ?? user.client_id ?? null,
   phone: user.phone ?? null,
   avatarUrl: resolveImageUrl(user.avatarUrl ?? user.avatar_url ?? null),
   address: user.address ?? null,
@@ -351,7 +357,14 @@ export const ApiService = {
 
     return {
       listings: (data.listings ?? []).map(normalizeListing),
-      sellers: (data.sellers ?? []).map(normalizeUser),
+      sellers: (data.sellers ?? []).map((seller) =>
+        normalizeUser({
+          ...seller,
+          role: "seller",
+          sellerId: seller.sellerId ?? seller.seller_id ?? seller.id ?? null,
+          clientId: null,
+        })
+      ),
     };
   },
 
