@@ -38,21 +38,21 @@ export default function VendorCard({
   const [sellerName, setSellerName] = useState<string>(name ?? "");
 
   // Fetch basic profile + avatar
-useEffect(() => {
-  ApiService.fetchUserProfile(sellerId).then((profile) => {
-	console.log("PROFILE =", profile);
-    setSellerName(profile.name);
-    setSellerAddress(profile.address ?? null);
-    setAvatar(profile.avatarUrl ?? null);
-  });
-}, [sellerId]);
-
+  useEffect(() => {
+    ApiService.fetchUserProfile(sellerId).then((profile) => {
+      setSellerName(profile.name);
+      setSellerAddress(profile.address ?? null);
+      setAvatar(profile.avatarUrl ?? null);
+      setSellerRating(profile.rating ?? null);
+      setSellerReviews(profile.reviewsCount ?? 0);
+    });
+  }, [sellerId]);
 
   // FETCH REVIEWS TO COMPUTE RATING  ← MISSING BEFORE
-useEffect(() => {
-  setSellerRating(rating ?? null);
-  setSellerReviews(reviewsCount ?? 0);
-}, [rating, reviewsCount]);
+  useEffect(() => {
+    setSellerRating(rating ?? null);
+    setSellerReviews(reviewsCount ?? 0);
+  }, [rating, reviewsCount]);
 
 
 
@@ -66,7 +66,6 @@ useEffect(() => {
       goToSellerProfile();
     }
   };
-console.log("VendorCard rating =", sellerRating);
 
   return (
     <div
@@ -91,16 +90,14 @@ console.log("VendorCard rating =", sellerRating);
         <div>
           <h1 className="font-semibold">{sellerName}</h1>
 
-{sellerRating !== null ? (
-  <div className="flex items-center gap-2 text-sm text-neutral-600">
-    <RatingStars rating={sellerRating} />
-    <span>({sellerReviews} avis)</span>
-  </div>
-) : (
-  <p className="text-neutral-500">Aucun avis</p>
-)}
-
-
+          {sellerRating !== null ? (
+            <div className="flex items-center gap-2 text-sm text-neutral-600">
+              <RatingStars rating={sellerRating} />
+              <span>({sellerReviews} avis)</span>
+            </div>
+          ) : (
+            <p className="text-neutral-500">Aucun avis</p>
+          )}
 
           <p className="text-neutral-500">
             📍 {sellerAddress ?? "Adresse non renseignée"}
@@ -109,17 +106,17 @@ console.log("VendorCard rating =", sellerRating);
       </div>
 
       {showEditButton && (
-<Button
-  variant="secondary"
-  size="sm"
-  className="px-4 py-2"
-  onClick={(event) => {
-    event.stopPropagation();
-    router.push("/account/settings");
-  }}
->
-  Modifier profil
-</Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          className="px-4 py-2"
+          onClick={(event) => {
+            event.stopPropagation();
+            router.push("/account/settings");
+          }}
+        >
+          Modifier profil
+        </Button>
 
       )}
     </div>
