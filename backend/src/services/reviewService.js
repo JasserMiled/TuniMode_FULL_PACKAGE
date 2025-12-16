@@ -121,8 +121,8 @@ async function listOrderReviews(orderId) {
   return rows;
 }
 async function listReviewsForUser(userId) {
-  const { rows } = await db.query(
-    `
+  // Use a single pooled query (no manual client connection) to avoid leaking PG clients.
+  const reviewQuery = `
     SELECT
       r.id,
       r.rating,
@@ -142,10 +142,9 @@ async function listReviewsForUser(userId) {
     LEFT JOIN sellers s ON s.user_id = o.seller_id
     WHERE r.reviewed_user_id = $1
     ORDER BY r.created_at DESC
-    `,
-    [userId]
-  );
+    `;
 
+  const { rows } = await db.query(reviewQuery, [userId]);
   return rows;
 }
 async function updateUserRating(userId) {
