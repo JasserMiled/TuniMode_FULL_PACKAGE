@@ -52,12 +52,18 @@ const normalizeUser = (user: UserLike): User => ({
   name: user.name ?? "",
   email: user.email ?? "",
   role: user.role ?? "client",
-
+  sellerId: user.sellerId ?? user.seller_id ?? null,
+  clientId: user.clientId ?? user.client_id ?? null,
+  phone: user.phone ?? null,
+  
   rating: user.rating ?? null,
   reviewsCount: user.reviewsCount ?? user.reviews_count ?? 0,
 
   avatarUrl: resolveImageUrl(user.avatarUrl ?? user.avatar_url ?? null),
   address: user.address ?? null,
+  businessName: user.businessName ?? (user as { business_name?: string | null }).business_name ?? null,
+  description: user.description ?? null,
+  dateOfBirth: user.dateOfBirth ?? (user as { date_of_birth?: string | null }).date_of_birth ?? null,
 });
 
 

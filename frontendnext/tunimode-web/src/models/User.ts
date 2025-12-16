@@ -11,4 +11,6 @@ export interface User {
   businessName?: string | null;
   description?: string | null;
   dateOfBirth?: string | null;
+  rating?: number | null;
+  reviewsCount?: number;
 }
