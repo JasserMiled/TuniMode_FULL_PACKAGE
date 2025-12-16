@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ApiService } from "@/src/services/api";
 import { Listing } from "@/src/models/Listing";
+import { User } from "@/src/models/User";
 import { useAuth } from "@/src/context/AuthContext";
 import AppHeader from "@/src/components/AppHeader";
 import ListingsGrid from "@/src/components/ListingsGrid";
@@ -82,7 +83,8 @@ useEffect(() => {
 
  useEffect(() => {
   const loadFavorites = async () => {
-    if (!user || !listing || !seller?.sellerId) {
+    if (!user || !listing) {
+      setIsFavoriteListing(false);
       setIsFavoriteSeller(false);
       return;
     }
@@ -90,18 +92,24 @@ useEffect(() => {
     try {
       const favorites = await ApiService.fetchFavorites();
 
-      setIsFavoriteSeller(
-        favorites.sellers.some(
-          (fav) => fav.sellerId === seller.sellerId
-        )
+      setIsFavoriteListing(
+        favorites.listings.some((fav) => fav.id === listing.id)
       );
+
+      if (seller?.sellerId) {
+        setIsFavoriteSeller(
+          favorites.sellers.some((fav) => fav.sellerId === seller.sellerId)
+        );
+      } else {
+        setIsFavoriteSeller(false);
+      }
     } catch (err) {
       console.error("Impossible de charger les favoris", err);
     }
   };
 
   void loadFavorites();
-}, [user?.id, listing?.id, seller?.sellerId]); // ✅ ICI
+}, [user?.id, listing?.id, seller?.sellerId]);
 
   const hasProfileContact = Boolean(user?.address || user?.phone);
 
