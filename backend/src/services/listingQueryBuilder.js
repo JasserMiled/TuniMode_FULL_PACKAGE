@@ -27,8 +27,8 @@ function buildListingsQuery({
   if (favoritesUserId) {
     conditions.push(`
       EXISTS (
-        SELECT 1 FROM favorites_listings fl
-        WHERE fl.listing_id = l.id AND fl.user_id = $${idx}
+        SELECT 1 FROM favorites f
+        WHERE f.listing_id = l.id AND f.user_id = $${idx}
       )
     `);
     params.push(favoritesUserId);
