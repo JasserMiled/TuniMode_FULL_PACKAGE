@@ -1,7 +1,3 @@
-// src/models/reviewModel.js
-// Lightweight helpers to validate and normalize review payloads so that
-// only one target role is ever set.
-
 class ReviewValidationError extends Error {
   constructor(message, status = 400) {
     super(message);
@@ -10,49 +6,27 @@ class ReviewValidationError extends Error {
   }
 }
 
-function ensureSingleTarget({ clientId, sellerId }) {
-  const hasClient = clientId !== null && clientId !== undefined;
-  const hasSeller = sellerId !== null && sellerId !== undefined;
-
-  if (hasClient === hasSeller) {
-    throw new ReviewValidationError(
-      "Une cible client OU vendeur doit être fournie, mais pas les deux",
-      400
-    );
-  }
-}
-
 function buildReviewPayload({
   orderId,
   productId,
   reviewerId,
-  reviewerRole, // 👈 NOUVEAU
+  reviewedUserId,
+  reviewedRole,
   rating,
   comment,
-  clientId = null,
-  sellerId = null,
 }) {
-  ensureSingleTarget({ clientId, sellerId });
-
-  if (!["client", "seller"].includes(reviewerRole)) {
-    throw new ReviewValidationError("reviewer_role invalide");
-  }
-
   return {
     order_id: orderId,
     product_id: productId,
     reviewer_id: reviewerId,
-    reviewer_role: reviewerRole, // ✅ AJOUT CRUCIAL
-    client_id: clientId,
-    seller_id: sellerId,
+    reviewed_user_id: reviewedUserId, // 👈 profil noté
+    reviewed_role: reviewedRole,       // CLIENT ou SELLER
     rating,
     comment: comment || null,
   };
 }
 
-
 module.exports = {
   ReviewValidationError,
   buildReviewPayload,
-  ensureSingleTarget,
 };

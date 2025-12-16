@@ -1,8 +1,7 @@
 "use client";
 
-import { KeyboardEvent, useEffect, useState } from "react";
+import { KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ApiService } from "@/src/services/api";
 import RatingStars from "@/src/components/RatingStars";
 
 type Props = {
@@ -20,60 +19,14 @@ export default function ClientCard({
   name,
   avatarUrl,
   rating,
-  reviewsCount,
+  reviewsCount = 0,
   avatarSize = 80,
   padding = "p-5",
 }: Props) {
   const router = useRouter();
 
-  const [avatar, setAvatar] = useState<string | null>(avatarUrl ?? null);
-  const [clientRating, setClientRating] = useState<number | null>(rating ?? null);
-  const [clientReviews, setClientReviews] = useState<number>(reviewsCount ?? 0);
-  const [clientName, setClientName] = useState<string>(name ?? "");
-
-  // Fetch basic profile + avatar
-  useEffect(() => {
-    ApiService.fetchUserProfile("client", clientId).then((profile) => {
-      setClientName(profile.name);
-
-      const resolved = ApiService.resolveImageUrl(profile.avatarUrl ?? null);
-      setAvatar(resolved);
-    });
-  }, [clientId]);
-
-  // FETCH REVIEWS TO COMPUTE RATING
-  useEffect(() => {
-  ApiService.fetchClientReviews(clientId)
-    .then((reviews) => {
-      if (reviews.length === 0) {
-        setClientRating(null);
-        setClientReviews(0);
-        return;
-      }
-
-      const avg =
-        reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
-
-      setClientRating(Number(avg.toFixed(1)));
-      setClientReviews(reviews.length);
-    })
-    .catch((e) => {
-      console.error("Failed to load client reviews", e);
-      setClientRating(null);
-      setClientReviews(0);
-    });
-}, [clientId]);
-
-
   const goToClientProfile = () => {
-    router.push(`/profile/client/${clientId}`);
-  };
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      goToClientProfile();
-    }
+    router.push(`/profile/${clientId}`);
   };
 
   return (
@@ -81,7 +34,6 @@ export default function ClientCard({
       role="button"
       tabIndex={0}
       onClick={goToClientProfile}
-      onKeyDown={handleKeyDown}
       className={`bg-white rounded-xl shadow-md flex items-center justify-between ${padding} cursor-pointer`}
     >
       <div className="flex items-center gap-4">
@@ -89,23 +41,24 @@ export default function ClientCard({
           className="rounded-full bg-neutral-200 overflow-hidden flex items-center justify-center"
           style={{ width: avatarSize, height: avatarSize }}
         >
-          {avatar ? (
-            <img src={avatar} className="w-full h-full object-cover" />
+          {avatarUrl ? (
+            <img src={avatarUrl} className="w-full h-full object-cover" />
           ) : (
             <span className="text-3xl">👤</span>
           )}
         </div>
 
         <div>
-          <h1 className="font-semibold">{clientName}</h1>
-{clientRating !== null ? (
-  <div className="flex items-center gap-2 text-sm text-neutral-600">
-    <RatingStars rating={clientRating} />
-    <span>({clientReviews} avis)</span>
-  </div>
-) : (
-  <p className="text-neutral-500">Aucun avis</p>
-)}
+          <h1 className="font-semibold">{name}</h1>
+
+          {rating !== null ? (
+            <div className="flex items-center gap-2 text-sm text-neutral-600">
+              <RatingStars rating={rating} />
+              <span>({reviewsCount} avis)</span>
+            </div>
+          ) : (
+            <p className="text-neutral-500">Aucun avis</p>
+          )}
         </div>
       </div>
     </div>

@@ -1,95 +1,43 @@
-// src/services/reviewService.js
 const db = require("../db");
-const { buildReviewPayload, ensureSingleTarget, ReviewValidationError } = require("../models/reviewModel");
-
-const accountCte = `
-  WITH accounts AS (
-    SELECT
-      u.id,
-      CONCAT_WS(' ', u.first_name, u.last_name) AS name,
-      u.role
-    FROM users u
-  )
-`;
-
-const TARGETS = {
-  SELLER: "SELLER",
-  CLIENT: "CLIENT",
-};
-
-function normalizeTargetType(targetType) {
-  if (!targetType) return null;
-  return String(targetType).trim().toUpperCase();
-}
+const {
+  buildReviewPayload,
+  ReviewValidationError,
+} = require("../models/reviewModel");
 
 async function fetchOrder(orderId) {
-  const orderRes = await db.query(
+  const { rows } = await db.query(
     "SELECT id, buyer_id, seller_id, listing_id FROM orders WHERE id = $1",
     [orderId]
   );
-  return orderRes.rows[0] || null;
+  return rows[0] || null;
 }
 
-function assertParticipant(order, reviewerId) {
-  const isBuyer = order.buyer_id === reviewerId;
-  const isSeller = order.seller_id === reviewerId;
-
-  if (!isBuyer && !isSeller) {
-    throw new ReviewValidationError("Vous ne pouvez pas évaluer cette commande", 403);
-  }
-
-  return { isBuyer, isSeller };
-}
-
-function resolveTarget({ order, targetType, targetId, reviewerId }) {
-  const normalizedTarget = normalizeTargetType(targetType);
-  if (![TARGETS.SELLER, TARGETS.CLIENT].includes(normalizedTarget)) {
-    throw new ReviewValidationError("targetType doit être CLIENT ou SELLER");
-  }
-
-  const isBuyer = order.buyer_id === reviewerId;
-  const isSeller = order.seller_id === reviewerId;
-
-  if (normalizedTarget === TARGETS.SELLER) {
-    if (!isBuyer) {
-      throw new ReviewValidationError(
-        "Seul l'acheteur peut laisser un avis sur le vendeur pour cette commande",
-        403
-      );
-    }
-    if (targetId && Number(targetId) !== Number(order.seller_id)) {
-      throw new ReviewValidationError("targetId ne correspond pas au vendeur de la commande");
-    }
-    if (order.seller_id === reviewerId) {
-      throw new ReviewValidationError("Impossible de laisser un avis sur vous-même");
-    }
-    return { sellerId: order.seller_id, clientId: null };
-  }
-
-  // CLIENT target
-  if (!isSeller) {
+function assertParticipant(order, userId) {
+  if (order.buyer_id !== userId && order.seller_id !== userId) {
     throw new ReviewValidationError(
-      "Seul le vendeur peut laisser un avis sur l'acheteur pour cette commande",
+      "Vous ne pouvez pas évaluer cette commande",
       403
     );
   }
-  if (targetId && Number(targetId) !== Number(order.buyer_id)) {
-    throw new ReviewValidationError("targetId ne correspond pas à l'acheteur de la commande");
-  }
-  if (order.buyer_id === reviewerId) {
-    throw new ReviewValidationError("Impossible de laisser un avis sur vous-même");
-  }
-  return { sellerId: null, clientId: order.buyer_id };
 }
 
-async function createReview({ orderId, rating, comment, targetType, targetId, reviewer }) {
-  if (!orderId) {
-    throw new ReviewValidationError("order_id requis");
+async function getOrderIfParticipant(orderId, userId) {
+  const order = await fetchOrder(orderId);
+  if (!order) {
+    throw new ReviewValidationError("Commande introuvable", 404);
+  }
+  assertParticipant(order, userId);
+  return order;
+}
+
+async function createReview({ orderId, rating, comment, reviewer }) {
+  if (!reviewer?.id) {
+    throw new ReviewValidationError("Utilisateur non authentifié", 401);
   }
 
-  const normalizedRating = Number(rating);
-  if (!Number.isInteger(normalizedRating) || normalizedRating < 1 || normalizedRating > 5) {
-    throw new ReviewValidationError("La note doit être un entier entre 1 et 5");
+  const note = Number(rating);
+  if (!Number.isInteger(note) || note < 1 || note > 5) {
+    throw new ReviewValidationError("La note doit être entre 1 et 5");
   }
 
   const order = await fetchOrder(orderId);
@@ -98,99 +46,138 @@ async function createReview({ orderId, rating, comment, targetType, targetId, re
   }
 
   assertParticipant(order, reviewer.id);
-  const target = resolveTarget({ order, targetType, targetId, reviewerId: reviewer.id });
-  ensureSingleTarget(target);
 
-  const existing = await db.query(
+  // ✅ DÉTERMINER QUI REÇOIT LA NOTE
+  let reviewedUserId;
+  let reviewedRole;
+
+  if (reviewer.id === order.buyer_id) {
+    reviewedUserId = order.seller_id;
+    reviewedRole = "SELLER";
+  } else if (reviewer.id === order.seller_id) {
+    reviewedUserId = order.buyer_id;
+    reviewedRole = "CLIENT";
+  } else {
+    throw new ReviewValidationError("Reviewer invalide", 403);
+  }
+
+  // empêcher doublon
+  const exists = await db.query(
     `SELECT id FROM reviews WHERE order_id = $1 AND reviewer_id = $2`,
     [orderId, reviewer.id]
   );
-  if (existing.rows[0]) {
-    throw new ReviewValidationError("Vous avez déjà laissé un avis pour cette commande");
+  if (exists.rows.length) {
+    throw new ReviewValidationError("Avis déjà existant");
   }
 
-const payload = buildReviewPayload({
-  orderId,
-  productId: order.listing_id,
-  reviewerId: reviewer.id,
-  reviewerRole: reviewer.role, // 👈 FIX
-  rating: normalizedRating,
-  comment,
-  clientId: target.clientId,
-  sellerId: target.sellerId,
-});
+  const payload = buildReviewPayload({
+    orderId,
+    productId: order.listing_id,
+    reviewerId: reviewer.id,
+    reviewedUserId,   // ✅ maintenant défini
+    reviewedRole,     // ✅ maintenant défini
+    rating: note,
+    comment,
+  });
 
+  const cols = Object.keys(payload).join(", ");
+  const vals = Object.values(payload);
+  const params = vals.map((_, i) => `$${i + 1}`).join(", ");
 
-  const insertColumns = Object.keys(payload).join(", ");
-  const placeholders = Object.keys(payload)
-    .map((_, idx) => `$${idx + 1}`)
-    .join(", ");
-  const values = Object.values(payload);
-
-  const result = await db.query(
-    `INSERT INTO reviews (${insertColumns}) VALUES (${placeholders}) RETURNING *`,
-    values
+  const { rows } = await db.query(
+    `INSERT INTO reviews (${cols}) VALUES (${params}) RETURNING *`,
+    vals
   );
-
-  return result.rows[0];
-}
-
-async function getOrderIfParticipant(orderId, participantId) {
-  const order = await fetchOrder(orderId);
-  if (!order) {
-    throw new ReviewValidationError("Commande introuvable", 404);
-  }
-
-  assertParticipant(order, participantId);
-  return order;
+await updateUserRating(reviewedUserId);
+  return rows[0];
 }
 
 async function listOrderReviews(orderId) {
-  const reviews = await db.query(
-    `${accountCte}
-     SELECT r.*, a.name AS reviewer_name, a.role AS reviewer_role
-     FROM reviews r
-     JOIN accounts a ON r.reviewer_id = a.id
-     WHERE r.order_id = $1
-     ORDER BY r.created_at ASC`,
+  const { rows } = await db.query(
+    `
+    SELECT
+      r.id,
+      r.rating,
+      r.comment,
+
+      r.created_at AS "createdAt",          -- 👈 camelCase
+      CASE
+        WHEN r.reviewer_id = o.buyer_id THEN c.profile_name
+        WHEN r.reviewer_id = o.seller_id THEN s.shop_name
+        ELSE u.email
+      END AS "reviewerName"                 -- 👈 camelCase
+
+    FROM reviews r
+    JOIN orders o ON o.id = r.order_id
+    JOIN users u ON u.id = r.reviewer_id
+    LEFT JOIN clients c ON c.user_id = o.buyer_id
+    LEFT JOIN sellers s ON s.user_id = o.seller_id
+    WHERE r.reviewed_user_id = $1           -- 👈 IMPORTANT
+    ORDER BY r.created_at DESC
+    `,
     [orderId]
   );
 
-  return reviews.rows;
+  return rows;
 }
+async function listReviewsForUser(userId) {
+  const { rows } = await db.query(
+    `
+    SELECT
+      r.id,
+      r.rating,
+      r.comment,
+      r.created_at AS "createdAt",
 
-async function listReviewsForSeller(sellerId) {
-  const reviews = await db.query(
-    `${accountCte}
-     SELECT r.*, a.name AS reviewer_name, a.role AS reviewer_role
-     FROM reviews r
-     JOIN accounts a ON r.reviewer_id = a.id
-     WHERE r.seller_id = $1
-     ORDER BY r.created_at DESC`,
-    [sellerId]
+      CASE
+        WHEN r.reviewer_id = o.buyer_id THEN c.profile_name
+        WHEN r.reviewer_id = o.seller_id THEN s.shop_name
+        ELSE u.email
+      END AS "reviewerName"
+
+    FROM reviews r
+    JOIN orders o ON o.id = r.order_id
+    JOIN users u ON u.id = r.reviewer_id
+    LEFT JOIN clients c ON c.user_id = o.buyer_id
+    LEFT JOIN sellers s ON s.user_id = o.seller_id
+    WHERE r.reviewed_user_id = $1
+    ORDER BY r.created_at DESC
+    `,
+    [userId]
   );
-  return reviews.rows;
+
+  return rows;
 }
-
-async function listReviewsForClient(clientId) {
-  const reviews = await db.query(
-    `${accountCte}
-     SELECT r.*, a.name AS reviewer_name, a.role AS reviewer_role
-     FROM reviews r
-     JOIN accounts a ON r.reviewer_id = a.id
-     WHERE r.client_id = $1
-     ORDER BY r.created_at DESC`,
-    [clientId]
+async function updateUserRating(userId) {
+  const { rows } = await db.query(
+    `
+    SELECT
+      COUNT(*) AS count,
+      ROUND(AVG(rating)::numeric, 1) AS avg
+    FROM reviews
+    WHERE reviewed_user_id = $1
+    `,
+    [userId]
   );
-  return reviews.rows;
+
+  const count = Number(rows[0].count);
+  const avg = rows[0].avg;
+
+  await db.query(
+    `
+    UPDATE users
+    SET rating = $1,
+        reviews_count = $2
+    WHERE id = $3
+    `,
+    [avg, count, userId]
+  );
 }
 
 module.exports = {
-  TARGETS,
-  ReviewValidationError,
   createReview,
   getOrderIfParticipant,
   listOrderReviews,
-  listReviewsForClient,
-  listReviewsForSeller,
+  listReviewsForUser,
+  ReviewValidationError,
 };

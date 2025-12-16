@@ -38,15 +38,14 @@ export default function VendorCard({
   const [sellerName, setSellerName] = useState<string>(name ?? "");
 
   // Fetch basic profile + avatar
-  useEffect(() => {
-    ApiService.fetchUserProfile("seller", sellerId).then((profile) => {
-      setSellerName(profile.name);
-      setSellerAddress(profile.address ?? null);
-
-      const resolved = ApiService.resolveImageUrl(profile.avatarUrl ?? null);
-      setAvatar(resolved);
-    });
-  }, [sellerId]);
+useEffect(() => {
+  ApiService.fetchUserProfile(sellerId).then((profile) => {
+	console.log("PROFILE =", profile);
+    setSellerName(profile.name);
+    setSellerAddress(profile.address ?? null);
+    setAvatar(profile.avatarUrl ?? null);
+  });
+}, [sellerId]);
 
 
   // FETCH REVIEWS TO COMPUTE RATING  ← MISSING BEFORE
@@ -58,7 +57,7 @@ useEffect(() => {
 
 
   const goToSellerProfile = () => {
-    router.push(`/profile/seller/${sellerId}`);
+    router.push(`/profile/${sellerId}`);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {

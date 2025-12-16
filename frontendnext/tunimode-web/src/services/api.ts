@@ -52,22 +52,14 @@ const normalizeUser = (user: UserLike): User => ({
   name: user.name ?? "",
   email: user.email ?? "",
   role: user.role ?? "client",
-  sellerId: user.sellerId ?? user.seller_id ?? null,
-  clientId: user.clientId ?? user.client_id ?? null,
-  phone: user.phone ?? null,
+
+  rating: user.rating ?? null,
+  reviewsCount: user.reviewsCount ?? user.reviews_count ?? 0,
+
   avatarUrl: resolveImageUrl(user.avatarUrl ?? user.avatar_url ?? null),
   address: user.address ?? null,
-  businessName: (user as { businessName?: string | null }).businessName ??
-    (user as { business_name?: string | null }).business_name ??
-    null,
-  description:
-    (user as { description?: string | null }).description ??
-    (user as { account_description?: string | null }).account_description ??
-    null,
-  dateOfBirth: (user as { dateOfBirth?: string | null }).dateOfBirth ??
-    (user as { date_of_birth?: string | null }).date_of_birth ??
-    null,
 });
+
 
 type ListingLike = Partial<Listing> & {
   image_urls?: string[];
@@ -400,18 +392,18 @@ export const ApiService = {
     return res.ok;
   },
 
-  async fetchUserProfile(role: "client" | "seller", userId: number): Promise<User> {
-    const res = await fetch(`${baseURL}/api/${role}s/${userId}`, {
-      headers: jsonHeaders(),
-    });
+async fetchUserProfile(userId: number): Promise<User> {
+  const res = await fetch(`${baseURL}/api/users/${userId}`, {
+    headers: jsonHeaders(),
+  });
 
-    const data = await handleResponse<UserLike>(
-      res,
-      "Impossible de charger le profil utilisateur"
-    );
+  const data = await handleResponse<UserLike>(
+    res,
+    "Impossible de charger le profil utilisateur"
+  );
 
-    return normalizeUser({ ...data, role });
-  },
+  return normalizeUser(data);
+},
 
 async fetchListings(params: {
   query?: string;
@@ -449,13 +441,11 @@ async fetchListings(params: {
     return data.map(normalizeListing);
   },
 
-  async fetchMyListings(): Promise<Listing[]> {
-    const res = await fetch(`${baseURL}/api/listings/me/mine`, {
-      headers: jsonHeaders(true),
-    });
-    const data = await handleResponse<Listing[]>(res, "Impossible de charger vos annonces");
-    return data.map(normalizeListing);
-  },
+async fetchMyListings(): Promise<Listing[]> {
+  if (!currentUser) return [];
+
+  return this.fetchUserListings(currentUser.id);
+},
 
   async fetchListingDetail(id: number): Promise<Listing> {
     const res = await fetch(`${baseURL}/api/listings/${id}`, {
@@ -465,16 +455,18 @@ async fetchListings(params: {
     return normalizeListing(data);
   },
 
-  async fetchSellerListings(sellerId: number): Promise<Listing[]> {
-    const res = await fetch(`${baseURL}/api/sellers/${sellerId}/listings`, {
-      headers: jsonHeaders(),
-    });
-    const data = await handleResponse<Listing[]>(
-      res,
-      "Impossible de charger les annonces de ce vendeur"
-    );
-    return data.map(normalizeListing);
-  },
+async fetchUserListings(userId: number): Promise<Listing[]> {
+  const res = await fetch(`${baseURL}/api/users/${userId}/listings`, {
+    headers: jsonHeaders(),
+  });
+
+  const data = await handleResponse<Listing[]>(
+    res,
+    "Impossible de charger les annonces"
+  );
+
+  return data.map(normalizeListing);
+},
 
   async updateListing(payload: {
     id: number;
@@ -630,16 +622,21 @@ async fetchListings(params: {
     return orders.map(normalizeOrder);
   },
 
-  async fetchSellerOrders(): Promise<Order[]> {
-    const res = await fetch(`${baseURL}/api/orders/seller`, {
-      headers: jsonHeaders(true),
-    });
-    const orders = await handleResponse<OrderLike[]>(
-      res,
-      "Impossible de charger vos demandes de commandes"
-    );
-    return orders.map(normalizeOrder);
-  },
+async fetchSellerOrders(): Promise<Order[]> {
+	console.log("TOKEN =", ApiService.token);
+
+  const res = await fetch(`${baseURL}/api/orders/me/seller`, {
+    headers: jsonHeaders(true),
+  });
+
+  const orders = await handleResponse<OrderLike[]>(
+    res,
+    "Impossible de charger vos demandes de commandes"
+  );
+
+  return orders.map(normalizeOrder);
+},
+
 
   async updateSellerOrderStatus(orderId: number, status: string): Promise<Order> {
     const res = await fetch(`${baseURL}/api/orders/${orderId}/status`, {
@@ -741,4 +738,18 @@ async fetchListings(params: {
 
   return normalizeReview(review);
 },
+async fetchUserReviews(userId: number): Promise<Review[]> {
+  const res = await fetch(`${baseURL}/api/reviews/user/${userId}`, {
+    headers: jsonHeaders(),
+  });
+
+  const reviews = await handleResponse<ReviewLike[]>(
+    res,
+    "Impossible de charger les avis de l'utilisateur"
+  );
+
+  return reviews.map(normalizeReview);
+},
+
 };
+

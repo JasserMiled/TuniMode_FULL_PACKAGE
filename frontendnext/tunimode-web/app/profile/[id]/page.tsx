@@ -21,16 +21,11 @@ type Review = {
   reviewerName?: string;
 };
 
-type RoleParam = "seller" | "client";
 
 export default function ProfilePage() {
-  const params = useParams<{ role: string; id: string }>();
+  const params = useParams<{id: string }>();
   const { user: currentUser } = useAuth();
 
-  const roleParam = useMemo<RoleParam | null>(() => {
-    if (params?.role === "seller" || params?.role === "client") return params.role;
-    return null;
-  }, [params?.role]);
 
   const userId = Number(params?.id);
 
@@ -40,61 +35,47 @@ export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState<"annonces" | "avis">("annonces");
   const [error, setError] = useState<string | null>(null);
 
-  const isSellerProfile = roleParam === "seller";
-  const isCurrentUser = currentUser?.id === userId && currentUser?.role === roleParam;
+const isSellerProfile = user?.role === "seller";
+const isCurrentUser = currentUser?.id === userId;
 
   useEffect(() => {
-    if (!roleParam) {
-      setError("Rôle invalide pour ce profil.");
-      return;
-    }
+  if (!userId || Number.isNaN(userId)) {
+    setError("Identifiant utilisateur invalide");
+    return;
+  }
 
-    if (!userId) {
-      setError("Identifiant utilisateur invalide");
-      return;
-    }
+  ApiService.fetchUserProfile(userId)
+    .then((profile) => {
+      setUser(profile);
+      setError(null);
+    })
+    .catch((e) => setError(e.message));
+}, [userId]);
 
-    ApiService.fetchUserProfile(roleParam, userId)
-      .then((profile) => {
-        setUser(profile);
-        setError(null);
-      })
-      .catch((e) => setError(e.message));
+useEffect(() => {
+  if (!userId || !user) return;
 
-    if (roleParam === "seller") {
-      ApiService.fetchSellerListings(userId)
-        .then(setListings)
-        .catch(() => setListings([]));
-    } else {
-      setListings([]);
-    }
-  }, [roleParam, userId]);
+  if (user.role === "seller") {
+    ApiService.fetchUserListings(userId)
+      .then(setListings)
+      .catch(() => setListings([]));
+  } else {
+    setListings([]);
+  }
 
-  useEffect(() => {
-    if (!roleParam || !userId) return;
+  ApiService.fetchUserReviews(userId)
+    .then(setReviews)
+    .catch(() => setReviews([]));
+}, [userId, user]);
 
-    const fetchReviews =
-      roleParam === "seller" ? ApiService.fetchSellerReviews : ApiService.fetchClientReviews;
+useEffect(() => {
+  setActiveTab("avis");
+}, [userId]);
 
-    fetchReviews(userId)
-      .then((data) => setReviews(data))
-      .catch(() => setReviews([]));
-  }, [roleParam, userId]);
-
-  const averageRating =
-    reviews.length > 0
-      ? (
-          reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
-        ).toFixed(1)
-      : null;
-
-  useEffect(() => {
-    if (!isSellerProfile) {
-      setActiveTab("avis");
-    }
-  }, [isSellerProfile]);
-
+console.log("REVIEWS =", reviews);
+console.log("ACTIVE TAB =", activeTab);
   return (
+  
     <main className="bg-gray-50 min-h-screen">
       <AppHeader />
 
@@ -104,13 +85,13 @@ export default function ProfilePage() {
         {user &&
           (isSellerProfile ? (
             <VendorCard
-              sellerId={userId}
-              name={user.name}
-              avatarUrl={user.avatarUrl}
-              rating={averageRating ? Number(averageRating) : null}
-              reviewsCount={reviews.length}
-              address={user.address}
-              showEditButton={isCurrentUser}
+  sellerId={user.sellerId!}        // 👈 sellers.id
+  name={user.name}
+  avatarUrl={user.avatarUrl}
+  rating={user.rating ?? null}
+  reviewsCount={user.reviewsCount ?? 0}
+  address={user.address}
+  showEditButton={isCurrentUser}
               avatarSize={80}
               padding="p-5"
             />
@@ -119,7 +100,7 @@ export default function ProfilePage() {
               clientId={userId}
               name={user.name}
               avatarUrl={user.avatarUrl}
-              rating={averageRating ? Number(averageRating) : null}
+              rating={user.rating ?? null}
               reviewsCount={reviews.length}
               address={user.address}
               avatarSize={80}

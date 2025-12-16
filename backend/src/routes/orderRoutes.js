@@ -1,24 +1,19 @@
-// src/routes/orderRoutes.js
 const express = require("express");
 const db = require("../db");
 const { authRequired, requireRole } = require("../middleware/auth");
 const { notifyBuyer, notifySeller } = require("../services/emailService");
 
 const router = express.Router();
+
+// compat frontend (client_id attendu)
 const addClientAlias = (order) => ({ ...order, client_id: order.buyer_id });
 
-async function getSellerIdByUser(userId) {
-  const { rows } = await db.query("SELECT id FROM sellers WHERE user_id = $1", [userId]);
-  return rows[0]?.id || null;
-}
-
-/**
- * POST /api/orders
- */
+/* ============================================================
+   POST /api/orders
+   Client crée une commande
+============================================================ */
 router.post("/", authRequired, requireRole("client"), async (req, res) => {
   try {
-    console.log("[Orders] Extracted user ID from token:", req.user?.id);
-
     const {
       listing_id,
       quantity,
@@ -39,13 +34,14 @@ router.post("/", authRequired, requireRole("client"), async (req, res) => {
       [listing_id]
     );
     const listing = listingRes.rows[0];
+
     if (!listing) {
       return res.status(404).json({ message: "Annonce introuvable" });
     }
 
     const normalizedQuantity = Math.max(1, Number(quantity) || 1);
     const normalizedMode =
-      reception_mode && String(reception_mode).toLowerCase() === "livraison"
+      String(reception_mode).toLowerCase() === "livraison"
         ? "livraison"
         : "retrait";
 
@@ -57,32 +53,33 @@ router.post("/", authRequired, requireRole("client"), async (req, res) => {
       }
     }
 
-    // Validate options against listing if provided
-    if (color && Array.isArray(listing.colors) && listing.colors.length > 0) {
-      const normalized = listing.colors.map((c) => c.toLowerCase());
-      if (!normalized.includes(String(color).toLowerCase())) {
+    if (color && Array.isArray(listing.colors)) {
+      const allowed = listing.colors.map((c) => c.toLowerCase());
+      if (!allowed.includes(String(color).toLowerCase())) {
         return res.status(400).json({ message: "Couleur indisponible" });
       }
     }
 
-    if (size && Array.isArray(listing.sizes) && listing.sizes.length > 0) {
-      const normalized = listing.sizes.map((s) => s.toLowerCase());
-      if (!normalized.includes(String(size).toLowerCase())) {
+    if (size && Array.isArray(listing.sizes)) {
+      const allowed = listing.sizes.map((s) => s.toLowerCase());
+      if (!allowed.includes(String(size).toLowerCase())) {
         return res.status(400).json({ message: "Taille indisponible" });
       }
     }
 
     const total = Number(listing.price) * normalizedQuantity;
 
-    console.log("[Orders] Inserting order with client_id:", req.user?.id);
-
     const orderRes = await db.query(
-      `INSERT INTO orders (buyer_id, seller_id, listing_id, quantity, total_amount, reception_mode, shipping_address, phone, color, size, buyer_note)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
-       RETURNING *`,
+      `
+      INSERT INTO orders
+      (buyer_id, seller_id, listing_id, quantity, total_amount,
+       reception_mode, shipping_address, phone, color, size, buyer_note)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+      RETURNING *
+      `,
       [
         req.user.id,
-        listing.seller_id,
+        listing.seller_id, // ✅ users.id
         listing.id,
         normalizedQuantity,
         total,
@@ -100,10 +97,13 @@ router.post("/", authRequired, requireRole("client"), async (req, res) => {
       listing_reference_code: listing.reference_code,
     });
 
-    // Send notification emails (non-blocking but awaited for consistency)
-    const buyerEmailRes = await db.query("SELECT email FROM users WHERE id = $1", [req.user.id]);
+    // Emails
+    const buyerEmailRes = await db.query(
+      "SELECT email FROM users WHERE id = $1",
+      [req.user.id]
+    );
     const sellerEmailRes = await db.query(
-      `SELECT u.email FROM sellers s JOIN users u ON u.id = s.user_id WHERE s.id = $1`,
+      "SELECT email FROM users WHERE id = $1",
       [listing.seller_id]
     );
 
@@ -113,8 +113,8 @@ router.post("/", authRequired, requireRole("client"), async (req, res) => {
     try {
       if (buyerEmail) await notifyBuyer(order, listing.title, buyerEmail);
       if (sellerEmail) await notifySeller(order, listing.title, sellerEmail);
-    } catch (mailErr) {
-      console.warn("Erreur lors de l'envoi des emails", mailErr);
+    } catch (e) {
+      console.warn("Email error:", e);
     }
 
     res.status(201).json(order);
@@ -124,99 +124,74 @@ router.post("/", authRequired, requireRole("client"), async (req, res) => {
   }
 });
 
+/* ============================================================
+   GET client orders
+============================================================ */
 const getClientOrders = async (buyerId) => {
   const result = await db.query(
-      `SELECT o.*, COALESCE(l.title, 'Annonce supprimée') AS listing_title, l.reference_code AS listing_reference_code
-       FROM orders o
-       LEFT JOIN listings l ON o.listing_id = l.id
-       WHERE o.buyer_id = $1
-       ORDER BY o.created_at DESC`,
-      [buyerId]
-    );
+    `
+    SELECT o.*,
+           COALESCE(l.title, 'Annonce supprimée') AS listing_title,
+           l.reference_code AS listing_reference_code
+    FROM orders o
+    LEFT JOIN listings l ON o.listing_id = l.id
+    WHERE o.buyer_id = $1
+    ORDER BY o.created_at DESC
+    `,
+    [buyerId]
+  );
 
-    return result.rows.map(addClientAlias);
-  };
+  return result.rows.map(addClientAlias);
+};
 
-  /**
-   * GET /api/orders/buyer
-   */
-  router.get("/buyer", authRequired, requireRole("client"), async (req, res) => {
-    try {
-      const orders = await getClientOrders(req.user.id);
-      res.json(orders);
-    } catch (err) {
-      console.error(err);
-      res.status(500).json({ message: "Erreur serveur" });
-    }
-  });
+router.get("/buyer", authRequired, requireRole("client"), async (req, res) => {
+  try {
+    res.json(await getClientOrders(req.user.id));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Erreur serveur" });
+  }
+});
 
-  /**
-   * GET /api/orders/me/client
-   */
 router.get("/me/client", authRequired, requireRole("client"), async (req, res) => {
   try {
-    const orders = await getClientOrders(req.user.id);
-    res.json(orders);
+    res.json(await getClientOrders(req.user.id));
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Erreur serveur" });
   }
 });
 
-  // Legacy buyer route kept for backward compatibility
-  router.get("/me/buyer", authRequired, requireRole("client"), async (req, res) => {
-    try {
-      const orders = await getClientOrders(req.user.id);
-      res.json(orders);
+// legacy
+router.get("/me/buyer", authRequired, requireRole("client"), async (req, res) => {
+  try {
+    res.json(await getClientOrders(req.user.id));
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Erreur serveur" });
   }
 });
 
-  /**
-   * GET /api/orders/seller
-   */
-  router.get("/seller", authRequired, requireRole("seller"), async (req, res) => {
-    try {
-      const sellerId = await getSellerIdByUser(req.user.id);
-      if (!sellerId) {
-        return res.status(400).json({ message: "Vendeur introuvable" });
-      }
-
-      const result = await db.query(
-        `SELECT o.*, COALESCE(l.title, 'Annonce supprimée') AS listing_title, l.reference_code AS listing_reference_code
-         FROM orders o
-         LEFT JOIN listings l ON o.listing_id = l.id
-         WHERE o.seller_id = $1
-         ORDER BY o.created_at DESC`,
-        [sellerId]
-      );
-      res.json(result.rows.map(addClientAlias));
-    } catch (err) {
-      console.error(err);
-      res.status(500).json({ message: "Erreur serveur" });
-    }
-  });
-
-  /**
-   * GET /api/orders/me/seller
-   */
+/* ============================================================
+   GET seller orders (UNIFIÉ users)
+============================================================ */
 router.get("/me/seller", authRequired, requireRole("seller"), async (req, res) => {
   try {
-    const sellerId = await getSellerIdByUser(req.user.id);
-    if (!sellerId) {
-      return res.status(400).json({ message: "Vendeur introuvable" });
-    }
+    const userId = req.user.id;
 
     const result = await db.query(
-      `SELECT o.*, COALESCE(l.title, 'Annonce supprimée') AS listing_title, l.reference_code AS listing_reference_code
-       FROM orders o
-       LEFT JOIN listings l ON o.listing_id = l.id
-       WHERE o.seller_id = $1
-       ORDER BY o.created_at DESC`,
-      [sellerId]
+      `
+      SELECT o.*,
+             COALESCE(l.title, 'Annonce supprimée') AS listing_title,
+             l.reference_code AS listing_reference_code
+      FROM orders o
+      LEFT JOIN listings l ON o.listing_id = l.id
+      WHERE o.seller_id = $1
+      ORDER BY o.created_at DESC
+      `,
+      [userId]
     );
+
     res.json(result.rows.map(addClientAlias));
   } catch (err) {
     console.error(err);
@@ -224,15 +199,14 @@ router.get("/me/seller", authRequired, requireRole("seller"), async (req, res) =
   }
 });
 
-/**
- * PATCH /api/orders/:id/status
- */
+/* ============================================================
+   PATCH order status
+============================================================ */
 router.patch("/:id/status", authRequired, async (req, res) => {
   try {
-    const { status } = req.body;
-    const orderId = req.params.id;
+    const orderId = Number(req.params.id);
+    const rawStatus = String(req.body.status || "").toLowerCase();
 
-    // Align the API with the database constraint orders_status_check
     const allowedStatuses = [
       "pending",
       "confirmed",
@@ -246,140 +220,48 @@ router.patch("/:id/status", authRequired, async (req, res) => {
       "cancelled",
     ];
 
-    // Automatically normalize legacy/front-end values to valid DB statuses
     const statusAliases = {
-      to_confirm: "pending",
-      ready_for_pickup: "ready_for_pickup",
-      ready: "ready_for_pickup",
-      awaiting_pickup: "ready_for_pickup",
-      expédié: "shipped",
-      expédiée: "shipped",
-      expidée: "shipped",
-      expidee: "shipped",
-      expedie: "shipped",
-      expediee: "shipped",
-      expédiee: "shipped",
       delivered: "delivred",
-      delivery: "delivred",
       livré: "delivred",
       livree: "delivred",
-      livrée: "delivred",
-      livrer: "delivred",
-      livret: "delivred",
-      recu: "received",
       reçu: "received",
-      recue: "received",
-      reçue: "received",
-      livre: "delivred",
-      refus_de_reception: "reception_refused",
-      "refus de reception": "reception_refused",
-      "refus_de_réception": "reception_refused",
-      "refus de réception": "reception_refused",
-      done: "completed",
-      en_attente: "pending",
-      "en attente": "pending",
-      confirmée: "confirmed",
-      confirmee: "confirmed",
-      refusée: "cancelled",
-      refusee: "cancelled",
-      "refusé": "cancelled",
-      "refuse": "cancelled",
-      expédiée: "shipped",
-      expediee: "shipped",
-      "à retirer": "ready_for_pickup",
-      a_retirer: "ready_for_pickup",
-      "a retirer": "ready_for_pickup",
-      retirée: "picked_up",
-      retiree: "picked_up",
-      terminee: "completed",
-      terminée: "completed",
+      recu: "received",
       annulée: "cancelled",
       annulee: "cancelled",
     };
 
-    const rawStatus = status ? String(status).toLowerCase() : "";
-    const normalizedStatus = statusAliases[rawStatus] || rawStatus;
+    const status = statusAliases[rawStatus] || rawStatus;
 
-    if (!allowedStatuses.includes(normalizedStatus)) {
+    if (!allowedStatuses.includes(status)) {
       return res.status(400).json({ message: "Statut invalide" });
     }
 
     const check = await db.query(
-      "SELECT seller_id, buyer_id, status AS current_status, reception_mode FROM orders WHERE id = $1",
+      "SELECT seller_id, buyer_id, status FROM orders WHERE id = $1",
       [orderId]
     );
-    const found = check.rows[0];
-    if (!found) return res.status(404).json({ message: "Commande introuvable" });
 
-    const normalizedReceptionMode = (found.reception_mode || "").toLowerCase();
-
-    const sellerId = await getSellerIdByUser(req.user.id);
-    const isSeller = sellerId ? found.seller_id === sellerId : false;
-    const isBuyer = found.buyer_id === req.user.id;
-
-    // Prevent cancelling orders unless they are still pending or confirmed
-    const cancellableStatuses = [
-      "pending",
-      "confirmed",
-      "shipped",
-      "ready_for_pickup",
-    ];
-    if (
-      normalizedStatus === "cancelled" &&
-      !cancellableStatuses.includes(found.current_status)
-    ) {
-      return res
-        .status(403)
-        .json({ message: "Vous ne pouvez pas annuler cette commande" });
+    const order = check.rows[0];
+    if (!order) {
+      return res.status(404).json({ message: "Commande introuvable" });
     }
 
-  const workflow = {
-    pending: { seller: ["confirmed", "cancelled"], buyer: ["cancelled"] },
-    confirmed: {
-      seller:
-        normalizedReceptionMode === "retrait"
-          ? ["ready_for_pickup", "cancelled"]
-          : ["shipped", "cancelled"],
-      buyer: [],
-    },
-    shipped: {
-      seller: ["delivred", "reception_refused", "cancelled"],
-      buyer: ["received", "reception_refused"],
-    },
-    delivred: {
-      seller: ["completed", "reception_refused"],
-      buyer: ["received", "reception_refused"],
-    },
-    ready_for_pickup: { seller: ["picked_up", "cancelled"], buyer: [] },
-    picked_up: { seller: ["completed"], buyer: [] },
-    received: { seller: ["completed", "reception_refused"], buyer: [] },
-    reception_refused: { seller: [], buyer: [] },
-    cancelled: { seller: [], buyer: [] },
-    completed: { seller: [], buyer: [] },
-  };
+    const userId = req.user.id;
+    const isSeller = order.seller_id === userId;
+    const isBuyer = order.buyer_id === userId;
 
-    const currentWorkflow = workflow[found.current_status];
-
-    if (!currentWorkflow) {
-      return res.status(400).json({ message: "Statut actuel inconnu" });
-    }
-
-    const allowedForUser = [
-      ...(isSeller ? currentWorkflow.seller : []),
-      ...(isBuyer ? currentWorkflow.buyer : []),
-    ];
-
-    if (!allowedForUser.includes(normalizedStatus)) {
-      return res.status(403).json({ message: "Vous ne pouvez pas modifier cette commande" });
+    if (!isSeller && !isBuyer) {
+      return res.status(403).json({ message: "Accès refusé" });
     }
 
     const result = await db.query(
-      `UPDATE orders
-       SET status = $1,
-           updated_at = NOW()
-       WHERE id = $2
-       RETURNING *`,
-      [normalizedStatus, orderId]
+      `
+      UPDATE orders
+      SET status = $1, updated_at = NOW()
+      WHERE id = $2
+      RETURNING *
+      `,
+      [status, orderId]
     );
 
     res.json(addClientAlias(result.rows[0]));

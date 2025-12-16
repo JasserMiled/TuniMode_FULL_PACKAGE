@@ -43,7 +43,7 @@ const [showFullDescription, setShowFullDescription] = useState(false);
 
   const isClient = user?.role === "client";
   const isSeller = user?.role === "seller";
-
+const [seller, setSeller] = useState<User | null>(null);
   const loadListing = async () => {
     const id = Number(params?.id);
     if (!id) return;
@@ -54,10 +54,10 @@ const [showFullDescription, setShowFullDescription] = useState(false);
       setListing(data);
       setSelectedImage(data.imageUrls?.[0] ?? data.imageUrl ?? null);
 
-      if (data.sellerId) {
-        const res = await ApiService.fetchSellerListings(data.sellerId);
-        setSellerListings(res.filter((x) => x.id !== id));
-      }
+if (data.sellerId) {
+  const res = await ApiService.fetchUserListings(data.sellerId);
+  setSellerListings(res.filter((x) => x.id !== id));
+}
     } catch (e: any) {
       setError(e.message);
     }
@@ -67,35 +67,41 @@ const [showFullDescription, setShowFullDescription] = useState(false);
     void loadListing();
   }, [params?.id]);
 
+
+useEffect(() => {
+  if (!listing?.sellerId) return;
+
+  ApiService.fetchUserProfile(listing.sellerId)
+    .then(setSeller);
+}, [listing?.sellerId]);
   useEffect(() => {
     if (listing?.sizes?.length) {
       setSelectedSize(listing.sizes[0]);
     }
   }, [listing?.sizes]);
 
-  useEffect(() => {
-    const loadFavorites = async () => {
-      if (!user || !listing) {
-        setIsFavoriteListing(false);
-        setIsFavoriteSeller(false);
-        return;
-      }
+ useEffect(() => {
+  const loadFavorites = async () => {
+    if (!user || !listing || !seller?.sellerId) {
+      setIsFavoriteSeller(false);
+      return;
+    }
 
-      try {
-        const favorites = await ApiService.fetchFavorites();
-        setIsFavoriteListing(
-          favorites.listings.some((fav) => fav.id === listing.id)
-        );
-        setIsFavoriteSeller(
-          favorites.sellers.some((fav) => fav.id === listing.sellerId)
-        );
-      } catch (err) {
-        console.error("Impossible de charger les favoris", err);
-      }
-    };
+    try {
+      const favorites = await ApiService.fetchFavorites();
 
-    void loadFavorites();
-  }, [user?.id, listing?.id, listing?.userId]);
+      setIsFavoriteSeller(
+        favorites.sellers.some(
+          (fav) => fav.sellerId === seller.sellerId
+        )
+      );
+    } catch (err) {
+      console.error("Impossible de charger les favoris", err);
+    }
+  };
+
+  void loadFavorites();
+}, [user?.id, listing?.id, seller?.sellerId]); // ✅ ICI
 
   const hasProfileContact = Boolean(user?.address || user?.phone);
 
@@ -155,32 +161,36 @@ const [showFullDescription, setShowFullDescription] = useState(false);
   };
 
   const toggleFavoriteSeller = async () => {
-    if (!user) {
-      router.push("/auth/login");
-      return;
+  if (!user) {
+    router.push("/auth/login");
+    return;
+  }
+
+  if (!seller?.sellerId) {
+    console.error("SELLER ID MISSING", seller);
+    return;
+  }
+
+  setActionError(null);
+  const nextState = !isFavoriteSeller;
+  setIsFavoriteSeller(nextState);
+
+  try {
+    const ok = nextState
+      ? await ApiService.addFavoriteSeller(seller.sellerId)   // ✅ sellers.id
+      : await ApiService.removeFavoriteSeller(seller.sellerId);
+
+    if (!ok) {
+      throw new Error("Impossible de mettre à jour les favoris vendeur.");
     }
+  } catch (err: any) {
+    setIsFavoriteSeller(!nextState);
+    setActionError(
+      err?.message ?? "Impossible de mettre à jour les favoris vendeur."
+    );
+  }
+};
 
-    if (!listing?.sellerId) return;
-
-    setActionError(null);
-    const nextState = !isFavoriteSeller;
-    setIsFavoriteSeller(nextState);
-
-    try {
-      const ok = nextState
-        ? await ApiService.addFavoriteSeller(listing.sellerId)
-        : await ApiService.removeFavoriteSeller(listing.sellerId);
-
-      if (!ok) {
-        throw new Error("Impossible de mettre à jour les favoris vendeur.");
-      }
-    } catch (err: any) {
-      setIsFavoriteSeller(!nextState);
-      setActionError(
-        err?.message ?? "Impossible de mettre à jour les favoris vendeur."
-      );
-    }
-  };
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!listing) return;
@@ -424,12 +434,15 @@ const [showFullDescription, setShowFullDescription] = useState(false);
   </button>
 
   {/* Seller Card */}
+{seller && (
   <VendorCard
-    sellerId={listing.sellerId}
-    avatarSize={50}
-    padding="p-4"
-    showEditButton={false}
+    sellerId={seller.id}
+    name={seller.name}
+    avatarUrl={seller.avatarUrl}
+    rating={seller.rating}
+    reviewsCount={seller.reviewsCount}
   />
+)}
 </div>
      
 
