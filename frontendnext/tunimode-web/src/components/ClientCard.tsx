@@ -1,8 +1,9 @@
 "use client";
 
-import { KeyboardEvent } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import RatingStars from "@/src/components/RatingStars";
+import { ApiService } from "@/src/services/api";
 
 type Props = {
   clientId: number;
@@ -25,6 +26,20 @@ export default function ClientCard({
 }: Props) {
   const router = useRouter();
 
+  const [clientName, setClientName] = useState<string>(name ?? "");
+  const [clientAvatar, setClientAvatar] = useState<string | null>(avatarUrl ?? null);
+  const [clientRating, setClientRating] = useState<number | null>(rating ?? null);
+  const [clientReviews, setClientReviews] = useState<number>(reviewsCount ?? 0);
+
+  useEffect(() => {
+    ApiService.fetchUserProfile(clientId).then((profile) => {
+      setClientName(profile.name);
+      setClientAvatar(profile.avatarUrl ?? null);
+      setClientRating(profile.rating ?? null);
+      setClientReviews(profile.reviewsCount ?? 0);
+    });
+  }, [clientId]);
+
   const goToClientProfile = () => {
     router.push(`/profile/${clientId}`);
   };
@@ -41,20 +56,20 @@ export default function ClientCard({
           className="rounded-full bg-neutral-200 overflow-hidden flex items-center justify-center"
           style={{ width: avatarSize, height: avatarSize }}
         >
-          {avatarUrl ? (
-            <img src={avatarUrl} className="w-full h-full object-cover" />
+          {clientAvatar ? (
+            <img src={clientAvatar} className="w-full h-full object-cover" />
           ) : (
             <span className="text-3xl">👤</span>
           )}
         </div>
 
         <div>
-          <h1 className="font-semibold">{name}</h1>
+          <h1 className="font-semibold">{clientName}</h1>
 
-          {rating !== null ? (
+          {clientRating !== null ? (
             <div className="flex items-center gap-2 text-sm text-neutral-600">
-              <RatingStars rating={rating} />
-              <span>({reviewsCount} avis)</span>
+              <RatingStars rating={clientRating} />
+              <span>({clientReviews} avis)</span>
             </div>
           ) : (
             <p className="text-neutral-500">Aucun avis</p>
