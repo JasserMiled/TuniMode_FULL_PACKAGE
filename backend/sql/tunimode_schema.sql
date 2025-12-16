@@ -1,42 +1,31 @@
 CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
     email VARCHAR(255) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
+    first_name VARCHAR(100),
+    last_name VARCHAR(100),
     phone VARCHAR(30),
+    role VARCHAR(20) NOT NULL CHECK (role IN ('seller','client')),
     avatar_url TEXT,
     address TEXT,
-    role VARCHAR(20) NOT NULL CHECK (role IN ('seller','client')),
-    business_name VARCHAR(255), -- DEPRECATED: use sellers.store_name
-    business_id VARCHAR(100), -- DEPRECATED: use sellers.business_id
-    date_of_birth DATE, -- DEPRECATED: use clients.date_of_birth
-    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
--- Seller specific attributes are stored separately so that common identity data
--- (email, password, phone...) remain in the users table. The legacy columns stay
--- for backward compatibility during the migration.
 CREATE TABLE IF NOT EXISTS sellers (
-    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-    store_name VARCHAR(255),
-    business_id VARCHAR(100),
-    phone VARCHAR(30),
-    address TEXT,
-    avatar_url TEXT,
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+    shop_name VARCHAR(255),
+    is_verified BOOLEAN NOT NULL DEFAULT FALSE,
     description TEXT,
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
--- Client specific attributes are stored separately to decouple them from the
--- shared identity information in users.
 CREATE TABLE IF NOT EXISTS clients (
-    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER UNIQUE REFERENCES users(id) ON DELETE CASCADE,
     profile_name VARCHAR(255),
-    date_of_birth DATE,
-    phone VARCHAR(30),
-    address TEXT,
-    avatar_url TEXT,
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
@@ -123,7 +112,7 @@ CREATE TABLE IF NOT EXISTS favorites (
 CREATE TABLE IF NOT EXISTS favorite_sellers (
     id SERIAL PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    seller_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    seller_id INTEGER NOT NULL REFERENCES sellers(id) ON DELETE CASCADE,
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     UNIQUE (user_id, seller_id)
 );
@@ -131,7 +120,7 @@ CREATE TABLE IF NOT EXISTS favorite_sellers (
 CREATE TABLE IF NOT EXISTS orders (
     id SERIAL PRIMARY KEY,
     buyer_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    seller_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    seller_id INTEGER NOT NULL REFERENCES sellers(id) ON DELETE CASCADE,
     listing_id INTEGER NOT NULL REFERENCES listings(id) ON DELETE CASCADE,
     quantity INTEGER NOT NULL DEFAULT 1,
     total_amount NUMERIC(10,2) NOT NULL,

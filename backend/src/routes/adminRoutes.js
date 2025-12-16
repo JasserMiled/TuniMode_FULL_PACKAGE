@@ -8,34 +8,21 @@ const router = express.Router();
 const accountCte = `
   WITH accounts AS (
     SELECT
-      s.id,
-      s.name,
-      s.email,
-      s.phone,
-      s.avatar_url,
-      s.address,
-      'seller' AS role,
-      s.store_name AS business_name,
-      s.business_id,
+      u.id,
+      CONCAT_WS(' ', u.first_name, u.last_name) AS name,
+      u.email,
+      u.phone,
+      u.avatar_url,
+      u.address,
+      u.role,
+      s.shop_name AS business_name,
+      NULL::TEXT AS business_id,
       s.description,
       NULL::DATE AS date_of_birth,
-      s.created_at
-    FROM sellers s
-    UNION ALL
-    SELECT
-      c.id,
-      COALESCE(c.profile_name, c.name) AS name,
-      c.email,
-      c.phone,
-      c.avatar_url,
-      c.address,
-      'client' AS role,
-      NULL::TEXT AS business_name,
-      NULL::TEXT AS business_id,
-      NULL::TEXT AS description,
-      c.date_of_birth,
-      c.created_at
-    FROM clients c
+      u.created_at
+    FROM users u
+    LEFT JOIN sellers s ON s.user_id = u.id
+    LEFT JOIN clients c ON c.user_id = u.id
   )
 `;
 
@@ -48,16 +35,16 @@ router.get("/users", async (req, res) => {
        SELECT
          a.id,
          a.name,
-         a.email,
-         a.phone,
-         a.role,
-         a.business_name,
-         a.business_id,
+       a.email,
+       a.phone,
+       a.role,
+        a.business_name,
+        a.business_id,
         a.description,
          a.date_of_birth,
-         a.created_at
-       FROM accounts a
-       ORDER BY a.created_at DESC
+        a.created_at
+      FROM accounts a
+      ORDER BY a.created_at DESC
        LIMIT 100`
     );
     res.json(result.rows);
@@ -70,9 +57,10 @@ router.get("/users", async (req, res) => {
 router.get("/listings", async (req, res) => {
   try {
     const result = await db.query(
-      `SELECT l.*, COALESCE(s.store_name, s.name) AS seller_name
+      `SELECT l.*, COALESCE(s.shop_name, CONCAT_WS(' ', u.first_name, u.last_name)) AS seller_name
        FROM listings l
        JOIN sellers s ON l.seller_id = s.id
+       JOIN users u ON u.id = s.user_id
        ORDER BY l.created_at DESC
        LIMIT 200`
     );

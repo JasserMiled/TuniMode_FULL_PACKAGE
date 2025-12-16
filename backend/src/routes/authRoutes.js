@@ -31,6 +31,8 @@ function verifyToken(req, res, next) {
 // POST /api/auth/register
 router.post("/register", async (req, res) => {
   const {
+    first_name,
+    last_name,
     name,
     email,
     password,
@@ -43,7 +45,7 @@ router.post("/register", async (req, res) => {
   } = req.body || {};
 
   // ✅ Vérifications obligatoires communes
-  if (!name || !email || !password || !role || !phone) {
+  if (!(name || first_name) || !email || !password || !role || !phone) {
     return res.status(400).json({
       message: "Nom, email, téléphone, mot de passe et rôle sont requis",
     });
@@ -78,16 +80,16 @@ router.post("/register", async (req, res) => {
     // ✅ INSERT COMPLET AVEC ROLE
     const user = await userModel.createUser({
       name,
+      firstName: first_name,
+      lastName: last_name,
       email: normalizedEmail,
       passwordHash,
       role,
       phone,
       address,
       storeName: role === "seller" ? businessName : null,
-      businessId: null,
       description: role === "seller" ? description : null,
       profileName: role === "client" ? name : null,
-      dateOfBirth: role === "client" ? dateOfBirth : null,
     });
 
     return res.status(201).json(user);
@@ -135,6 +137,8 @@ router.post("/login", async (req, res) => {
 router.put("/me", verifyToken, async (req, res) => {
   try {
     const {
+      first_name,
+      last_name,
       name,
       address,
       email,
@@ -144,7 +148,6 @@ router.put("/me", verifyToken, async (req, res) => {
       avatar_url,
       business_name,
       description,
-      date_of_birth,
     } = req.body;
 
     const user = await userModel.getUserById(req.user.id, {
@@ -173,16 +176,17 @@ router.put("/me", verifyToken, async (req, res) => {
     }
 
     const updatedUser = await userModel.updateUser(req.user.id, req.user.role, {
+      first_name,
+      last_name,
       name,
       address,
       email,
       phone,
       avatar_url,
       password_hash: newPasswordHash,
-      business_name,
+      shop_name: business_name,
       description,
       profile_name: name,
-      date_of_birth,
     });
 
     return res.json({ user: updatedUser });

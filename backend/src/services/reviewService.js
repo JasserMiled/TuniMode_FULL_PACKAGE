@@ -4,9 +4,11 @@ const { buildReviewPayload, ensureSingleTarget, ReviewValidationError } = requir
 
 const accountCte = `
   WITH accounts AS (
-    SELECT s.id, COALESCE(s.store_name, s.name) AS name, 'seller' AS role FROM sellers s
-    UNION ALL
-    SELECT c.id, COALESCE(c.profile_name, c.name) AS name, 'client' AS role FROM clients c
+    SELECT
+      u.id,
+      CONCAT_WS(' ', u.first_name, u.last_name) AS name,
+      u.role
+    FROM users u
   )
 `;
 
