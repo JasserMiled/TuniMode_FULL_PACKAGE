@@ -23,6 +23,15 @@ const genderByRootSlug = {
   enfants: "enfant",
 };
 
+async function getSellerForUser(userId) {
+  const { rows } = await db.query(
+    "SELECT id, shop_name, created_at FROM sellers WHERE user_id = $1",
+    [userId]
+  );
+
+  return rows[0] || null;
+}
+
 const deriveGenderFromCategory = async (categoryId) => {
   if (!categoryId) return null;
 
@@ -154,10 +163,10 @@ const offsetIndex = idx + 1;
 params.push(limit, offset);
 idx += 2;
 
-const sql = `
+    const sql = `
   SELECT
     l.*,
-    COALESCE(s.store_name, s.name) AS seller_name,
+    COALESCE(s.shop_name, CONCAT_WS(' ', u.first_name, u.last_name)) AS seller_name,
     c.name AS category_name,
     COALESCE(
       (
@@ -172,6 +181,7 @@ const sql = `
     ) AS images
   FROM listings l
   JOIN sellers s ON l.seller_id = s.id
+  JOIN users u ON u.id = s.user_id
   LEFT JOIN categories c ON l.category_id = c.id
   WHERE ${conditions.join(" AND ")}
   ORDER BY l.created_at DESC
@@ -205,7 +215,7 @@ router.get("/user/:userId", async (req, res) => {
     const result = await db.query(
       `SELECT
         l.*,
-        COALESCE(s.store_name, s.name) AS seller_name,
+        COALESCE(s.shop_name, CONCAT_WS(' ', u.first_name, u.last_name)) AS seller_name,
         c.name AS category_name,
         COALESCE(
           (
@@ -220,6 +230,7 @@ router.get("/user/:userId", async (req, res) => {
         ) AS images
       FROM listings l
       JOIN sellers s ON l.seller_id = s.id
+      JOIN users u ON u.id = s.user_id
       LEFT JOIN categories c ON l.category_id = c.id
       WHERE l.status = 'active' AND l.seller_id = $1
       ORDER BY l.created_at DESC`,
@@ -243,9 +254,10 @@ router.get("/:id", async (req, res) => {
     // Fetch the listing along with seller and category metadata in a single query
     // to minimize round-trips before loading related images below.
     const listingRes = await db.query(
-      `SELECT l.*, COALESCE(s.store_name, s.name) AS seller_name, s.phone AS seller_phone, c.name AS category_name
+      `SELECT l.*, COALESCE(s.shop_name, CONCAT_WS(' ', u.first_name, u.last_name)) AS seller_name, u.phone AS seller_phone, c.name AS category_name
        FROM listings l
        JOIN sellers s ON l.seller_id = s.id
+       JOIN users u ON u.id = s.user_id
        LEFT JOIN categories c ON l.category_id = c.id
        WHERE l.id = $1`,
       [req.params.id]
@@ -293,10 +305,15 @@ router.get("/:id", async (req, res) => {
  */
 router.get("/me/mine", authRequired, requireRole("seller"), async (req, res) => {
   try {
+    const seller = await getSellerForUser(req.user.id);
+    if (!seller) {
+      return res.status(400).json({ message: "Vendeur introuvable pour cet utilisateur" });
+    }
+
     const result = await db.query(
       `SELECT
         l.*,
-        COALESCE(s.store_name, s.name) AS seller_name,
+        COALESCE(s.shop_name, CONCAT_WS(' ', u.first_name, u.last_name)) AS seller_name,
         c.name AS category_name,
         COALESCE(
           (
@@ -311,10 +328,11 @@ router.get("/me/mine", authRequired, requireRole("seller"), async (req, res) => 
         ) AS images
       FROM listings l
       JOIN sellers s ON l.seller_id = s.id
+      JOIN users u ON u.id = s.user_id
       LEFT JOIN categories c ON l.category_id = c.id
       WHERE l.seller_id = $1
       ORDER BY l.created_at DESC`,
-      [req.user.id]
+      [seller.id]
     );
     res.json(result.rows);
   } catch (err) {
@@ -364,24 +382,20 @@ router.post("/", authRequired, requireRole("seller"), async (req, res) => {
     const parsedSizes = normalizeStringArray(sizes);
     const parsedColors = await normalizeColors(normalizeStringArray(colors));
 
-    const sellerRes = await db.query(
-      "SELECT store_name, name, created_at FROM sellers WHERE id = $1",
-      [req.user.id]
-    );
-    const seller = sellerRes.rows[0];
+    const seller = await getSellerForUser(req.user.id);
 
     if (!seller) {
       return res.status(400).json({ message: "Vendeur introuvable" });
     }
 
-    const countRes = await db.query("SELECT COUNT(*) FROM listings WHERE seller_id = $1", [req.user.id]);
+    const countRes = await db.query("SELECT COUNT(*) FROM listings WHERE seller_id = $1", [seller.id]);
     const listingCount = Number(countRes.rows[0]?.count ?? 0);
     let referenceCode;
 
     try {
       referenceCode = generateListingReference(
-        seller.store_name || seller.name || "",
-        req.user.id,
+        seller.shop_name || "",
+        seller.id,
         seller.created_at,
         listingCount
       );
@@ -395,7 +409,7 @@ router.post("/", authRequired, requireRole("seller"), async (req, res) => {
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
        RETURNING *`,
       [
-        req.user.id,
+        seller.id,
         title,
         description,
         price,
@@ -447,12 +461,17 @@ router.put("/:id", authRequired, requireRole("seller"), async (req, res) => {
   try {
     const listingId = req.params.id;
 
+    const seller = await getSellerForUser(req.user.id);
+    if (!seller) {
+      return res.status(400).json({ message: "Vendeur introuvable pour cet utilisateur" });
+    }
+
     // Ensure the listing exists and the requester is allowed to update it
     // (owner only) before applying any changes.
     const check = await db.query("SELECT seller_id FROM listings WHERE id = $1", [listingId]);
     const found = check.rows[0];
     if (!found) return res.status(404).json({ message: "Annonce introuvable" });
-    if (found.seller_id !== req.user.id) {
+    if (found.seller_id !== seller.id) {
       return res.status(403).json({ message: "Vous ne pouvez pas modifier cette annonce" });
     }
 
@@ -547,12 +566,17 @@ router.delete("/:id", authRequired, requireRole("seller"), async (req, res) => {
   try {
     const listingId = req.params.id;
 
+    const seller = await getSellerForUser(req.user.id);
+    if (!seller) {
+      return res.status(400).json({ message: "Vendeur introuvable pour cet utilisateur" });
+    }
+
     // Validate ownership before deleting to prevent users from removing
     // listings that are not theirs.
     const check = await db.query("SELECT seller_id FROM listings WHERE id = $1", [listingId]);
     const found = check.rows[0];
     if (!found) return res.status(404).json({ message: "Annonce introuvable" });
-    if (found.seller_id !== req.user.id) {
+    if (found.seller_id !== seller.id) {
       return res.status(403).json({ message: "Vous ne pouvez pas supprimer cette annonce" });
     }
 

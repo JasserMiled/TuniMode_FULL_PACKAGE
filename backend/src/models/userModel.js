@@ -3,52 +3,46 @@ const db = require("../db");
 const accountCte = `
   WITH accounts AS (
     SELECT
-      s.id,
-      s.name,
-      s.email,
-      s.password_hash,
-      s.phone,
-      s.avatar_url,
-      s.address,
-      'seller' AS role,
-      s.store_name AS business_name,
-      s.business_id,
-      s.description,
-      NULL::DATE AS date_of_birth,
-      s.created_at
-    FROM sellers s
-    UNION ALL
-    SELECT
-      c.id,
-      COALESCE(c.profile_name, c.name) AS name,
-      c.email,
-      c.password_hash,
-      c.phone,
-      c.avatar_url,
-      c.address,
-      'client' AS role,
-      NULL::TEXT AS business_name,
-      NULL::TEXT AS business_id,
-      NULL::TEXT AS description,
-      c.date_of_birth,
-      c.created_at
-    FROM clients c
+      u.id,
+      u.email,
+      u.password_hash,
+      u.first_name,
+      u.last_name,
+      CONCAT_WS(' ', u.first_name, u.last_name) AS name,
+      u.phone,
+      u.avatar_url,
+      u.address,
+      u.role,
+      u.created_at,
+      u.updated_at,
+      s.id AS seller_id,
+      s.shop_name,
+      s.is_verified,
+      s.description AS seller_description,
+      c.id AS client_id,
+      c.profile_name
+    FROM users u
+    LEFT JOIN sellers s ON s.user_id = u.id
+    LEFT JOIN clients c ON c.user_id = u.id
   )
 `;
 
 const baseUserFields = [
   "a.id",
-  "a.name",
   "a.email",
+  "a.first_name",
+  "a.last_name",
+  "a.name",
   "a.phone",
   "a.avatar_url",
   "a.address",
   "a.role",
   "a.created_at",
-  "a.business_name",
-  "a.business_id",
-  "a.description",
-  "a.date_of_birth",
+  "a.updated_at",
+  "a.shop_name",
+  "a.is_verified",
+  "a.seller_description",
+  "a.profile_name",
 ].join(", ");
 
 function buildSelect({ includePassword = false } = {}) {
@@ -84,6 +78,8 @@ async function listUsers(limit = 100) {
 }
 
 async function createUser({
+  firstName,
+  lastName,
   name,
   email,
   passwordHash,
@@ -92,130 +88,132 @@ async function createUser({
   address,
   avatarUrl,
   storeName,
-  businessId,
   description,
   profileName,
-  dateOfBirth,
 }) {
   const normalizedEmail = String(email).toLowerCase();
+  const [resolvedFirstName, resolvedLastName] = resolveNames(firstName, lastName, name);
 
-  if (role === "seller") {
-    const { rows } = await db.query(
-      `INSERT INTO sellers (name, email, password_hash, phone, address, avatar_url, store_name, business_id, description)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-       RETURNING id`,
-      [
-        name,
-        normalizedEmail,
-        passwordHash,
-        phone,
-        address || null,
-        avatarUrl || null,
-        storeName || null,
-        businessId || null,
-        description || null,
-      ]
-    );
-
-    return getUserById(rows[0].id, { role });
-  }
-
-  const { rows } = await db.query(
-    `INSERT INTO clients (name, profile_name, email, password_hash, phone, address, avatar_url, date_of_birth)
+  const userResult = await db.query(
+    `INSERT INTO users (email, password_hash, first_name, last_name, phone, role, avatar_url, address)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      RETURNING id`,
     [
-      name,
-      profileName || name,
       normalizedEmail,
       passwordHash,
+      resolvedFirstName,
+      resolvedLastName,
       phone,
-      address || null,
+      role,
       avatarUrl || null,
-      dateOfBirth || null,
+      address || null,
     ]
   );
 
-  return getUserById(rows[0].id, { role });
+  const userId = userResult.rows[0].id;
+
+  if (role === "seller") {
+    await db.query(
+      `INSERT INTO sellers (user_id, shop_name, description) VALUES ($1, $2, $3)`,
+      [userId, storeName || null, description || null]
+    );
+  } else {
+    await db.query(
+      `INSERT INTO clients (user_id, profile_name) VALUES ($1, $2)`,
+      [userId, profileName || resolvedFirstName || null]
+    );
+  }
+
+  return getUserById(userId, { role });
 }
 
 async function updateUser(userId, role, {
+  first_name,
+  last_name,
   name,
   address,
   email,
   phone,
   avatar_url,
   password_hash,
-  business_name,
-  business_id,
+  shop_name,
   description,
   profile_name,
-  date_of_birth,
 }) {
-  const updates = [];
-  const values = [];
+  const userUpdates = [];
+  const userValues = [];
   let idx = 1;
 
-  if (name !== undefined) {
-    updates.push(`name = $${idx++}`);
-    values.push(name);
+  const [resolvedFirstName, resolvedLastName] = resolveNames(first_name, last_name, name);
+
+  if (resolvedFirstName !== undefined) {
+    userUpdates.push(`first_name = $${idx++}`);
+    userValues.push(resolvedFirstName);
+  }
+  if (resolvedLastName !== undefined) {
+    userUpdates.push(`last_name = $${idx++}`);
+    userValues.push(resolvedLastName);
   }
   if (address !== undefined) {
-    updates.push(`address = $${idx++}`);
-    values.push(address || null);
+    userUpdates.push(`address = $${idx++}`);
+    userValues.push(address || null);
   }
   if (email !== undefined) {
-    updates.push(`email = $${idx++}`);
-    values.push(String(email).toLowerCase());
+    userUpdates.push(`email = $${idx++}`);
+    userValues.push(String(email).toLowerCase());
   }
   if (phone !== undefined) {
-    updates.push(`phone = $${idx++}`);
-    values.push(phone || null);
+    userUpdates.push(`phone = $${idx++}`);
+    userValues.push(phone || null);
   }
   if (avatar_url !== undefined) {
-    updates.push(`avatar_url = $${idx++}`);
-    values.push(avatar_url || null);
+    userUpdates.push(`avatar_url = $${idx++}`);
+    userValues.push(avatar_url || null);
   }
   if (password_hash !== undefined) {
-    updates.push(`password_hash = $${idx++}`);
-    values.push(password_hash);
+    userUpdates.push(`password_hash = $${idx++}`);
+    userValues.push(password_hash);
   }
 
-  const tableName = role === "seller" ? "sellers" : "clients";
-  const roleSpecificUpdates = [...updates];
+  if (userUpdates.length) {
+    userValues.push(userId);
+    const userQuery = `UPDATE users SET ${userUpdates.join(", ")}, updated_at = NOW() WHERE id = $${idx} RETURNING id`;
+    await db.query(userQuery, userValues);
+  }
+
+  const roleUpdates = [];
+  const roleValues = [];
+  idx = 1;
 
   if (role === "seller") {
-    if (business_name !== undefined) {
-      roleSpecificUpdates.push(`store_name = $${idx++}`);
-      values.push(business_name || null);
-    }
-    if (business_id !== undefined) {
-      roleSpecificUpdates.push(`business_id = $${idx++}`);
-      values.push(business_id || null);
+    if (shop_name !== undefined) {
+      roleUpdates.push(`shop_name = $${idx++}`);
+      roleValues.push(shop_name || null);
     }
     if (description !== undefined) {
-      roleSpecificUpdates.push(`description = $${idx++}`);
-      values.push(description || null);
+      roleUpdates.push(`description = $${idx++}`);
+      roleValues.push(description || null);
+    }
+    if (roleUpdates.length) {
+      roleValues.push(userId);
+      await db.query(
+        `UPDATE sellers SET ${roleUpdates.join(", ")}, updated_at = NOW() WHERE user_id = $${idx} RETURNING id`,
+        roleValues
+      );
     }
   } else if (role === "client") {
     if (profile_name !== undefined) {
-      roleSpecificUpdates.push(`profile_name = $${idx++}`);
-      values.push(profile_name || null);
+      roleUpdates.push(`profile_name = $${idx++}`);
+      roleValues.push(profile_name || resolvedFirstName || null);
     }
-    if (date_of_birth !== undefined) {
-      roleSpecificUpdates.push(`date_of_birth = $${idx++}`);
-      values.push(date_of_birth || null);
+    if (roleUpdates.length) {
+      roleValues.push(userId);
+      await db.query(
+        `UPDATE clients SET ${roleUpdates.join(", ")}, updated_at = NOW() WHERE user_id = $${idx} RETURNING id`,
+        roleValues
+      );
     }
   }
-
-  if (!roleSpecificUpdates.length) {
-    return getUserById(userId, { role });
-  }
-
-  values.push(userId);
-
-  const query = `UPDATE ${tableName} SET ${roleSpecificUpdates.join(", ")}, updated_at = NOW() WHERE id = $${idx} RETURNING id`;
-  await db.query(query, values);
 
   return getUserById(userId, { role });
 }
@@ -224,8 +222,19 @@ async function deleteUserById(userId) {
   const user = await getUserById(userId);
   if (!user) return;
 
-  const tableName = user.role === "seller" ? "sellers" : "clients";
-  await db.query(`DELETE FROM ${tableName} WHERE id = $1`, [userId]);
+  await db.query(`DELETE FROM users WHERE id = $1`, [userId]);
+}
+
+function resolveNames(firstName, lastName, fallback) {
+  if (firstName !== undefined || lastName !== undefined) {
+    return [firstName ?? null, lastName ?? null];
+  }
+
+  if (fallback !== undefined) {
+    return [fallback, null];
+  }
+
+  return [undefined, undefined];
 }
 
 module.exports = {

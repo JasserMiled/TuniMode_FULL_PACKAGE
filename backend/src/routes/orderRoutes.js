@@ -7,6 +7,11 @@ const { notifyBuyer, notifySeller } = require("../services/emailService");
 const router = express.Router();
 const addClientAlias = (order) => ({ ...order, client_id: order.buyer_id });
 
+async function getSellerIdByUser(userId) {
+  const { rows } = await db.query("SELECT id FROM sellers WHERE user_id = $1", [userId]);
+  return rows[0]?.id || null;
+}
+
 /**
  * POST /api/orders
  */
@@ -96,8 +101,11 @@ router.post("/", authRequired, requireRole("client"), async (req, res) => {
     });
 
     // Send notification emails (non-blocking but awaited for consistency)
-    const buyerEmailRes = await db.query("SELECT email FROM clients WHERE id = $1", [req.user.id]);
-    const sellerEmailRes = await db.query("SELECT email FROM sellers WHERE id = $1", [listing.seller_id]);
+    const buyerEmailRes = await db.query("SELECT email FROM users WHERE id = $1", [req.user.id]);
+    const sellerEmailRes = await db.query(
+      `SELECT u.email FROM sellers s JOIN users u ON u.id = s.user_id WHERE s.id = $1`,
+      [listing.seller_id]
+    );
 
     const buyerEmail = buyerEmailRes.rows[0]?.email;
     const sellerEmail = sellerEmailRes.rows[0]?.email;
@@ -171,13 +179,18 @@ router.get("/me/client", authRequired, requireRole("client"), async (req, res) =
    */
   router.get("/seller", authRequired, requireRole("seller"), async (req, res) => {
     try {
+      const sellerId = await getSellerIdByUser(req.user.id);
+      if (!sellerId) {
+        return res.status(400).json({ message: "Vendeur introuvable" });
+      }
+
       const result = await db.query(
         `SELECT o.*, COALESCE(l.title, 'Annonce supprimée') AS listing_title, l.reference_code AS listing_reference_code
          FROM orders o
          LEFT JOIN listings l ON o.listing_id = l.id
          WHERE o.seller_id = $1
          ORDER BY o.created_at DESC`,
-        [req.user.id]
+        [sellerId]
       );
       res.json(result.rows.map(addClientAlias));
     } catch (err) {
@@ -191,13 +204,18 @@ router.get("/me/client", authRequired, requireRole("client"), async (req, res) =
    */
 router.get("/me/seller", authRequired, requireRole("seller"), async (req, res) => {
   try {
+    const sellerId = await getSellerIdByUser(req.user.id);
+    if (!sellerId) {
+      return res.status(400).json({ message: "Vendeur introuvable" });
+    }
+
     const result = await db.query(
       `SELECT o.*, COALESCE(l.title, 'Annonce supprimée') AS listing_title, l.reference_code AS listing_reference_code
        FROM orders o
        LEFT JOIN listings l ON o.listing_id = l.id
        WHERE o.seller_id = $1
        ORDER BY o.created_at DESC`,
-      [req.user.id]
+      [sellerId]
     );
     res.json(result.rows.map(addClientAlias));
   } catch (err) {
@@ -295,7 +313,8 @@ router.patch("/:id/status", authRequired, async (req, res) => {
 
     const normalizedReceptionMode = (found.reception_mode || "").toLowerCase();
 
-    const isSeller = found.seller_id === req.user.id;
+    const sellerId = await getSellerIdByUser(req.user.id);
+    const isSeller = sellerId ? found.seller_id === sellerId : false;
     const isBuyer = found.buyer_id === req.user.id;
 
     // Prevent cancelling orders unless they are still pending or confirmed

@@ -12,7 +12,7 @@ const router = express.Router();
 const selectSellerListings = `
   SELECT
     l.*,
-    COALESCE(s.store_name, s.name) AS seller_name,
+    COALESCE(s.shop_name, CONCAT_WS(' ', u.first_name, u.last_name)) AS seller_name,
     c.name AS category_name,
     COALESCE(
       (
@@ -27,6 +27,7 @@ const selectSellerListings = `
     ) AS images
   FROM listings l
   JOIN sellers s ON l.seller_id = s.id
+  JOIN users u ON u.id = s.user_id
   LEFT JOIN categories c ON l.category_id = c.id
   WHERE l.status = 'active' AND l.seller_id = $1
   ORDER BY l.created_at DESC
@@ -68,7 +69,10 @@ router.get("/clients/:id", async (req, res) => {
 
   try {
     const { rows } = await db.query(
-      "SELECT id, COALESCE(profile_name, name) AS name, avatar_url, address FROM clients WHERE id = $1",
+      `SELECT c.id, COALESCE(c.profile_name, CONCAT_WS(' ', u.first_name, u.last_name)) AS name, u.avatar_url, u.address
+       FROM clients c
+       JOIN users u ON u.id = c.user_id
+       WHERE c.id = $1`,
       [clientId]
     );
 
@@ -89,7 +93,10 @@ router.get("/sellers/:id", async (req, res) => {
 
   try {
     const { rows } = await db.query(
-      "SELECT id, COALESCE(store_name, name) AS name, avatar_url, address, description FROM sellers WHERE id = $1",
+      `SELECT s.id, COALESCE(s.shop_name, CONCAT_WS(' ', u.first_name, u.last_name)) AS name, u.avatar_url, u.address, s.description
+       FROM sellers s
+       JOIN users u ON u.id = s.user_id
+       WHERE s.id = $1`,
       [sellerId]
     );
 
