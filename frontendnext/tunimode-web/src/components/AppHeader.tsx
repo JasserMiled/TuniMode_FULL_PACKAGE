@@ -327,7 +327,9 @@ useEffect(() => {
 
         <li>
           <Link
-            href={`/profile/${user.role}/${user.id}`}
+            href={`/profile/${user.role}/${
+              user.role === "seller" ? user.sellerId ?? user.id : user.clientId ?? user.id
+            }`}
             onClick={() => setUserDrawerOpen(false)}
             className="flex items-center gap-3 px-4 py-3 hover:bg-neutral-100"
           >

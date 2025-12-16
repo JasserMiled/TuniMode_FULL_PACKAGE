@@ -3,6 +3,8 @@ export interface User {
   name: string;
   email: string;
   role: "seller" | "client";
+  sellerId?: number | null;
+  clientId?: number | null;
   phone?: string | null;
   avatarUrl?: string | null;
   address?: string | null;
