@@ -32,6 +32,7 @@ router.get("/me", authRequired, async (req, res) => {
        JOIN users u ON u.id = s.user_id
        LEFT JOIN categories c ON l.category_id = c.id
        WHERE f.user_id = $1
+       AND l.is_deleted = FALSE
        ORDER BY f.created_at DESC`,
       [req.user.id]
     );
