@@ -292,16 +292,139 @@ router.post("/", authRequired, requireRole("seller"), async (req, res) => {
 /* -------------------- PUT / DELETE -------------------- */
 
 router.put("/:id", authRequired, requireRole("seller"), async (req, res) => {
-  const check = await db.query("SELECT seller_id FROM listings WHERE id = $1", [req.params.id]);
-  if (!check.rows[0]) return res.status(404).json({ message: "Annonce introuvable" });
-  if (check.rows[0].seller_id !== req.user.id)
-    return res.status(403).json({ message: "Accès refusé" });
+  const listingId = req.params.id;
+  let transactionStarted = false;
 
-  const result = await db.query(
-    "UPDATE listings SET updated_at = NOW() WHERE id = $1 RETURNING *",
-    [req.params.id]
-  );
-  res.json(result.rows[0]);
+  try {
+    const existingRes = await db.query(
+      "SELECT * FROM listings WHERE id = $1",
+      [listingId]
+    );
+
+    const existing = existingRes.rows[0];
+    if (!existing) return res.status(404).json({ message: "Annonce introuvable" });
+    if (existing.seller_id !== req.user.id) {
+      return res.status(403).json({ message: "Accès refusé" });
+    }
+
+    const {
+      title,
+      description,
+      price,
+      sizes,
+      colors,
+      condition,
+      category_id,
+      city,
+      delivery_available,
+      status,
+      images,
+    } = req.body;
+
+    const parsedPrice = price !== undefined ? Number(price) : Number(existing.price);
+    if (Number.isNaN(parsedPrice) || parsedPrice < 0) {
+      return res.status(400).json({ message: "Prix invalide" });
+    }
+
+    let parsedCategoryId = existing.category_id;
+    if (category_id !== undefined) {
+      if (category_id === null || category_id === "") {
+        parsedCategoryId = null;
+      } else {
+        const candidate = Number(category_id);
+        if (!Number.isInteger(candidate) || candidate <= 0) {
+          return res.status(400).json({ message: "Catégorie invalide" });
+        }
+        parsedCategoryId = candidate;
+      }
+    }
+
+    const parsedSizes = normalizeStringArray(sizes ?? existing.sizes);
+    const parsedColors = await normalizeColors(
+      normalizeStringArray(colors ?? existing.colors)
+    );
+
+    const deliveryAvailable =
+      delivery_available !== undefined
+        ? Boolean(delivery_available)
+        : existing.delivery_available;
+
+    const allowedStatuses = ["active", "paused", "deleted"];
+    const normalizedStatus = status
+      ? String(status).toLowerCase()
+      : existing.status;
+
+    if (normalizedStatus && !allowedStatuses.includes(normalizedStatus)) {
+      return res.status(400).json({ message: "Statut invalide" });
+    }
+
+    const gender = parsedCategoryId
+      ? await deriveGenderFromCategory(parsedCategoryId)
+      : existing.gender;
+
+    await db.query("BEGIN");
+    transactionStarted = true;
+
+    const result = await db.query(
+      `UPDATE listings
+       SET title = $1,
+           description = $2,
+           price = $3,
+           sizes = $4,
+           colors = $5,
+           condition = $6,
+           category_id = $7,
+           city = $8,
+           delivery_available = $9,
+           gender = $10,
+           status = $11,
+           updated_at = NOW()
+       WHERE id = $12
+       RETURNING *`,
+      [
+        title ?? existing.title,
+        description ?? existing.description,
+        parsedPrice,
+        parsedSizes,
+        parsedColors,
+        condition ?? existing.condition,
+        parsedCategoryId,
+        city ?? existing.city,
+        deliveryAvailable,
+        gender,
+        normalizedStatus,
+        listingId,
+      ]
+    );
+
+    if (Array.isArray(images)) {
+      await db.query("DELETE FROM listing_images WHERE listing_id = $1", [listingId]);
+
+      if (images.length) {
+        const values = images.map((_, idx) => `($1,$${idx * 2 + 2},$${idx * 2 + 3})`);
+        const params = [listingId, ...images.flatMap((url, idx) => [url, idx])];
+
+        await db.query(
+          `INSERT INTO listing_images (listing_id, url, sort_order)
+           VALUES ${values.join(",")}`,
+          params
+        );
+      }
+    }
+
+    await db.query("COMMIT");
+    transactionStarted = false;
+
+    res.json(result.rows[0]);
+  } catch (err) {
+    if (transactionStarted) {
+      await db.query("ROLLBACK");
+    }
+
+    console.error("Failed to update listing", err);
+    const statusCode = err.statusCode || err.status || 500;
+    res.status(statusCode).json({ message: err.message || "Erreur serveur" });
+  }
 });
 
 router.delete("/:id", authRequired, requireRole("seller"), async (req, res) => {
