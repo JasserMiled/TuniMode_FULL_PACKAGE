@@ -76,15 +76,17 @@ router.post("/", authRequired, requireRole("client"), async (req, res) => {
     const orderRes = await db.query(
       `
       INSERT INTO orders
-      (buyer_id, seller_id, listing_id, quantity, total_amount,
-       reception_mode, shipping_address, phone, color, size, buyer_note)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+      (buyer_id, seller_id, listing_id, listing_title, listing_reference_code,
+       quantity, total_amount, reception_mode, shipping_address, phone, color, size, buyer_note)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
       RETURNING *
       `,
       [
         req.user.id,
         listing.seller_id, // ✅ users.id
         listing.id,
+        listing.title,
+        listing.reference_code || null,
         normalizedQuantity,
         total,
         normalizedMode,
@@ -158,8 +160,8 @@ const getClientOrders = async (buyerId) => {
   const result = await db.query(
     `
     SELECT o.*,
-           COALESCE(l.title, 'Annonce supprimée') AS listing_title,
-           l.reference_code AS listing_reference_code
+           COALESCE(o.listing_title, l.title, 'Annonce supprimée') AS listing_title,
+           COALESCE(o.listing_reference_code, l.reference_code) AS listing_reference_code
     FROM orders o
     LEFT JOIN listings l ON o.listing_id = l.id
     WHERE o.buyer_id = $1
@@ -209,8 +211,8 @@ router.get("/me/seller", authRequired, requireRole("seller"), async (req, res) =
     const result = await db.query(
       `
       SELECT o.*,
-             COALESCE(l.title, 'Annonce supprimée') AS listing_title,
-             l.reference_code AS listing_reference_code
+             COALESCE(o.listing_title, l.title, 'Annonce supprimée') AS listing_title,
+             COALESCE(o.listing_reference_code, l.reference_code) AS listing_reference_code
       FROM orders o
       LEFT JOIN listings l ON o.listing_id = l.id
       WHERE o.seller_id = $1
