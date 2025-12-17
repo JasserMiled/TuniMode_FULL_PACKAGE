@@ -19,6 +19,7 @@ export default function OrderDetailPage() {
   const [order, setOrder] = useState<Order | null>(null);
   const [listing, setListing] = useState<Listing | null>(null);
   const [listingError, setListingError] = useState<string | null>(null);
+  const [isListingLoading, setIsListingLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [reviewsError, setReviewsError] = useState<string | null>(null);
@@ -106,10 +107,16 @@ export default function OrderDetailPage() {
 
 useEffect(() => {
   const fetchListing = async () => {
-    if (!order?.listingId) return;
+    if (!order?.listingId) {
+      setListing(null);
+      setListingError("Annonce supprimée");
+      setIsListingLoading(false);
+      return;
+    }
 
     try {
       setListingError(null);
+      setIsListingLoading(true);
       const listingDetail = await ApiService.fetchListingDetail(order.listingId);
       setListing(listingDetail);
       setListingError(null);
@@ -118,6 +125,8 @@ useEffect(() => {
       setListing(null);
       setListingError(resolveListingErrorMessage(message));
       setError(message);
+    } finally {
+      setIsListingLoading(false);
     }
   };
 
@@ -443,13 +452,14 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
 <div className="md:col-span-1">
   <div className="bg-gray-50 rounded-2xl p-4 space-y-3">
 
-    {listing ? (
+    {listing && !listing.isDeleted ? (
       <div className="max-w-[240px] scale-[0.9] origin-top">
         <ListingCard listing={listing} />
       </div>
     ) : (
       <p className="text-sm text-gray-600">
-        {listingError ?? "Chargement de l’annonce…"}
+        {listingError ??
+          (isListingLoading ? "Chargement de l’annonce…" : "Annonce supprimée")}
       </p>
     )}
 
