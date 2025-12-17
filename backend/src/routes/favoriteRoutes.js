@@ -13,6 +13,7 @@ router.get("/me", authRequired, async (req, res) => {
     const favoriteListings = await db.query(
   `SELECT
     l.*,
+    l.status = 'deleted' AS is_deleted,
     c.name AS category_name,
     COALESCE(
       s.shop_name,
@@ -35,7 +36,6 @@ router.get("/me", authRequired, async (req, res) => {
   LEFT JOIN users u ON u.id = s.user_id
   LEFT JOIN categories c ON l.category_id = c.id
   WHERE f.user_id = $1
-    AND l.status <> 'deleted'
   ORDER BY f.created_at DESC`,
       [req.user.id]
     );
