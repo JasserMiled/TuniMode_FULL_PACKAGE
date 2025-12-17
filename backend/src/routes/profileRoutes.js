@@ -74,6 +74,11 @@ console.log("USER ROW =", rows[0]);
 // GET /api/users/:id/listings
 router.get("/users/:id/listings", async (req, res) => {
   const userId = Number(req.params.id);
+  const rawLimit = req.query.limit ? Number(req.query.limit) : null;
+  const rawOffset = req.query.offset ? Number(req.query.offset) : null;
+  const hasPagination = Number.isInteger(rawLimit) && rawLimit > 0;
+  const limit = hasPagination ? rawLimit : null;
+  const offset = rawOffset && Number.isInteger(rawOffset) && rawOffset >= 0 ? rawOffset : 0;
 
   if (!Number.isInteger(userId) || userId <= 0) {
     return res.status(400).json({ message: "Identifiant utilisateur invalide" });
@@ -98,6 +103,9 @@ router.get("/users/:id/listings", async (req, res) => {
     }
 
     // 2️⃣ Charger les annonces du seller
+    const pagination = hasPagination ? " LIMIT $2 OFFSET $3" : "";
+    const queryParams = hasPagination ? [userId, limit, offset] : [userId];
+
     const { rows } = await db.query(
       `
       SELECT
@@ -120,9 +128,9 @@ router.get("/users/:id/listings", async (req, res) => {
       LEFT JOIN sellers s ON s.user_id = u.id
       LEFT JOIN categories c ON c.id = l.category_id
       WHERE l.seller_id = $1
-      ORDER BY l.created_at DESC
+      ORDER BY l.created_at DESC${pagination}
       `,
-      [userId]
+      queryParams
     );
 
     res.json(rows);
