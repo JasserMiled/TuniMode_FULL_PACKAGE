@@ -4,6 +4,7 @@ import { Listing } from "@/src/models/Listing";
 import { Order } from "@/src/models/Order";
 import { Review } from "@/src/models/Review";
 import { User } from "@/src/models/User";
+import { SellerStats } from "@/src/models/SellerStats";
 
 const baseURL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:4000";
 
@@ -155,6 +156,10 @@ const normalizeListing = (listing: ListingLike): Listing => {
     sellerId,
     userId: sellerId,
     title: listing.title ?? "",
+    createdAt:
+      listing.createdAt ??
+      (listing as { created_at?: string | null }).created_at ??
+      null,
     price: listing.price ?? 0,
     sizes: listing.sizes ?? [],
     colors: listing.colors ?? [],
@@ -737,7 +742,7 @@ async fetchSellerOrders(): Promise<Order[]> {
       headers: jsonHeaders(),
     });
 
-    const reviews = await handleResponse<any[]>(
+    const reviews = await handleResponse<ReviewLike[]>(
       res,
       "Impossible de charger les avis du vendeur"
     );
@@ -750,7 +755,7 @@ async fetchSellerOrders(): Promise<Order[]> {
       headers: jsonHeaders(),
     });
 
-    const reviews = await handleResponse<any[]>(
+    const reviews = await handleResponse<ReviewLike[]>(
       res,
       "Impossible de charger les avis du client"
     );
@@ -808,5 +813,98 @@ async fetchUserReviews(userId: number): Promise<Review[]> {
 
   return reviews.map(normalizeReview);
 },
+
+  async fetchSellerStats(
+    period: "day" | "month" | "year" = "month"
+  ): Promise<SellerStats> {
+    const search = period ? `?period=${period}` : "";
+
+    const res = await fetch(`${baseURL}/api/sellers/me/stats${search}`, {
+      headers: jsonHeaders(true),
+    });
+
+    const data = await handleResponse<Record<string, unknown>>(
+      res,
+      "Impossible de charger vos statistiques"
+    );
+
+    const normalizeCounts = (raw: Record<string, unknown> | null | undefined) =>
+      Object.entries(raw ?? {}).reduce<Record<string, number>>((acc, [key, value]) => {
+        const parsed = Number(value);
+        if (!Number.isNaN(parsed)) {
+          acc[key] = parsed;
+        }
+        return acc;
+      }, {});
+
+    const listings = Array.isArray(data.listings)
+      ? data.listings.map((item) => ({
+          id: (item as { id?: number; listing_id?: number }).id ??
+            (item as { listing_id?: number }).listing_id ??
+            0,
+          title: (item as { title?: string }).title ?? "",
+          status: (item as { status?: string }).status ?? "active",
+          createdAt:
+            (item as { createdAt?: string | null }).createdAt ??
+            (item as { created_at?: string | null }).created_at ??
+            null,
+          totalOrders: Number(
+            (item as { total_orders?: number; totalOrders?: number }).total_orders ??
+              (item as { totalOrders?: number }).totalOrders ??
+              0
+          ),
+          ordersByStatus: normalizeCounts(
+            (item as { orders_by_status?: Record<string, unknown> }).orders_by_status ??
+              (item as { ordersByStatus?: Record<string, unknown> }).ordersByStatus
+          ),
+        }))
+      : [];
+
+    const rawOrders = (data.orders ?? {}) as {
+      period?: string;
+      buckets?: Array<{ label?: string; counts?: Record<string, unknown> }>;
+    };
+
+    const bucketsSource = Array.isArray(rawOrders.buckets)
+      ? rawOrders.buckets
+      : [];
+
+    const buckets = bucketsSource.map((bucket) => ({
+      label: bucket.label ?? "",
+      counts: normalizeCounts(bucket.counts),
+    }));
+
+    const clients = Array.isArray(data.clients)
+      ? data.clients.map((client) => ({
+          clientId:
+            (client as { client_id?: number | null }).client_id ??
+            (client as { clientId?: number | null }).clientId ??
+            null,
+          name:
+            (client as { name?: string }).name ??
+            (client as { email?: string }).email ??
+            "Client",
+          ordersCount: Number(
+            (client as { orders_count?: number; ordersCount?: number }).orders_count ??
+              (client as { ordersCount?: number }).ordersCount ??
+              0
+          ),
+        }))
+      : [];
+
+    const normalizedPeriod =
+      rawOrders.period && ["day", "month", "year"].includes(rawOrders.period)
+        ? (rawOrders.period as "day" | "month" | "year")
+        : period;
+
+    return {
+      listings,
+      orders: {
+        period: normalizedPeriod,
+        buckets,
+      },
+      clients,
+    };
+  },
 
 };

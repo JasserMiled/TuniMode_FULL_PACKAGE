@@ -19,4 +19,5 @@ export interface Listing {
   status?: string | null;
   isDeleted: boolean;
   referenceCode?: string | null;
+  createdAt?: string | null;
 }
