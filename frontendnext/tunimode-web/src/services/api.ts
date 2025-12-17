@@ -510,8 +510,28 @@ async fetchMyListings(): Promise<Listing[]> {
     return normalizeListing(data);
   },
 
-async fetchUserListings(userId: number): Promise<Listing[]> {
-  const res = await fetch(`${baseURL}/api/users/${userId}/listings`, {
+async fetchUserListings(
+  userId: number,
+  params?: {
+    limit?: number;
+    offset?: number;
+  }
+): Promise<Listing[]> {
+  const queryParams = new URLSearchParams();
+
+  if (params?.limit !== undefined) {
+    queryParams.set("limit", String(params.limit));
+  }
+
+  if (params?.offset !== undefined) {
+    queryParams.set("offset", String(params.offset));
+  }
+
+  const url = queryParams.toString()
+    ? `${baseURL}/api/users/${userId}/listings?${queryParams.toString()}`
+    : `${baseURL}/api/users/${userId}/listings`;
+
+  const res = await fetch(url, {
     headers: jsonHeaders(),
   });
 

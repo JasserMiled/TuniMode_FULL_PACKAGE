@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { ApiService } from "@/src/services/api";
 import { User } from "@/src/models/User";
@@ -27,11 +27,15 @@ export default function ProfilePage() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [activeTab, setActiveTab] = useState<"annonces" | "avis">("annonces");
   const [error, setError] = useState<string | null>(null);
+  const [listingsLoading, setListingsLoading] = useState(false);
+  const [hasMoreListings, setHasMoreListings] = useState(false);
+  const [page, setPage] = useState(0);
+  const PAGE_SIZE = 15;
 
 const isSellerProfile = user?.role === "seller";
 const isCurrentUser = currentUser?.id === userId;
 
-  useEffect(() => {
+useEffect(() => {
   if (!userId || Number.isNaN(userId)) {
     setError("Identifiant utilisateur invalide");
     return;
@@ -45,16 +49,35 @@ const isCurrentUser = currentUser?.id === userId;
     .catch((e) => setError(e.message));
 }, [userId]);
 
+const loadListingsPage = useCallback(
+  async (pageToLoad: number) => {
+    if (!userId || !user || user.role !== "seller") return;
+
+    setListingsLoading(true);
+
+    try {
+      const data = await ApiService.fetchUserListings(userId, {
+        limit: PAGE_SIZE,
+        offset: pageToLoad * PAGE_SIZE,
+      });
+
+      setListings((prev) => (pageToLoad === 0 ? data : [...prev, ...data]));
+      setHasMoreListings(data.length === PAGE_SIZE);
+    } catch (err) {
+      if (pageToLoad === 0) {
+        setListings([]);
+      }
+      setHasMoreListings(false);
+      console.error("Failed to load seller listings", err);
+    } finally {
+      setListingsLoading(false);
+    }
+  },
+  [PAGE_SIZE, user, userId]
+);
+
 useEffect(() => {
   if (!userId || !user) return;
-
-  if (user.role === "seller") {
-    ApiService.fetchUserListings(userId)
-      .then(setListings)
-      .catch(() => setListings([]));
-  } else {
-    setListings([]);
-  }
 
   ApiService.fetchUserReviews(userId)
     .then(setReviews)
@@ -62,11 +85,32 @@ useEffect(() => {
 }, [userId, user]);
 
 useEffect(() => {
+  if (!userId || !user) return;
+
+  if (user.role !== "seller") {
+    setListings([]);
+    setHasMoreListings(false);
+    setPage(0);
+    return;
+  }
+
+  setListings([]);
+  setPage(0);
+  setHasMoreListings(true);
+  void loadListingsPage(0);
+}, [user, userId, loadListingsPage]);
+
+const handleLoadMoreListings = () => {
+  if (listingsLoading || !hasMoreListings) return;
+
+  const nextPage = page + 1;
+  setPage(nextPage);
+  void loadListingsPage(nextPage);
+};
+
+useEffect(() => {
   setActiveTab("avis");
 }, [userId]);
-
-console.log("REVIEWS =", reviews);
-console.log("ACTIVE TAB =", activeTab);
   return (
   
     <main className="bg-gray-50 min-h-screen">
@@ -122,16 +166,31 @@ console.log("ACTIVE TAB =", activeTab);
 
         {isSellerProfile && activeTab === "annonces" && (
           <>
-            {listings.length === 0 ? (
+            {listingsLoading && listings.length === 0 ? (
+              <p className="text-neutral-500 py-6">Chargement...</p>
+            ) : listings.length === 0 ? (
               <p className="text-neutral-500 py-6">
                 Cet utilisateur n'a pas encore publié d'annonce.
               </p>
             ) : (
-              <ListingsGrid
-                listings={listings}
-                columns={{ base: 2, sm: 3, md: 4, lg: 5 }}
-                rows={{ base: 2, sm: 2, md: 2, lg: 2 }}
-              />
+              <>
+                <ListingsGrid
+                  listings={listings}
+                  columns={{ base: 2, sm: 3, md: 4, lg: 5 }}
+                />
+
+                {(hasMoreListings || listingsLoading) && (
+                  <div className="flex justify-center mt-8">
+                    <button
+                      onClick={handleLoadMoreListings}
+                      disabled={listingsLoading}
+                      className="px-6 py-3 rounded-full border border-neutral-900 text-neutral-900 font-medium hover:bg-neutral-900 hover:text-white transition disabled:opacity-50"
+                    >
+                      {listingsLoading ? "Chargement..." : "Voir plus"}
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </>
         )}
