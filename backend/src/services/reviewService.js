@@ -6,7 +6,7 @@ const {
 
 async function fetchOrder(orderId) {
   const { rows } = await db.query(
-    "SELECT id, buyer_id, seller_id, listing_id FROM orders WHERE id = $1",
+    "SELECT id, buyer_id, seller_id, listing_id, reference FROM orders WHERE id = $1",
     [orderId]
   );
   return rows[0] || null;
@@ -72,6 +72,7 @@ async function createReview({ orderId, rating, comment, reviewer }) {
 
   const payload = buildReviewPayload({
     orderId,
+    orderReference: order.reference || `ORD-${orderId}`,
     productId: order.listing_id,
     reviewerId: reviewer.id,
     reviewedUserId,   // ✅ maintenant défini
@@ -88,7 +89,7 @@ async function createReview({ orderId, rating, comment, reviewer }) {
     `INSERT INTO reviews (${cols}) VALUES (${params}) RETURNING *`,
     vals
   );
-await updateUserRating(reviewedUserId);
+  await updateUserRating(reviewedUserId);
   return rows[0];
 }
 
@@ -99,6 +100,7 @@ async function listOrderReviews(orderId) {
       r.id,
       r.rating,
       r.comment,
+      r.order_reference AS "orderReference",
 
       r.created_at AS "createdAt",          -- 👈 camelCase
       CASE
@@ -108,7 +110,7 @@ async function listOrderReviews(orderId) {
       END AS "reviewerName"                 -- 👈 camelCase
 
     FROM reviews r
-    JOIN orders o ON o.id = r.order_id
+    LEFT JOIN orders o ON o.id = r.order_id
     JOIN users u ON u.id = r.reviewer_id
     LEFT JOIN clients c ON c.user_id = o.buyer_id
     LEFT JOIN sellers s ON s.user_id = o.seller_id
@@ -128,6 +130,7 @@ async function listReviewsForUser(userId) {
       r.id,
       r.rating,
       r.comment,
+      r.order_reference AS "orderReference",
       r.created_at AS "createdAt",
 
       CASE
@@ -137,7 +140,7 @@ async function listReviewsForUser(userId) {
       END AS "reviewerName"
 
     FROM reviews r
-    JOIN orders o ON o.id = r.order_id
+    LEFT JOIN orders o ON o.id = r.order_id
     JOIN users u ON u.id = r.reviewer_id
     LEFT JOIN clients c ON c.user_id = o.buyer_id
     LEFT JOIN sellers s ON s.user_id = o.seller_id

@@ -12,14 +12,7 @@ import VendorCard from "@/src/components/VendorCard";
 import ClientCard from "@/src/components/ClientCard";
 import TabMenu from "@/src/components/TabMenu";
 import RatingStars from "@/src/components/RatingStars";
-
-type Review = {
-  id: number;
-  rating: number;
-  comment?: string;
-  createdAt: string;
-  reviewerName?: string;
-};
+import { Review } from "@/src/models/Review";
 
 
 export default function ProfilePage() {
@@ -159,6 +152,12 @@ console.log("ACTIVE TAB =", activeTab);
                       {new Date(review.createdAt).toLocaleDateString()}
                     </span>
                   </div>
+
+                  {review.orderReference && (
+                    <p className="text-neutral-500 text-sm">
+                      Commande : {review.orderReference}
+                    </p>
+                  )}
 
                   {review.comment && (
                     <p className="mt-2 text-neutral-800">{review.comment}</p>
