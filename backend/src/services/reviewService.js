@@ -100,6 +100,7 @@ async function listOrderReviews(orderId) {
       r.id,
       r.rating,
       r.comment,
+      r.reviewer_id AS "reviewerId",
       r.order_reference AS "orderReference",
       u.avatar_url AS "reviewerAvatarUrl",
 
@@ -136,6 +137,7 @@ async function listReviewsForUser(userId, options = {}) {
       r.id,
       r.rating,
       r.comment,
+      r.reviewer_id AS "reviewerId",
       r.order_reference AS "orderReference",
       r.created_at AS "createdAt",
       u.avatar_url AS "reviewerAvatarUrl",

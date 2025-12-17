@@ -13,6 +13,7 @@ import ClientCard from "@/src/components/ClientCard";
 import TabMenu from "@/src/components/TabMenu";
 import RatingStars from "@/src/components/RatingStars";
 import { Review } from "@/src/models/Review";
+import Link from "next/link";
 
 
 export default function ProfilePage() {
@@ -259,17 +260,35 @@ export default function ProfilePage() {
                 {reviews.map((review) => (
                   <div key={review.id} className="bg-gray-100 rounded-xl p-4 shadow-md">
                     <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 rounded-full bg-white border border-neutral-200 flex items-center justify-center overflow-hidden text-sm font-semibold text-neutral-600">
-                        {review.reviewerAvatarUrl ? (
-                          <img
-                            src={review.reviewerAvatarUrl}
-                            alt={`Avatar de ${review.reviewerName ?? "l'utilisateur"}`}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <span>{getInitials(review.reviewerName)}</span>
-                        )}
-                      </div>
+                      {review.reviewerId ? (
+                        <Link
+                          href={`/profile/${review.reviewerId}`}
+                          className="w-10 h-10 rounded-full bg-white border border-neutral-200 flex items-center justify-center overflow-hidden text-sm font-semibold text-neutral-600 hover:shadow"
+                          aria-label={`Voir le profil de ${review.reviewerName ?? "l'utilisateur"}`}
+                        >
+                          {review.reviewerAvatarUrl ? (
+                            <img
+                              src={review.reviewerAvatarUrl}
+                              alt={`Avatar de ${review.reviewerName ?? "l'utilisateur"}`}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <span>{getInitials(review.reviewerName)}</span>
+                          )}
+                        </Link>
+                      ) : (
+                        <div className="w-10 h-10 rounded-full bg-white border border-neutral-200 flex items-center justify-center overflow-hidden text-sm font-semibold text-neutral-600">
+                          {review.reviewerAvatarUrl ? (
+                            <img
+                              src={review.reviewerAvatarUrl}
+                              alt={`Avatar de ${review.reviewerName ?? "l'utilisateur"}`}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <span>{getInitials(review.reviewerName)}</span>
+                          )}
+                        </div>
+                      )}
 
                       <div className="flex-1">
                         <div className="flex items-center gap-2">
@@ -281,7 +300,16 @@ export default function ProfilePage() {
                         </div>
 
                         {review.reviewerName && (
-                          <p className="mt-1 text-neutral-700 text-sm">— {review.reviewerName}</p>
+                          review.reviewerId ? (
+                            <Link
+                              href={`/profile/${review.reviewerId}`}
+                              className="mt-1 inline-block text-neutral-700 text-sm hover:underline"
+                            >
+                              — {review.reviewerName}
+                            </Link>
+                          ) : (
+                            <p className="mt-1 text-neutral-700 text-sm">— {review.reviewerName}</p>
+                          )
                         )}
 
                         {review.orderReference && (
