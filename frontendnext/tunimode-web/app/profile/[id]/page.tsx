@@ -195,6 +195,7 @@ export default function ProfilePage() {
               address={user.address}
               avatarSize={80}
               padding="p-5"
+              showEditButton={isCurrentUser}
             />
           ))}
 

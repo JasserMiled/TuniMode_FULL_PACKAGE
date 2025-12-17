@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import RatingStars from "@/src/components/RatingStars";
 import { ApiService } from "@/src/services/api";
+import Button from "@/src/components/Button";
+import RatingStars from "@/src/components/RatingStars";
 
 type Props = {
   clientId: number;
@@ -13,6 +14,7 @@ type Props = {
   reviewsCount?: number;
   avatarSize?: number;
   padding?: string;
+  showEditButton?: boolean;
 };
 
 export default function ClientCard({
@@ -23,6 +25,7 @@ export default function ClientCard({
   reviewsCount = 0,
   avatarSize = 80,
   padding = "p-5",
+  showEditButton = false,
 }: Props) {
   const router = useRouter();
 
@@ -76,6 +79,20 @@ export default function ClientCard({
           )}
         </div>
       </div>
+
+      {showEditButton && (
+        <Button
+          variant="secondary"
+          size="sm"
+          className="px-4 py-2"
+          onClick={(event) => {
+            event.stopPropagation();
+            router.push("/account/settings");
+          }}
+        >
+          Modifier profil
+        </Button>
+      )}
     </div>
   );
 }
