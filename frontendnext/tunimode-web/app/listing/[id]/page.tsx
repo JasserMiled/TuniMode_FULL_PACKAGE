@@ -70,11 +70,10 @@ if (data.sellerId) {
 
 
 useEffect(() => {
-  if (!listing?.sellerId) return;
+  if (!listing?.userId) return;
 
-  ApiService.fetchUserProfile(listing.sellerId)
-    .then(setSeller);
-}, [listing?.sellerId]);
+  ApiService.fetchUserProfile(listing.userId).then(setSeller);
+}, [listing?.userId]);
   useEffect(() => {
     if (listing?.sizes?.length) {
       setSelectedSize(listing.sizes[0]);
@@ -444,7 +443,8 @@ useEffect(() => {
   {/* Seller Card */}
 {seller && (
   <VendorCard
-    sellerId={seller.id}
+    userId={seller.id}
+    sellerId={seller.sellerId ?? listing?.sellerId ?? undefined}
     name={seller.name}
     avatarUrl={seller.avatarUrl}
     rating={seller.rating}

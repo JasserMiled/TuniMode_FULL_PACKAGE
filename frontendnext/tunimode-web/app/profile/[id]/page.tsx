@@ -85,13 +85,14 @@ console.log("ACTIVE TAB =", activeTab);
         {user &&
           (isSellerProfile ? (
             <VendorCard
-  sellerId={user.sellerId!}        // 👈 sellers.id
-  name={user.name}
-  avatarUrl={user.avatarUrl}
-  rating={user.rating ?? null}
-  reviewsCount={user.reviewsCount ?? 0}
-  address={user.address}
-  showEditButton={isCurrentUser}
+              userId={user.id}
+              sellerId={user.sellerId!}        // 👈 sellers.id
+              name={user.name}
+              avatarUrl={user.avatarUrl}
+              rating={user.rating ?? null}
+              reviewsCount={user.reviewsCount ?? 0}
+              address={user.address}
+              showEditButton={isCurrentUser}
               avatarSize={80}
               padding="p-5"
             />

@@ -532,12 +532,19 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
                     <>
                       <p className="font-semibold mb-3">Vendeur</p>
                       {order.sellerId ? (
-                        <VendorCard
-                          sellerId={order.sellerId}
-                          name={order.sellerName ?? undefined}
-                          padding="p-3"
-                          avatarSize={56}
-                        />
+                        listing?.userId ? (
+                          <VendorCard
+                            userId={listing.userId}
+                            sellerId={order.sellerId}
+                            name={order.sellerName ?? undefined}
+                            padding="p-3"
+                            avatarSize={56}
+                          />
+                        ) : (
+                          <p className="text-sm text-gray-600">
+                            Chargement du vendeur...
+                          </p>
+                        )
                       ) : (
                         <p className="text-sm text-gray-600">
                           Vendeur introuvable.
