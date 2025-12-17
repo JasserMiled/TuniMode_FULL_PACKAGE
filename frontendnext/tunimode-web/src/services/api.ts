@@ -526,6 +526,14 @@ async fetchUserListings(userId: number): Promise<Listing[]> {
     return res.status === 200;
   },
 
+  async deleteListingPermanently(id: number): Promise<boolean> {
+    const res = await fetch(`${baseURL}/api/listings/${id}/permanent`, {
+      method: "DELETE",
+      headers: jsonHeaders(true),
+    });
+    return res.status === 200;
+  },
+
   async createListing(payload: {
     title: string;
     description: string;

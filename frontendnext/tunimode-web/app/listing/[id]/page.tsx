@@ -24,6 +24,7 @@ export default function ListingDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isPermanentDeleting, setIsPermanentDeleting] = useState(false);
   const [isFavoriteListing, setIsFavoriteListing] = useState(false);
   const [isFavoriteSeller, setIsFavoriteSeller] = useState(false);
   // Popup state
@@ -257,6 +258,33 @@ useEffect(() => {
     }
   };
 
+  const handlePermanentDeleteListing = async () => {
+    if (!listing) return;
+    const confirmed = window.confirm(
+      "Cette action supprimera définitivement l'annonce et ses données. Continuer ?"
+    );
+    if (!confirmed) return;
+
+    setIsPermanentDeleting(true);
+    setActionError(null);
+
+    try {
+      const ok = await ApiService.deleteListingPermanently(listing.id);
+
+      if (ok) {
+        router.push("/dashboard/listings");
+      } else {
+        setActionError("Suppression définitive impossible pour le moment.");
+      }
+    } catch (e: any) {
+      setActionError(
+        e.message ?? "Suppression définitive impossible pour le moment."
+      );
+    } finally {
+      setIsPermanentDeleting(false);
+    }
+  };
+
   const isOwner = Boolean(user?.id && listing?.sellerId === user.id);
 
   if (error)
@@ -388,12 +416,23 @@ useEffect(() => {
             {/* BUTTONS */}
             {isOwner ? (
               listing.isDeleted ? (
-                <button
-                  onClick={() => setIsEditModalOpen(true)}
-                  className="px-5 py-3 bg-blue-600 text-white font-medium rounded-lg w-full"
-                >
-                  Republier l'annonce
-                </button>
+                <div className="flex flex-col gap-3">
+                  <button
+                    onClick={() => setIsEditModalOpen(true)}
+                    className="px-5 py-3 bg-blue-600 text-white font-medium rounded-lg w-full"
+                  >
+                    Republier l'annonce
+                  </button>
+                  <button
+                    onClick={handlePermanentDeleteListing}
+                    disabled={isPermanentDeleting}
+                    className="px-5 py-3 bg-red-700 text-white font-medium rounded-lg w-full disabled:opacity-60"
+                  >
+                    {isPermanentDeleting
+                      ? "Suppression définitive..."
+                      : "Supprimer définitivement"}
+                  </button>
+                </div>
               ) : (
                 <div className="flex flex-col sm:flex-row gap-3">
                   <button

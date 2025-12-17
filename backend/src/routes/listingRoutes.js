@@ -318,4 +318,27 @@ router.delete("/:id", authRequired, requireRole("seller"), async (req, res) => {
   res.json({ message: "Annonce supprimée" });
 });
 
+router.delete(
+  "/:id/permanent",
+  authRequired,
+  requireRole("seller"),
+  async (req, res) => {
+    const check = await db.query("SELECT seller_id FROM listings WHERE id = $1", [
+      req.params.id,
+    ]);
+
+    if (!check.rows[0]) {
+      return res.status(404).json({ message: "Annonce introuvable" });
+    }
+
+    if (check.rows[0].seller_id !== req.user.id) {
+      return res.status(403).json({ message: "Accès refusé" });
+    }
+
+    await db.query("DELETE FROM listings WHERE id = $1", [req.params.id]);
+
+    res.json({ message: "Annonce supprimée définitivement" });
+  }
+);
+
 module.exports = router;
