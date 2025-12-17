@@ -468,7 +468,13 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
                     {/* Infos verticales */}
                     <div className="space-y-1 text-sm text-gray-600">
                       <p>
-                        Commande :{" "}
+                        Référence commande :{" "}
+                        <span className="text-gray-800 font-medium">
+                          {order.orderReference ?? "—"}
+                        </span>
+                      </p>
+                      <p>
+                        Référence annonce :{" "}
                         <span className="text-gray-800 font-medium">
                           {listing?.referenceCode ??
                             order.listingReferenceCode ??

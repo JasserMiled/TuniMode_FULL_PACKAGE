@@ -130,6 +130,7 @@ CREATE TABLE IF NOT EXISTS orders (
     color TEXT,
     size TEXT,
     buyer_note TEXT,
+    reference TEXT UNIQUE,
     status VARCHAR(20) NOT NULL DEFAULT 'pending'
         CHECK (
             status IN (

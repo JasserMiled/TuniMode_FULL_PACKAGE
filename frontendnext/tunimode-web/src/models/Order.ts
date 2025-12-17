@@ -7,6 +7,7 @@ export interface Order {
   status: string;
   receptionMode: string;
   createdAt: string;
+  orderReference?: string | null;
   listingReferenceCode?: string | null;
   sellerId?: number | null;
   sellerName?: string | null;
