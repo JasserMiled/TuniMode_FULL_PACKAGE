@@ -238,7 +238,8 @@ router.post("/", authRequired, requireRole("seller"), async (req, res) => {
     const listingRes = await db.query(
       `
       INSERT INTO listings
-      (seller_id, title, description, price, sizes, colors, gender, condition, category_id, city, delivery_available, reference_code)
+      (seller_id, title, description, price, sizes, colors, gender, condition,
+       category_id, city, delivery_available, reference_code)
       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
       RETURNING *
       `,
@@ -260,13 +261,22 @@ router.post("/", authRequired, requireRole("seller"), async (req, res) => {
 
     const listing = listingRes.rows[0];
 
-    if (Array.isArray(images)) {
+    // ✅ FIX FINAL ICI
+    if (Array.isArray(images) && images.length > 0) {
       const values = images.map(
-        (_, i) => `($1,$${i * 2 + 2},${i})`
+        (_, i) => `($1,$${i * 2 + 2},$${i * 2 + 3})`
       );
-      const params = [listing.id, ...images];
+
+      const params = [
+        listing.id,
+        ...images.flatMap((url, i) => [url, i]),
+      ];
+
       await db.query(
-        `INSERT INTO listing_images (listing_id, url, sort_order) VALUES ${values.join(",")}`,
+        `
+        INSERT INTO listing_images (listing_id, url, sort_order)
+        VALUES ${values.join(",")}
+        `,
         params
       );
     }
@@ -277,6 +287,7 @@ router.post("/", authRequired, requireRole("seller"), async (req, res) => {
     res.status(500).json({ message: "Erreur serveur" });
   }
 });
+
 
 /* -------------------- PUT / DELETE -------------------- */
 
