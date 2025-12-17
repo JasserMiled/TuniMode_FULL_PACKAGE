@@ -219,11 +219,13 @@ type ReviewLike = Partial<Review> & {
   reviewee_id?: number;
   created_at?: string;
   reviewer_name?: string | null;
+  order_reference?: string | null;
 };
 
 const normalizeReview = (review: ReviewLike): Review => ({
   id: review.id ?? 0,
-  orderId: review.orderId ?? review.order_id ?? 0,
+  orderId: review.orderId ?? review.order_id ?? null,
+  orderReference: review.orderReference ?? review.order_reference ?? null,
   reviewerId: review.reviewerId ?? review.reviewer_id ?? 0,
   revieweeId: review.revieweeId ?? review.reviewee_id ?? 0,
   rating: review.rating ?? 0,

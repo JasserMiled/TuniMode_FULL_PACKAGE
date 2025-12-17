@@ -1,6 +1,7 @@
 export interface Review {
   id: number;
-  orderId: number;
+  orderId: number | null;
+  orderReference?: string | null;
   reviewerId: number;
   revieweeId: number;
   rating: number;
