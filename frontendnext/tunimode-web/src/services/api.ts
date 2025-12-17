@@ -258,22 +258,56 @@ export const ApiService = {
   },
 
   async register(payload: {
-    name: string;
+    fullName?: string;
+    name?: string;
+    profileName?: string;
     email: string;
     password: string;
+    confirmPassword: string;
     role: "seller" | "client";
     phone: string;
     address?: string;
     businessName?: string;
-    description?: string;
     dateOfBirth?: string;
-  }): Promise<boolean> {
-    const res = await fetch(`${baseURL}/api/auth/register`, {
-      method: "POST",
-      headers: jsonHeaders(),
-      body: JSON.stringify(payload),
-    });
-    return res.status === 201 || res.status === 200;
+  }): Promise<{ ok: boolean; message?: string }> {
+    try {
+      const res = await fetch(`${baseURL}/api/auth/register`, {
+        method: "POST",
+        headers: jsonHeaders(),
+        body: JSON.stringify({
+          name: payload.fullName ?? payload.name,
+          fullName: payload.fullName ?? payload.name,
+          profileName: payload.profileName,
+          email: payload.email,
+          password: payload.password,
+          confirmPassword: payload.confirmPassword,
+          role: payload.role,
+          phone: payload.phone,
+          address: payload.address,
+          businessName: payload.businessName,
+          dateOfBirth: payload.dateOfBirth,
+        }),
+      });
+
+      if (res.status === 201 || res.status === 200) {
+        return { ok: true };
+      }
+
+      let message: string | undefined;
+      try {
+        const data = await res.json();
+        message = (data as Record<string, unknown>)["message"] as string | undefined;
+      } catch (err) {
+        message = undefined;
+      }
+
+      return { ok: false, message: message ?? "Inscription impossible" };
+    } catch (err) {
+      return {
+        ok: false,
+        message: err instanceof Error ? err.message : "Inscription impossible",
+      };
+    }
   },
 
   async login(payload: { email: string; password: string }): Promise<boolean> {

@@ -26,6 +26,19 @@ function verifyToken(req, res, next) {
   }
 }
 
+function resolveUniqueConstraintMessage(err) {
+  if (err.constraint === "users_email_key") {
+    return "Email déjà utilisé";
+  }
+  if (err.constraint === "clients_profile_name_unique_idx") {
+    return "Nom de profil déjà utilisé";
+  }
+  if (err.constraint === "sellers_shop_name_unique_idx") {
+    return "Nom de boutique déjà utilisé";
+  }
+  return "Conflit avec des données existantes";
+}
+
 // POST /api/auth/register
 // Inscription d'un utilisateur avec hash du mot de passe, réponse compatible Flutter Web
 // POST /api/auth/register
@@ -34,26 +47,48 @@ router.post("/register", async (req, res) => {
     first_name,
     last_name,
     name,
+    fullName,
     email,
     password,
+    confirm_password,
+    confirmPassword,
+    password_confirmation,
     role,
     phone,
     address,
     businessName,
+    shop_name,
     description,
     dateOfBirth,
+    profileName,
+    profile_name,
   } = req.body || {};
 
+  const resolvedName = (fullName ?? name ?? "").trim();
+  const resolvedProfileName = (profileName ?? profile_name ?? "").trim();
+  const resolvedShopName = (businessName ?? shop_name ?? "").trim();
+  const normalizedEmail = email ? String(email).trim().toLowerCase() : "";
+  const normalizedPhone = phone ? String(phone).trim() : "";
+  const passwordConfirmation = confirmPassword ?? confirm_password ?? password_confirmation;
+
   // ✅ Vérifications obligatoires communes
-  if (!(name || first_name) || !email || !password || !role || !phone) {
+  if (!resolvedName || !normalizedEmail || !password || !role || !normalizedPhone) {
     return res.status(400).json({
-      message: "Nom, email, téléphone, mot de passe et rôle sont requis",
+      message: "Nom complet, email, téléphone, mot de passe et rôle sont requis",
     });
   }
 
+  if (passwordConfirmation === undefined || password !== passwordConfirmation) {
+    return res.status(400).json({ message: "Les mots de passe doivent être identiques" });
+  }
+
   // ✅ Règles spécifiques au rôle
-  if (role === "seller" && !businessName) {
+  if (role === "seller" && !resolvedShopName) {
     return res.status(400).json({ message: "Le nom de la boutique est requis" });
+  }
+
+  if (role === "client" && !resolvedProfileName) {
+    return res.status(400).json({ message: "Le nom de profil est requis" });
   }
 
   if (role === "client" && !dateOfBirth) {
@@ -67,34 +102,49 @@ router.post("/register", async (req, res) => {
   }
 
   try {
-    const normalizedEmail = String(email).toLowerCase();
-
     const existingUser = await userModel.getUserByEmail(normalizedEmail);
 
     if (existingUser) {
       return res.status(409).json({ message: "Email déjà utilisé" });
     }
 
+    if (role === "client") {
+      const existingProfile = await userModel.getClientByProfileName(resolvedProfileName);
+      if (existingProfile) {
+        return res.status(409).json({ message: "Nom de profil déjà utilisé" });
+      }
+    }
+
+    if (role === "seller") {
+      const existingShop = await userModel.getSellerByShopName(resolvedShopName);
+      if (existingShop) {
+        return res.status(409).json({ message: "Nom de boutique déjà utilisé" });
+      }
+    }
+
     const passwordHash = await bcrypt.hash(password, 10);
 
     // ✅ INSERT COMPLET AVEC ROLE
     const user = await userModel.createUser({
-      name,
+      name: resolvedName,
       firstName: first_name,
       lastName: last_name,
       email: normalizedEmail,
       passwordHash,
       role,
-      phone,
+      phone: normalizedPhone,
       address,
-      storeName: role === "seller" ? businessName : null,
-      description: role === "seller" ? description : null,
-      profileName: role === "client" ? name : null,
+      storeName: role === "seller" ? resolvedShopName : null,
+      description: null,
+      profileName: role === "client" ? resolvedProfileName : null,
     });
 
     return res.status(201).json(user);
   } catch (err) {
     console.error("Error during registration", err);
+    if (err.code === "23505") {
+      return res.status(409).json({ message: resolveUniqueConstraintMessage(err) });
+    }
     return res.status(500).json({ message: "Erreur serveur" });
   }
 });
@@ -193,7 +243,7 @@ router.put("/me", verifyToken, async (req, res) => {
   } catch (err) {
     console.error(err);
     if (err.code === "23505") {
-      return res.status(400).json({ message: "Email déjà utilisé" });
+      return res.status(409).json({ message: resolveUniqueConstraintMessage(err) });
     }
     res.status(500).json({ message: "Erreur serveur" });
   }

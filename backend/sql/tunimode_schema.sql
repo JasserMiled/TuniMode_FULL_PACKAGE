@@ -22,6 +22,10 @@ CREATE TABLE IF NOT EXISTS sellers (
     updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS sellers_shop_name_unique_idx
+  ON sellers (LOWER(shop_name))
+  WHERE shop_name IS NOT NULL AND btrim(shop_name) <> '';
+
 CREATE TABLE IF NOT EXISTS clients (
     id SERIAL PRIMARY KEY,
     user_id INTEGER UNIQUE REFERENCES users(id) ON DELETE CASCADE,
@@ -29,6 +33,10 @@ CREATE TABLE IF NOT EXISTS clients (
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS clients_profile_name_unique_idx
+  ON clients (LOWER(profile_name))
+  WHERE profile_name IS NOT NULL AND btrim(profile_name) <> '';
 
 -- ⚠️ ATTENTION : ceci supprime complètement la table categories
 DROP TABLE IF EXISTS categories CASCADE;
