@@ -22,8 +22,8 @@ export default function HomePage() {
 
   // ✅ Optimized initial query (prevents hydration mismatch & extra renders)
   const initialQuery = useMemo(() => {
-    return searchParams.get("q") ?? lastSearch.query ?? "";
-  }, [searchParams, lastSearch.query]);
+    return searchParams.get("q") ?? "";
+  }, [searchParams]);
 
   const [query, setQuery] = useState(initialQuery);
 const HOME_MAX = 60;
