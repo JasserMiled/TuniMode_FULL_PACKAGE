@@ -45,10 +45,11 @@ type UserLike = Partial<User> & {
   client_id?: number | null;
   sellerId?: number | null;
   clientId?: number | null;
+  user_id?: number | null;
 };
 
 const normalizeUser = (user: UserLike): User => ({
-  id: user.id ?? 0,
+  id: user.id ?? user.user_id ?? 0,
   name: user.name ?? "",
   email: user.email ?? "",
   role: user.role ?? "client",
@@ -758,4 +759,3 @@ async fetchUserReviews(userId: number): Promise<Review[]> {
 },
 
 };
-
