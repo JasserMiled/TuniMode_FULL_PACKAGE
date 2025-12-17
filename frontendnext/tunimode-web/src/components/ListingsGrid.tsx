@@ -1,5 +1,6 @@
 "use client";
 
+import { type ReactNode } from "react";
 import ListingCard from "./ListingCard";
 import { Listing } from "@/src/models/Listing";
 import clsx from "clsx";
@@ -14,7 +15,14 @@ type BreakpointConfig = {
 
 type ListingsGridProps = {
   listings: Listing[];
-  columns: BreakpointConfig;
+  columns?: BreakpointConfig;
+  rows?: BreakpointConfig;
+  className?: string;
+  renderOverlay?: (listing: Listing) => ReactNode;
+  onCardClick?: (listing: Listing) => void;
+  getCardState?: (
+    listing: Listing
+  ) => { disabled?: boolean; disabledLabel?: string } | undefined;
 };
 
 const COL_MAP: Record<number, string> = {
@@ -26,18 +34,45 @@ const COL_MAP: Record<number, string> = {
   6: "grid-cols-6",
 };
 
-export default function ListingsGrid({ listings }: ListingsGridProps) {
+export default function ListingsGrid({
+  listings,
+  columns,
+  className,
+  renderOverlay,
+  onCardClick,
+  getCardState,
+}: ListingsGridProps) {
+  const breakpointClasses = columns
+    ? Object.entries(columns).map(([bp, cols]) => {
+        const className = cols ? COL_MAP[cols] : undefined;
+        if (!className) return null;
+        return bp === "base" ? className : `${bp}:${className}`;
+      })
+    : null;
+
   const gridClassName = clsx(
     "grid gap-y-2 gap-x-4 justify-items-stretch",
-    "[grid-template-columns:repeat(auto-fill,minmax(180px,1fr))]"
+    breakpointClasses?.filter(Boolean),
+    !breakpointClasses && "[grid-template-columns:repeat(auto-fill,minmax(180px,1fr))]",
+    className
   );
 
   return (
     <div className={gridClassName}>
-      {listings.map((listing) => (
-        <ListingCard key={listing.id} listing={listing} />
-      ))}
+      {listings.map((listing) => {
+        const cardState = getCardState?.(listing) ?? {};
+
+        return (
+          <ListingCard
+            key={listing.id}
+            listing={listing}
+            overlay={renderOverlay?.(listing)}
+            disabled={cardState.disabled}
+            disabledLabel={cardState.disabledLabel}
+            onClick={onCardClick ? () => onCardClick(listing) : undefined}
+          />
+        );
+      })}
     </div>
   );
 }
-
