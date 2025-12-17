@@ -393,8 +393,22 @@ export const ApiService = {
     currentUser = null;
   },
 
-  async fetchFavorites(): Promise<FavoriteCollections> {
-    const res = await fetch(`${baseURL}/api/favorites/me`, {
+  async fetchFavorites(params?: { limit?: number; offset?: number }): Promise<FavoriteCollections> {
+    const queryParams = new URLSearchParams();
+
+    if (params?.limit !== undefined) {
+      queryParams.set("limit", String(params.limit));
+    }
+
+    if (params?.offset !== undefined) {
+      queryParams.set("offset", String(params.offset));
+    }
+
+    const url = queryParams.toString()
+      ? `${baseURL}/api/favorites/me?${queryParams.toString()}`
+      : `${baseURL}/api/favorites/me`;
+
+    const res = await fetch(url, {
       headers: jsonHeaders(true),
     });
     const data = await handleResponse<FavoriteCollections>(
@@ -496,10 +510,10 @@ async fetchListings(params: {
     return data.map(normalizeListing);
   },
 
-async fetchMyListings(): Promise<Listing[]> {
+async fetchMyListings(params?: { limit?: number; offset?: number }): Promise<Listing[]> {
   if (!currentUser) return [];
 
-  return this.fetchUserListings(currentUser.id);
+  return this.fetchUserListings(currentUser.id, params);
 },
 
   async fetchListingDetail(id: number): Promise<Listing> {

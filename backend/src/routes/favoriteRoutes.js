@@ -10,6 +10,23 @@ const router = express.Router();
  */
 router.get("/me", authRequired, async (req, res) => {
   try {
+    const rawLimit = req.query.limit ? Number(req.query.limit) : null;
+    const rawOffset = req.query.offset ? Number(req.query.offset) : 0;
+    const MAX_LIMIT = 60;
+    const hasPagination = Number.isInteger(rawLimit) && rawLimit > 0;
+    const offset =
+      Number.isInteger(rawOffset) && rawOffset >= 0
+        ? Math.min(rawOffset, MAX_LIMIT)
+        : 0;
+    const limitValue = hasPagination ? Math.min(rawLimit, MAX_LIMIT) : null;
+    const limit = hasPagination
+      ? Math.max(0, Math.min(limitValue, MAX_LIMIT - offset))
+      : null;
+    const pagination = hasPagination ? " LIMIT $2 OFFSET $3" : "";
+    const listingParams = hasPagination
+      ? [req.user.id, limit, offset]
+      : [req.user.id];
+
     const favoriteListings = await db.query(
   `SELECT
     l.*,
@@ -36,8 +53,8 @@ router.get("/me", authRequired, async (req, res) => {
   LEFT JOIN users u ON u.id = s.user_id
   LEFT JOIN categories c ON l.category_id = c.id
   WHERE f.user_id = $1
-  ORDER BY f.created_at DESC`,
-      [req.user.id]
+  ORDER BY f.created_at DESC${pagination}`,
+      listingParams
     );
 
     const favoriteSellers = await db.query(

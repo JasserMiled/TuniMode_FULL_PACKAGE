@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 
 import { ApiService } from "@/src/services/api";
 import { Listing } from "@/src/models/Listing";
@@ -10,27 +9,63 @@ import AppHeader from "@/src/components/AppHeader";
 import ListingsGrid from "@/src/components/ListingsGrid";
 import TabMenu from "@/src/components/TabMenu";
 
+const PAGE_SIZE = 15;
+const MAX_LISTINGS = 60;
+
 export default function MyListingsPage() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] =
     useState<"online" | "deleted">("online");
+  const [listingsLoading, setListingsLoading] = useState(false);
+  const [hasMoreListings, setHasMoreListings] = useState(false);
+  const [page, setPage] = useState(0);
 
-  const router = useRouter();
+  const loadMyListingsPage = useCallback(async (pageToLoad: number) => {
+    setListingsLoading(true);
 
-  // ✅ LOAD MY LISTINGS
-  const loadMyListings = async () => {
     try {
-      const data = await ApiService.fetchMyListings();
-      setListings(data);
-    } catch (e: any) {
-      setError(e.message);
+      const data = await ApiService.fetchMyListings({
+        limit: PAGE_SIZE,
+        offset: pageToLoad * PAGE_SIZE,
+      });
+
+      setListings((prev) =>
+        pageToLoad === 0 ? data : [...prev, ...data]
+      );
+
+      const reachedMax = (pageToLoad + 1) * PAGE_SIZE >= MAX_LISTINGS;
+
+      setHasMoreListings(data.length === PAGE_SIZE && !reachedMax);
+      setError(null);
+    } catch (error) {
+      if (pageToLoad === 0) {
+        setListings([]);
+      }
+
+      setHasMoreListings(false);
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Impossible de charger vos annonces"
+      );
+    } finally {
+      setListingsLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    loadMyListings();
-  }, []);
+    setPage(0);
+    void loadMyListingsPage(0);
+  }, [loadMyListingsPage]);
+
+  const handleLoadMoreListings = () => {
+    if (listingsLoading || !hasMoreListings) return;
+
+    const nextPage = page + 1;
+    setPage(nextPage);
+    void loadMyListingsPage(nextPage);
+  };
 
   const onlineListings = listings.filter(
     (listing) => !listing.isDeleted
@@ -73,16 +108,32 @@ export default function MyListingsPage() {
           {/* ========================= */}
           {activeTab === "online" && (
             <>
-              {onlineListings.length === 0 ? (
+              {listingsLoading && onlineListings.length === 0 ? (
+                <p className="text-neutral-500 py-6">Chargement...</p>
+              ) : onlineListings.length === 0 ? (
                 <p className="text-neutral-500 py-6">
                   Aucune annonce en ligne pour le moment.
                 </p>
               ) : (
-                <ListingsGrid
-                  listings={onlineListings}
-                  columns={{ base: 2, sm: 3, md: 4, lg: 5 }}
-                  rows={{ base: 2, sm: 2, md: 2, lg: 2 }}
-                />
+                <>
+                  <ListingsGrid
+                    listings={onlineListings}
+                    columns={{ base: 2, sm: 3, md: 4, lg: 5 }}
+                    rows={{ base: 2, sm: 2, md: 2, lg: 2 }}
+                  />
+
+                  {(hasMoreListings || listingsLoading) && (
+                    <div className="flex justify-center mt-8">
+                      <button
+                        onClick={handleLoadMoreListings}
+                        disabled={listingsLoading}
+                        className="px-6 py-3 rounded-full border border-neutral-900 text-neutral-900 font-medium hover:bg-neutral-900 hover:text-white transition disabled:opacity-50"
+                      >
+                        {listingsLoading ? "Chargement..." : "Voir plus"}
+                      </button>
+                    </div>
+                  )}
+                </>
               )}
             </>
           )}
@@ -92,16 +143,32 @@ export default function MyListingsPage() {
           {/* ========================= */}
           {activeTab === "deleted" && (
             <>
-              {deletedListings.length === 0 ? (
+              {listingsLoading && deletedListings.length === 0 ? (
+                <p className="text-neutral-500 py-6">Chargement...</p>
+              ) : deletedListings.length === 0 ? (
                 <p className="text-neutral-500 py-6">
                   Aucune annonce supprimée.
                 </p>
               ) : (
-                <ListingsGrid
-                  listings={deletedListings}
-                  columns={{ base: 2, sm: 3, md: 4, lg: 5 }}
-                  rows={{ base: 2, sm: 2, md: 2, lg: 2 }}
-                />
+                <>
+                  <ListingsGrid
+                    listings={deletedListings}
+                    columns={{ base: 2, sm: 3, md: 4, lg: 5 }}
+                    rows={{ base: 2, sm: 2, md: 2, lg: 2 }}
+                  />
+
+                  {(hasMoreListings || listingsLoading) && (
+                    <div className="flex justify-center mt-8">
+                      <button
+                        onClick={handleLoadMoreListings}
+                        disabled={listingsLoading}
+                        className="px-6 py-3 rounded-full border border-neutral-900 text-neutral-900 font-medium hover:bg-neutral-900 hover:text-white transition disabled:opacity-50"
+                      >
+                        {listingsLoading ? "Chargement..." : "Voir plus"}
+                      </button>
+                    </div>
+                  )}
+                </>
               )}
             </>
           )}
