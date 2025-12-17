@@ -16,9 +16,8 @@ import { Review } from "@/src/models/Review";
 
 
 export default function ProfilePage() {
-  const params = useParams<{id: string }>();
+  const params = useParams<{ id: string }>();
   const { user: currentUser } = useAuth();
-
 
   const userId = Number(params?.id);
 
@@ -29,90 +28,130 @@ export default function ProfilePage() {
   const [error, setError] = useState<string | null>(null);
   const [listingsLoading, setListingsLoading] = useState(false);
   const [hasMoreListings, setHasMoreListings] = useState(false);
-  const [page, setPage] = useState(0);
-  const PAGE_SIZE = 15;
+  const [listingsPage, setListingsPage] = useState(0);
+  const [reviewsPage, setReviewsPage] = useState(0);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [hasMoreReviews, setHasMoreReviews] = useState(false);
+  const LISTINGS_PAGE_SIZE = 15;
+  const REVIEWS_PAGE_SIZE = 10;
 
-const isSellerProfile = user?.role === "seller";
-const isCurrentUser = currentUser?.id === userId;
+  const isSellerProfile = user?.role === "seller";
+  const isCurrentUser = currentUser?.id === userId;
 
-useEffect(() => {
-  if (!userId || Number.isNaN(userId)) {
-    setError("Identifiant utilisateur invalide");
-    return;
-  }
-
-  ApiService.fetchUserProfile(userId)
-    .then((profile) => {
-      setUser(profile);
-      setError(null);
-    })
-    .catch((e) => setError(e.message));
-}, [userId]);
-
-const loadListingsPage = useCallback(
-  async (pageToLoad: number) => {
-    if (!userId || !user || user.role !== "seller") return;
-
-    setListingsLoading(true);
-
-    try {
-      const data = await ApiService.fetchUserListings(userId, {
-        limit: PAGE_SIZE,
-        offset: pageToLoad * PAGE_SIZE,
-      });
-
-      setListings((prev) => (pageToLoad === 0 ? data : [...prev, ...data]));
-      setHasMoreListings(data.length === PAGE_SIZE);
-    } catch (err) {
-      if (pageToLoad === 0) {
-        setListings([]);
-      }
-      setHasMoreListings(false);
-      console.error("Failed to load seller listings", err);
-    } finally {
-      setListingsLoading(false);
+  useEffect(() => {
+    if (!userId || Number.isNaN(userId)) {
+      setError("Identifiant utilisateur invalide");
+      return;
     }
-  },
-  [PAGE_SIZE, user, userId]
-);
 
-useEffect(() => {
-  if (!userId || !user) return;
+    ApiService.fetchUserProfile(userId)
+      .then((profile) => {
+        setUser(profile);
+        setError(null);
+      })
+      .catch((e) => setError(e.message));
+  }, [userId]);
 
-  ApiService.fetchUserReviews(userId)
-    .then(setReviews)
-    .catch(() => setReviews([]));
-}, [userId, user]);
+  const loadListingsPage = useCallback(
+    async (pageToLoad: number) => {
+      if (!userId || !user || user.role !== "seller") return;
 
-useEffect(() => {
-  if (!userId || !user) return;
+      setListingsLoading(true);
 
-  if (user.role !== "seller") {
+      try {
+        const data = await ApiService.fetchUserListings(userId, {
+          limit: LISTINGS_PAGE_SIZE,
+          offset: pageToLoad * LISTINGS_PAGE_SIZE,
+        });
+
+        setListings((prev) => (pageToLoad === 0 ? data : [...prev, ...data]));
+        setHasMoreListings(data.length === LISTINGS_PAGE_SIZE);
+      } catch (err) {
+        if (pageToLoad === 0) {
+          setListings([]);
+        }
+        setHasMoreListings(false);
+        console.error("Failed to load seller listings", err);
+      } finally {
+        setListingsLoading(false);
+      }
+    },
+    [LISTINGS_PAGE_SIZE, user, userId]
+  );
+
+  const loadReviewsPage = useCallback(
+    async (pageToLoad: number) => {
+      if (!userId || !user) return;
+
+      setReviewsLoading(true);
+
+      try {
+        const data = await ApiService.fetchUserReviews(userId, {
+          limit: REVIEWS_PAGE_SIZE,
+          offset: pageToLoad * REVIEWS_PAGE_SIZE,
+        });
+
+        setReviews((prev) => (pageToLoad === 0 ? data : [...prev, ...data]));
+        setHasMoreReviews(data.length === REVIEWS_PAGE_SIZE);
+      } catch (err) {
+        if (pageToLoad === 0) {
+          setReviews([]);
+        }
+        setHasMoreReviews(false);
+        console.error("Failed to load user reviews", err);
+      } finally {
+        setReviewsLoading(false);
+      }
+    },
+    [REVIEWS_PAGE_SIZE, user, userId]
+  );
+
+  useEffect(() => {
+    if (!userId || !user) return;
+
+    setReviews([]);
+    setReviewsPage(0);
+    setHasMoreReviews(false);
+    void loadReviewsPage(0);
+  }, [userId, user, loadReviewsPage]);
+
+  useEffect(() => {
+    if (!userId || !user) return;
+
+    if (user.role !== "seller") {
+      setListings([]);
+      setHasMoreListings(false);
+      setListingsPage(0);
+      return;
+    }
+
     setListings([]);
+    setListingsPage(0);
     setHasMoreListings(false);
-    setPage(0);
-    return;
-  }
+    void loadListingsPage(0);
+  }, [user, userId, loadListingsPage]);
 
-  setListings([]);
-  setPage(0);
-  setHasMoreListings(false);
-  void loadListingsPage(0);
-}, [user, userId, loadListingsPage]);
+  const handleLoadMoreListings = () => {
+    if (listingsLoading || !hasMoreListings) return;
 
-const handleLoadMoreListings = () => {
-  if (listingsLoading || !hasMoreListings) return;
+    const nextPage = listingsPage + 1;
+    setListingsPage(nextPage);
+    void loadListingsPage(nextPage);
+  };
 
-  const nextPage = page + 1;
-  setPage(nextPage);
-  void loadListingsPage(nextPage);
-};
+  const handleLoadMoreReviews = () => {
+    if (reviewsLoading || !hasMoreReviews) return;
 
-useEffect(() => {
-  setActiveTab("avis");
-}, [userId]);
+    const nextPage = reviewsPage + 1;
+    setReviewsPage(nextPage);
+    void loadReviewsPage(nextPage);
+  };
+
+  useEffect(() => {
+    setActiveTab("avis");
+  }, [userId]);
+
   return (
-  
     <main className="bg-gray-50 min-h-screen">
       <AppHeader />
 
@@ -139,7 +178,7 @@ useEffect(() => {
               name={user.name}
               avatarUrl={user.avatarUrl}
               rating={user.rating ?? null}
-              reviewsCount={reviews.length}
+              reviewsCount={user.reviewsCount ?? reviews.length}
               address={user.address}
               avatarSize={80}
               padding="p-5"
@@ -170,7 +209,7 @@ useEffect(() => {
               <p className="text-neutral-500 py-6">Chargement...</p>
             ) : listings.length === 0 ? (
               <p className="text-neutral-500 py-6">
-                Cet utilisateur n'a pas encore publié d'annonce.
+                Cet utilisateur n&apos;a pas encore publié d&apos;annonce.
               </p>
             ) : (
               <>
@@ -197,36 +236,52 @@ useEffect(() => {
 
         {activeTab === "avis" && (
           <div className="space-y-4">
-            {reviews.length === 0 ? (
+            {reviewsLoading && reviews.length === 0 ? (
+              <p className="text-neutral-500 text-center">Chargement...</p>
+            ) : reviews.length === 0 ? (
               <p className="text-neutral-500 text-center">
                 Cet utilisateur n’a pas encore reçu d’avis.
               </p>
             ) : (
-              reviews.map((review) => (
-                <div key={review.id} className="bg-gray-100 rounded-xl p-4 shadow-md">
-                  <div className="flex items-center gap-2">
-                    <RatingStars rating={review.rating} size="md" />
+              <>
+                {reviews.map((review) => (
+                  <div key={review.id} className="bg-gray-100 rounded-xl p-4 shadow-md">
+                    <div className="flex items-center gap-2">
+                      <RatingStars rating={review.rating} size="md" />
 
-                    <span className="text-neutral-500 text-sm">
-                      {new Date(review.createdAt).toLocaleDateString()}
-                    </span>
+                      <span className="text-neutral-500 text-sm">
+                        {new Date(review.createdAt).toLocaleDateString()}
+                      </span>
+                    </div>
+
+                    {review.orderReference && (
+                      <p className="text-neutral-500 text-sm">
+                        Commande : {review.orderReference}
+                      </p>
+                    )}
+
+                    {review.comment && (
+                      <p className="mt-2 text-neutral-800">{review.comment}</p>
+                    )}
+
+                    {review.reviewerName && (
+                      <p className="mt-1 text-neutral-500 text-sm">— {review.reviewerName}</p>
+                    )}
                   </div>
+                ))}
 
-                  {review.orderReference && (
-                    <p className="text-neutral-500 text-sm">
-                      Commande : {review.orderReference}
-                    </p>
-                  )}
-
-                  {review.comment && (
-                    <p className="mt-2 text-neutral-800">{review.comment}</p>
-                  )}
-
-                  {review.reviewerName && (
-                    <p className="mt-1 text-neutral-500 text-sm">— {review.reviewerName}</p>
-                  )}
-                </div>
-              ))
+                {(hasMoreReviews || reviewsLoading) && (
+                  <div className="flex justify-center mt-4">
+                    <button
+                      onClick={handleLoadMoreReviews}
+                      disabled={reviewsLoading}
+                      className="px-6 py-3 rounded-full border border-neutral-900 text-neutral-900 font-medium hover:bg-neutral-900 hover:text-white transition disabled:opacity-50"
+                    >
+                      {reviewsLoading ? "Chargement..." : "Voir plus"}
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}

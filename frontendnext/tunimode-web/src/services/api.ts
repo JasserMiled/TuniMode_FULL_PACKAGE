@@ -835,10 +835,27 @@ async fetchSellerOrders(): Promise<Order[]> {
 
   return normalizeReview(review);
 },
-async fetchUserReviews(userId: number): Promise<Review[]> {
-  const res = await fetch(`${baseURL}/api/reviews/user/${userId}`, {
-    headers: jsonHeaders(),
-  });
+async fetchUserReviews(
+  userId: number,
+  options?: { limit?: number; offset?: number }
+): Promise<Review[]> {
+  const params = new URLSearchParams();
+
+  if (Number.isInteger(options?.limit) && Number(options?.limit) > 0) {
+    params.set("limit", String(options?.limit));
+  }
+
+  if (Number.isInteger(options?.offset) && Number(options?.offset) >= 0) {
+    params.set("offset", String(options?.offset));
+  }
+
+  const search = params.toString();
+  const res = await fetch(
+    `${baseURL}/api/reviews/user/${userId}${search ? `?${search}` : ""}`,
+    {
+      headers: jsonHeaders(),
+    }
+  );
 
   const reviews = await handleResponse<ReviewLike[]>(
     res,

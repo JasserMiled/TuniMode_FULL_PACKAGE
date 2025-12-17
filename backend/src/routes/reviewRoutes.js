@@ -57,7 +57,24 @@ router.get("/order/:orderId", authRequired, async (req, res) => {
 ========================= */
 router.get("/user/:userId", async (req, res) => {
   try {
-    const reviews = await listReviewsForUser(Number(req.params.userId));
+    const userId = Number(req.params.userId);
+    if (!Number.isInteger(userId) || userId <= 0) {
+      return res.status(400).json({ message: "Identifiant utilisateur invalide" });
+    }
+
+    const rawLimit = req.query.limit ? Number(req.query.limit) : null;
+    const rawOffset = req.query.offset ? Number(req.query.offset) : null;
+    const hasPagination = Number.isInteger(rawLimit) && rawLimit > 0;
+
+    const limit = hasPagination ? rawLimit : null;
+    const offset = hasPagination && Number.isInteger(rawOffset) && rawOffset >= 0
+      ? rawOffset
+      : 0;
+
+    const reviews = await listReviewsForUser(userId, {
+      limit: hasPagination ? limit : undefined,
+      offset: hasPagination ? offset : undefined,
+    });
     res.json(reviews);
   } catch (err) {
     console.error("REVIEWS USER ERROR =", err);

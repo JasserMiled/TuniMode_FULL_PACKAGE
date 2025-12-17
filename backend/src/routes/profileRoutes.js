@@ -153,6 +153,15 @@ router.get("/users/:id/reviews", async (req, res) => {
     return res.status(400).json({ message: "Identifiant invalide2" });
   }
 
+  const rawLimit = req.query.limit ? Number(req.query.limit) : null;
+  const rawOffset = req.query.offset ? Number(req.query.offset) : null;
+  const hasPagination = Number.isInteger(rawLimit) && rawLimit > 0;
+
+  const limit = hasPagination ? rawLimit : null;
+  const offset = hasPagination && Number.isInteger(rawOffset) && rawOffset >= 0
+    ? rawOffset
+    : 0;
+
   try {
     const userRes = await db.query(
       "SELECT role FROM users WHERE id = $1",
@@ -166,9 +175,15 @@ router.get("/users/:id/reviews", async (req, res) => {
     let reviews = [];
 
     if (userRes.rows[0].role === "seller") {
-      reviews = await listReviewsForSeller(userId);
+      reviews = await listReviewsForSeller(userId, {
+        limit: hasPagination ? limit : undefined,
+        offset: hasPagination ? offset : undefined,
+      });
     } else {
-      reviews = await listReviewsForClient(userId);
+      reviews = await listReviewsForClient(userId, {
+        limit: hasPagination ? limit : undefined,
+        offset: hasPagination ? offset : undefined,
+      });
     }
 
     res.json(reviews);

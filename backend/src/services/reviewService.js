@@ -123,8 +123,13 @@ async function listOrderReviews(orderId) {
   return rows;
 }
 
-async function listReviewsForUser(userId) {
+async function listReviewsForUser(userId, options = {}) {
   // Use a single pooled query (no manual client connection) to avoid leaking PG clients.
+  const limit =
+    Number.isInteger(options.limit) && options.limit > 0 ? Number(options.limit) : null;
+  const offset =
+    Number.isInteger(options.offset) && options.offset >= 0 ? Number(options.offset) : 0;
+
   const reviewQuery = `
     SELECT
       r.id,
@@ -148,16 +153,20 @@ async function listReviewsForUser(userId) {
     ORDER BY r.created_at DESC
     `;
 
-  const { rows } = await db.query(reviewQuery, [userId]);
+  const usePagination = Boolean(limit);
+  const paginationClause = usePagination ? " LIMIT $2 OFFSET $3" : "";
+  const queryParams = usePagination ? [userId, limit, offset] : [userId];
+
+  const { rows } = await db.query(`${reviewQuery}${paginationClause}`, queryParams);
   return rows;
 }
 
-function listReviewsForSeller(userId) {
-  return listReviewsForUser(userId);
+function listReviewsForSeller(userId, options) {
+  return listReviewsForUser(userId, options);
 }
 
-function listReviewsForClient(userId) {
-  return listReviewsForUser(userId);
+function listReviewsForClient(userId, options) {
+  return listReviewsForUser(userId, options);
 }
 async function updateUserRating(userId) {
   const { rows } = await db.query(
