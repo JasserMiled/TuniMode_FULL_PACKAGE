@@ -32,14 +32,15 @@ router.get("/me", authRequired, async (req, res) => {
        JOIN users u ON u.id = s.user_id
        LEFT JOIN categories c ON l.category_id = c.id
        WHERE f.user_id = $1
-       AND l.is_deleted = FALSE
+       AND l.status <> 'deleted'
        ORDER BY f.created_at DESC`,
       [req.user.id]
     );
 
     const favoriteSellers = await db.query(
       `SELECT
-         s.id,
+         s.id AS seller_id,
+         u.id AS user_id,
          COALESCE(s.shop_name, CONCAT_WS(' ', u.first_name, u.last_name)) AS name,
          u.email,
          u.phone,
