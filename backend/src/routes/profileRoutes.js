@@ -40,6 +40,7 @@ const { rows } = await db.query(
 	  -- 👇 AJOUT ICI
   s.id AS seller_id,
   c.id AS client_id,
+    s.description,
 	  u.rating,
   u.reviews_count,
     u.phone,

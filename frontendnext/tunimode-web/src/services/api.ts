@@ -47,6 +47,7 @@ type UserLike = Partial<User> & {
   sellerId?: number | null;
   clientId?: number | null;
   user_id?: number | null;
+  seller_description?: string | null;
 };
 
 const normalizeUser = (user: UserLike): User => ({
@@ -64,7 +65,7 @@ const normalizeUser = (user: UserLike): User => ({
   avatarUrl: resolveImageUrl(user.avatarUrl ?? user.avatar_url ?? null),
   address: user.address ?? null,
   businessName: user.businessName ?? (user as { business_name?: string | null }).business_name ?? null,
-  description: user.description ?? null,
+  description: user.description ?? (user as { seller_description?: string | null }).seller_description ?? null,
   dateOfBirth: user.dateOfBirth ?? (user as { date_of_birth?: string | null }).date_of_birth ?? null,
 });
 
