@@ -1,57 +1,114 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { ApiService } from "@/src/services/api";
-import { FavoriteCollections } from "@/src/models/Favorite";
 import { Protected } from "@/src/components/app/Protected";
 import AppHeader from "@/src/components/AppHeader";
 import ListingsGrid from "@/src/components/ListingsGrid";
 import TabMenu from "@/src/components/TabMenu";
 import VendorCard from "@/src/components/VendorCard";
+import { Listing } from "@/src/models/Listing";
+import { User } from "@/src/models/User";
 
 import { FaHeart } from "react-icons/fa";
 
-export default function FavoritesPage() {
-  const [collections, setCollections] =
-    useState<FavoriteCollections | null>(null);
+const PAGE_SIZE = 15;
+const MAX_LISTINGS = 60;
 
+export default function FavoritesPage() {
+  const [listings, setListings] = useState<Listing[]>([]);
+  const [sellers, setSellers] = useState<User[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] =
     useState<"listings" | "sellers">("listings");
+  const [listingsLoading, setListingsLoading] = useState(false);
+  const [hasMoreListings, setHasMoreListings] = useState(false);
+  const [page, setPage] = useState(0);
 
-  // LOAD FAVORITES
-const loadFavorites = async () => {
-  try {
-    const data = await ApiService.fetchFavorites();
-    console.log("favorites data:", data);
+  const loadFavoriteListingsPage = useCallback(
+    async (pageToLoad: number) => {
+      setListingsLoading(true);
 
-    setCollections({
-      ...data,
-      listings: data.listings,
-      sellers: data.sellers,
-    });
-  } catch (e: any) {
-    setError(e.message);
-  }
-};
+      try {
+        const data = await ApiService.fetchFavorites({
+          limit: PAGE_SIZE,
+          offset: pageToLoad * PAGE_SIZE,
+        });
 
+        setListings((prev) =>
+          pageToLoad === 0 ? data.listings : [...prev, ...data.listings]
+        );
 
+        if (pageToLoad === 0) {
+          setSellers(data.sellers);
+        }
+
+        const reachedMax = (pageToLoad + 1) * PAGE_SIZE >= MAX_LISTINGS;
+
+        setHasMoreListings(
+          data.listings.length === PAGE_SIZE && !reachedMax
+        );
+        setError(null);
+      } catch (error) {
+        if (pageToLoad === 0) {
+          setListings([]);
+          setSellers([]);
+        }
+
+        setHasMoreListings(false);
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Impossible de charger vos favoris"
+        );
+      } finally {
+        setListingsLoading(false);
+      }
+    },
+    []
+  );
 
   useEffect(() => {
-    loadFavorites();
-  }, []);
+    setPage(0);
+    void loadFavoriteListingsPage(0);
+  }, [loadFavoriteListingsPage]);
+
+  const handleLoadMoreListings = () => {
+    if (listingsLoading || !hasMoreListings) return;
+
+    const nextPage = page + 1;
+    setPage(nextPage);
+    void loadFavoriteListingsPage(nextPage);
+  };
 
   // REMOVE LISTING
   const removeListing = async (id: number) => {
-    await ApiService.removeFavoriteListing(id);
-    loadFavorites();
+    try {
+      await ApiService.removeFavoriteListing(id);
+      setPage(0);
+      await loadFavoriteListingsPage(0);
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Impossible de mettre à jour vos favoris"
+      );
+    }
   };
 
   // REMOVE SELLER
   const removeSeller = async (id: number) => {
-    await ApiService.removeFavoriteSeller(id);
-    loadFavorites();
+    try {
+      await ApiService.removeFavoriteSeller(id);
+      setSellers((prev) => prev.filter((seller) => seller.id !== id));
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Impossible de mettre à jour vos vendeurs favoris"
+      );
+    }
   };
 
   return (
@@ -75,48 +132,64 @@ const loadFavorites = async () => {
           />
 
           {/* LISTINGS (annonces favorites) */}
-          {activeTab === "listings" && collections && (
+          {activeTab === "listings" && (
             <>
-              {collections.listings.length === 0 ? (
+              {listingsLoading && listings.length === 0 ? (
+                <p className="text-neutral-500 py-6">Chargement...</p>
+              ) : listings.length === 0 ? (
                 <p className="text-neutral-500 py-6">
                   Aucune annonce dans vos favoris.
                 </p>
               ) : (
-                <ListingsGrid
-                  listings={collections.listings}
-                  columns={{ base: 2, sm: 3, md: 4, lg: 5 }}
-                  renderOverlay={(listing) => (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        removeListing(listing.id);
-                      }}
-                      className="hover:scale-125 transition"
-                      title="Retirer des favoris"
-                    >
-                      <FaHeart className="text-red-600 drop-shadow" size={18} />
-                    </button>
+                <>
+                  <ListingsGrid
+                    listings={listings}
+                    columns={{ base: 2, sm: 3, md: 4, lg: 5 }}
+                    renderOverlay={(listing) => (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeListing(listing.id);
+                        }}
+                        className="hover:scale-125 transition"
+                        title="Retirer des favoris"
+                      >
+                        <FaHeart className="text-red-600 drop-shadow" size={18} />
+                      </button>
+                    )}
+                    getCardState={(listing) =>
+                      listing.isDeleted
+                        ? { disabled: true, disabledLabel: "Annonce supprimée" }
+                        : {}
+                    }
+                  />
+
+                  {(hasMoreListings || listingsLoading) && (
+                    <div className="flex justify-center mt-8">
+                      <button
+                        onClick={handleLoadMoreListings}
+                        disabled={listingsLoading}
+                        className="px-6 py-3 rounded-full border border-neutral-900 text-neutral-900 font-medium hover:bg-neutral-900 hover:text-white transition disabled:opacity-50"
+                      >
+                        {listingsLoading ? "Chargement..." : "Voir plus"}
+                      </button>
+                    </div>
                   )}
-                  getCardState={(listing) =>
-                    listing.isDeleted
-                      ? { disabled: true, disabledLabel: "Annonce supprimée" }
-                      : {}
-                  }
-                />
+                </>
               )}
             </>
           )}
 
           {/* SELLERS (vendeurs favoris) */}
-          {activeTab === "sellers" && collections && (
+          {activeTab === "sellers" && (
             <>
-              {collections.sellers.length === 0 ? (
+              {sellers.length === 0 ? (
                 <p className="text-neutral-500 py-6">
                   Aucun vendeur enregistré en favori.
                 </p>
               ) : (
                 <div className="space-y-4">
-                  {collections.sellers.map((seller) => (
+                  {sellers.map((seller) => (
                     <div key={seller.id} className="relative">
                       <VendorCard
                         userId={seller.id}
