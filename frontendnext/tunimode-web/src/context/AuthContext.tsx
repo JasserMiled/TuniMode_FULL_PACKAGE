@@ -26,9 +26,6 @@ type AuthState = {
 
 const AuthContext = createContext<AuthState | undefined>(undefined);
 
-const STORAGE_TOKEN_KEY = "tunimode.auth.token";
-const STORAGE_USER_KEY = "tunimode.auth.user";
-
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(ApiService.user ?? null);
   const [token, setToken] = useState<string | null>(ApiService.token ?? null);
@@ -76,34 +73,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   );
 
   useEffect(() => {
-    // Hydrate from localStorage on first render
-    if (!token || !user) {
-      const storedToken = localStorage.getItem(STORAGE_TOKEN_KEY);
-      const storedUser = localStorage.getItem(STORAGE_USER_KEY);
-
-      if (storedToken && storedUser) {
-        try {
-          const parsedUser = JSON.parse(storedUser) as User;
-          setToken(storedToken);
-          setUser(parsedUser);
-          ApiService.setAuth(storedToken, parsedUser);
-        } catch (error) {
-          console.error("Impossible de restaurer la session", error);
-          localStorage.removeItem(STORAGE_TOKEN_KEY);
-          localStorage.removeItem(STORAGE_USER_KEY);
-        }
-      }
-    }
-  }, [token, user]);
-
-  useEffect(() => {
     if (token && user) {
       ApiService.setAuth(token, user);
-      localStorage.setItem(STORAGE_TOKEN_KEY, token);
-      localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(user));
-    } else {
-      localStorage.removeItem(STORAGE_TOKEN_KEY);
-      localStorage.removeItem(STORAGE_USER_KEY);
     }
   }, [token, user]);
 

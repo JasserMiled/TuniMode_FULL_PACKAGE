@@ -11,29 +11,32 @@ const router = express.Router();
 router.get("/me", authRequired, async (req, res) => {
   try {
     const favoriteListings = await db.query(
-      `SELECT
-        l.*,
-        c.name AS category_name,
-        COALESCE(s.shop_name, CONCAT_WS(' ', u.first_name, u.last_name)) AS seller_name,
-         COALESCE(
-           (
-             SELECT json_agg(
-               json_build_object('url', li.url, 'sort_order', li.sort_order)
-               ORDER BY li.sort_order
-             )
-             FROM listing_images li
-             WHERE li.listing_id = l.id
-           ),
-           '[]'::json
-       ) AS images
-      FROM favorites f
-      JOIN listings l ON f.listing_id = l.id
-      JOIN sellers s ON l.seller_id = s.id
-       JOIN users u ON u.id = s.user_id
-       LEFT JOIN categories c ON l.category_id = c.id
-       WHERE f.user_id = $1
-       AND l.status <> 'deleted'
-       ORDER BY f.created_at DESC`,
+  `SELECT
+    l.*,
+    c.name AS category_name,
+    COALESCE(
+      s.shop_name,
+      CONCAT_WS(' ', u.first_name, u.last_name)
+    ) AS seller_name,
+    COALESCE(
+      (
+        SELECT json_agg(
+          json_build_object('url', li.url, 'sort_order', li.sort_order)
+          ORDER BY li.sort_order
+        )
+        FROM listing_images li
+        WHERE li.listing_id = l.id
+      ),
+      '[]'::json
+    ) AS images
+  FROM favorites f
+  JOIN listings l ON f.listing_id = l.id
+  LEFT JOIN sellers s ON l.seller_id = s.id
+  LEFT JOIN users u ON u.id = s.user_id
+  LEFT JOIN categories c ON l.category_id = c.id
+  WHERE f.user_id = $1
+    AND l.status <> 'deleted'
+  ORDER BY f.created_at DESC`,
       [req.user.id]
     );
 

@@ -49,7 +49,7 @@ type UserLike = Partial<User> & {
 };
 
 const normalizeUser = (user: UserLike): User => ({
-  id: user.id ?? user.user_id ?? 0,
+  id: user.id ?? 0,
   name: user.name ?? "",
   email: user.email ?? "",
   role: user.role ?? "client",

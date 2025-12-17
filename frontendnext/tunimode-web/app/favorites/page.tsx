@@ -21,19 +21,21 @@ export default function FavoritesPage() {
     useState<"listings" | "sellers">("listings");
 
   // LOAD FAVORITES
-  const loadFavorites = async () => {
-    try {
-      const data = await ApiService.fetchFavorites();
+const loadFavorites = async () => {
+  try {
+    const data = await ApiService.fetchFavorites();
+    console.log("favorites data:", data);
 
-      setCollections({
-        ...data,
-        listings: data.listings,
-        sellers: data.sellers,
-      });
-    } catch (e: any) {
-      setError(e.message);
-    }
-  };
+    setCollections({
+      ...data,
+      listings: data.listings,
+      sellers: data.sellers,
+    });
+  } catch (e: any) {
+    setError(e.message);
+  }
+};
+
 
 
   useEffect(() => {
