@@ -33,7 +33,7 @@ export default function OrderDetailPage() {
   const resolveListingErrorMessage = (message: string) => {
     const lower = message.toLowerCase();
     if (lower.includes("supprimée définitivement") || lower.includes("introuvable")) {
-      return "Annonce supprimée définitivement";
+      return "Annonce supprimée";
     }
     if (lower.includes("supprimée")) {
       return "Annonce supprimée";
@@ -382,6 +382,9 @@ const renderActions = () => {
     user && reviews.some((review) => review.reviewerId === user.id)
   );
 
+  const sellerUserId = listing?.userId ?? order?.sellerId ?? null;
+  const sellerName = listing?.sellerName ?? order?.sellerName ?? undefined;
+
 const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
   event.preventDefault();
   if (!order || !user) return;
@@ -554,20 +557,14 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
                   {user?.role === "client" && (
                     <>
                       <p className="font-semibold mb-3">Vendeur</p>
-                      {order.sellerId ? (
-                        listing?.userId ? (
-                          <VendorCard
-                            userId={listing.userId}
-                            sellerId={order.sellerId}
-                            name={order.sellerName ?? undefined}
-                            padding="p-3"
-                            avatarSize={56}
-                          />
-                        ) : (
-                          <p className="text-sm text-gray-600">
-                            Chargement du vendeur...
-                          </p>
-                        )
+                      {sellerUserId ? (
+                        <VendorCard
+                          userId={sellerUserId}
+                          sellerId={order.sellerId ?? listing?.sellerId}
+                          name={sellerName}
+                          padding="p-3"
+                          avatarSize={56}
+                        />
                       ) : (
                         <p className="text-sm text-gray-600">
                           Vendeur introuvable.
