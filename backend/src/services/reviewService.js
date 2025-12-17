@@ -112,7 +112,7 @@ async function listOrderReviews(orderId) {
     JOIN users u ON u.id = r.reviewer_id
     LEFT JOIN clients c ON c.user_id = o.buyer_id
     LEFT JOIN sellers s ON s.user_id = o.seller_id
-    WHERE r.reviewed_user_id = $1           -- 👈 IMPORTANT
+    WHERE r.order_id = $1
     ORDER BY r.created_at DESC
     `,
     [orderId]
@@ -120,6 +120,7 @@ async function listOrderReviews(orderId) {
 
   return rows;
 }
+
 async function listReviewsForUser(userId) {
   // Use a single pooled query (no manual client connection) to avoid leaking PG clients.
   const reviewQuery = `
@@ -146,6 +147,14 @@ async function listReviewsForUser(userId) {
 
   const { rows } = await db.query(reviewQuery, [userId]);
   return rows;
+}
+
+function listReviewsForSeller(userId) {
+  return listReviewsForUser(userId);
+}
+
+function listReviewsForClient(userId) {
+  return listReviewsForUser(userId);
 }
 async function updateUserRating(userId) {
   const { rows } = await db.query(
@@ -178,5 +187,7 @@ module.exports = {
   getOrderIfParticipant,
   listOrderReviews,
   listReviewsForUser,
+  listReviewsForSeller,
+  listReviewsForClient,
   ReviewValidationError,
 };
