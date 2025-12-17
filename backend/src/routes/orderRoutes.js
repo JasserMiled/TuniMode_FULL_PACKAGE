@@ -2,6 +2,7 @@ const express = require("express");
 const db = require("../db");
 const { authRequired, requireRole } = require("../middleware/auth");
 const { notifyBuyer, notifySeller } = require("../services/emailService");
+const { generateOrderReference } = require("../services/orderReferenceService");
 
 const router = express.Router();
 
@@ -13,6 +14,7 @@ const addClientAlias = (order) => ({ ...order, client_id: order.buyer_id });
    Client crée une commande
 ============================================================ */
 router.post("/", authRequired, requireRole("client"), async (req, res) => {
+  let transactionStarted = false;
   try {
     const {
       listing_id,
@@ -68,6 +70,8 @@ router.post("/", authRequired, requireRole("client"), async (req, res) => {
     }
 
     const total = Number(listing.price) * normalizedQuantity;
+    await db.query("BEGIN");
+    transactionStarted = true;
 
     const orderRes = await db.query(
       `
@@ -92,8 +96,24 @@ router.post("/", authRequired, requireRole("client"), async (req, res) => {
       ]
     );
 
+    const createdOrder = orderRes.rows[0];
+    const reference = generateOrderReference({
+      orderId: createdOrder.id,
+      sellerId: listing.seller_id,
+      clientId: req.user.id,
+      createdAt: createdOrder.created_at,
+    });
+
+    const withReferenceRes = await db.query(
+      `UPDATE orders SET reference = $1 WHERE id = $2 RETURNING *`,
+      [reference, createdOrder.id]
+    );
+
+    await db.query("COMMIT");
+    transactionStarted = false;
+
     const order = addClientAlias({
-      ...orderRes.rows[0],
+      ...withReferenceRes.rows[0],
       listing_reference_code: listing.reference_code,
     });
 
@@ -120,6 +140,13 @@ router.post("/", authRequired, requireRole("client"), async (req, res) => {
     res.status(201).json(order);
   } catch (err) {
     console.error(err);
+    try {
+      if (transactionStarted) {
+        await db.query("ROLLBACK");
+      }
+    } catch (rollbackErr) {
+      console.error("Erreur lors du ROLLBACK", rollbackErr);
+    }
     res.status(500).json({ message: "Erreur serveur" });
   }
 });

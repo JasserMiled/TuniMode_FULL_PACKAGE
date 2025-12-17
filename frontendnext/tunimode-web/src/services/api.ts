@@ -175,6 +175,8 @@ type OrderLike = Partial<Order> & {
   listing_id?: number;
   listing_title?: string | null;
   listing_reference_code?: string | null;
+  reference?: string | null;
+  order_reference?: string | null;
   total_amount?: number;
   reception_mode?: string | null;
   created_at?: string;
@@ -193,6 +195,11 @@ const normalizeOrder = (order: OrderLike): Order => ({
   status: order.status ?? "pending",
   receptionMode: order.receptionMode ?? order.reception_mode ?? "retrait",
   createdAt: order.createdAt ?? order.created_at ?? new Date().toISOString(),
+  orderReference:
+    order.orderReference ??
+    order.reference ??
+    order.order_reference ??
+    null,
   listingReferenceCode: order.listingReferenceCode ?? order.listing_reference_code ?? null,
   sellerId: order.sellerId ?? order.seller_id ?? null,
   clientId: order.clientId ?? order.client_id ?? null,
