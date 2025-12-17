@@ -50,3 +50,5 @@ backend/uploads/*.png
 
 *.zip
 *.bat
+
+node_modules/
