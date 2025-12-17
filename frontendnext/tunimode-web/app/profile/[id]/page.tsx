@@ -147,6 +147,18 @@ export default function ProfilePage() {
     void loadReviewsPage(nextPage);
   };
 
+  const getInitials = (name?: string | null) => {
+    if (!name) return "?";
+
+    const parts = name
+      .split(" ")
+      .map((part) => part.trim())
+      .filter(Boolean);
+
+    const initials = parts.map((part) => part[0]?.toUpperCase() ?? "").join("");
+    return initials.slice(0, 2) || "?";
+  };
+
   useEffect(() => {
     setActiveTab("avis");
   }, [userId]);
@@ -246,27 +258,43 @@ export default function ProfilePage() {
               <>
                 {reviews.map((review) => (
                   <div key={review.id} className="bg-gray-100 rounded-xl p-4 shadow-md">
-                    <div className="flex items-center gap-2">
-                      <RatingStars rating={review.rating} size="md" />
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-full bg-white border border-neutral-200 flex items-center justify-center overflow-hidden text-sm font-semibold text-neutral-600">
+                        {review.reviewerAvatarUrl ? (
+                          <img
+                            src={review.reviewerAvatarUrl}
+                            alt={`Avatar de ${review.reviewerName ?? "l'utilisateur"}`}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <span>{getInitials(review.reviewerName)}</span>
+                        )}
+                      </div>
 
-                      <span className="text-neutral-500 text-sm">
-                        {new Date(review.createdAt).toLocaleDateString()}
-                      </span>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <RatingStars rating={review.rating} size="md" />
+
+                          <span className="text-neutral-500 text-sm">
+                            {new Date(review.createdAt).toLocaleDateString()}
+                          </span>
+                        </div>
+
+                        {review.reviewerName && (
+                          <p className="mt-1 text-neutral-700 text-sm">— {review.reviewerName}</p>
+                        )}
+
+                        {review.orderReference && (
+                          <p className="text-neutral-500 text-sm mt-2">
+                            Commande : {review.orderReference}
+                          </p>
+                        )}
+
+                        {review.comment && (
+                          <p className="mt-2 text-neutral-800">{review.comment}</p>
+                        )}
+                      </div>
                     </div>
-
-                    {review.orderReference && (
-                      <p className="text-neutral-500 text-sm">
-                        Commande : {review.orderReference}
-                      </p>
-                    )}
-
-                    {review.comment && (
-                      <p className="mt-2 text-neutral-800">{review.comment}</p>
-                    )}
-
-                    {review.reviewerName && (
-                      <p className="mt-1 text-neutral-500 text-sm">— {review.reviewerName}</p>
-                    )}
                   </div>
                 ))}
 

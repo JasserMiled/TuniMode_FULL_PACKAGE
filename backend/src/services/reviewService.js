@@ -101,6 +101,7 @@ async function listOrderReviews(orderId) {
       r.rating,
       r.comment,
       r.order_reference AS "orderReference",
+      u.avatar_url AS "reviewerAvatarUrl",
 
       r.created_at AS "createdAt",          -- 👈 camelCase
       CASE
@@ -137,6 +138,7 @@ async function listReviewsForUser(userId, options = {}) {
       r.comment,
       r.order_reference AS "orderReference",
       r.created_at AS "createdAt",
+      u.avatar_url AS "reviewerAvatarUrl",
 
       CASE
         WHEN r.reviewer_id = o.buyer_id THEN c.profile_name
