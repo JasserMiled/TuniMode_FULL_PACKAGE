@@ -18,6 +18,7 @@ export default function OrderDetailPage() {
   const { user } = useAuth();
   const [order, setOrder] = useState<Order | null>(null);
   const [listing, setListing] = useState<Listing | null>(null);
+  const [listingError, setListingError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [reviewsError, setReviewsError] = useState<string | null>(null);
@@ -28,6 +29,17 @@ export default function OrderDetailPage() {
 
   const extractError = (e: unknown) =>
     e instanceof Error ? e.message : "Une erreur est survenue";
+
+  const resolveListingErrorMessage = (message: string) => {
+    const lower = message.toLowerCase();
+    if (lower.includes("supprimée définitivement") || lower.includes("introuvable")) {
+      return "Annonce supprimée définitivement";
+    }
+    if (lower.includes("supprimée")) {
+      return "Annonce supprimée";
+    }
+    return "Impossible de charger l’annonce";
+  };
 
   const statusLabel = (status: string) => {
     switch (status) {
@@ -97,10 +109,15 @@ useEffect(() => {
     if (!order?.listingId) return;
 
     try {
+      setListingError(null);
       const listingDetail = await ApiService.fetchListingDetail(order.listingId);
       setListing(listingDetail);
+      setListingError(null);
     } catch (e) {
-      setError(extractError(e));
+      const message = extractError(e);
+      setListing(null);
+      setListingError(resolveListingErrorMessage(message));
+      setError(message);
     }
   };
 
@@ -429,7 +446,7 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
       </div>
     ) : (
       <p className="text-sm text-gray-600">
-        Chargement de l’annonce…
+        {listingError ?? "Chargement de l’annonce…"}
       </p>
     )}
 
