@@ -1,0 +1,419 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+
+import AppHeader from "@/src/components/AppHeader";
+import TabMenu from "@/src/components/TabMenu";
+import { Protected } from "@/src/components/app/Protected";
+import { useAuth } from "@/src/context/AuthContext";
+import { ListingStats, SellerClientStat } from "@/src/models/SellerStats";
+import { ApiService } from "@/src/services/api";
+
+type TabKey = "listings" | "orders" | "clients";
+type PeriodKey = "day" | "month" | "year";
+type SortKey = "date" | "orders" | "status";
+
+const STATUS_LABELS: Record<string, string> = {
+  pending: "En attente",
+  confirmed: "Confirmée",
+  shipped: "Expédiée",
+  delivred: "Livrée",
+  delivered: "Livrée",
+  ready_for_pickup: "Prête",
+  picked_up: "Retirée",
+  received: "Reçue",
+  reception_refused: "Refusée",
+  completed: "Terminée",
+  cancelled: "Annulée",
+};
+
+const STATUS_COLORS: Record<string, string> = {
+  pending: "#f59e0b",
+  confirmed: "#3b82f6",
+  shipped: "#6366f1",
+  delivred: "#22c55e",
+  delivered: "#22c55e",
+  ready_for_pickup: "#0ea5e9",
+  picked_up: "#14b8a6",
+  received: "#16a34a",
+  reception_refused: "#ef4444",
+  completed: "#0f766e",
+  cancelled: "#dc2626",
+};
+
+const formatStatus = (status: string) =>
+  STATUS_LABELS[status] ?? status?.replace(/_/g, " ") ?? "—";
+
+const formatDate = (value: string | null | undefined) => {
+  if (!value) return "Date inconnue";
+  const date = new Date(value);
+  return date.toLocaleDateString("fr-FR", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
+
+const totalFromCounts = (counts?: Record<string, number>) =>
+  Object.values(counts ?? {}).reduce((acc, value) => acc + value, 0);
+
+export default function SellerStatsPage() {
+  const { user } = useAuth();
+  const [activeTab, setActiveTab] = useState<TabKey>("listings");
+  const [period, setPeriod] = useState<PeriodKey>("month");
+  const [sortBy, setSortBy] = useState<SortKey>("date");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const [stats, setStats] = useState<{
+    listings: ListingStats[];
+    orders: {
+      period: PeriodKey;
+      buckets: Array<{ label: string; counts: Record<string, number> }>;
+    };
+    clients: SellerClientStat[];
+  } | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const isSeller = (user?.role ?? "").toLowerCase() === "seller";
+
+  useEffect(() => {
+    if (!isSeller) return;
+    const load = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const data = await ApiService.fetchSellerStats(period);
+        setStats(data);
+      } catch (error) {
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Impossible de charger vos statistiques"
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    load();
+  }, [period, isSeller]);
+
+  const sortedListings = useMemo(() => {
+    if (!stats) return [];
+
+    const copy = [...stats.listings];
+    const direction = sortDir === "asc" ? 1 : -1;
+
+    copy.sort((a, b) => {
+      if (sortBy === "orders") {
+        return direction * (a.totalOrders - b.totalOrders);
+      }
+      if (sortBy === "status") {
+        return direction * a.status.localeCompare(b.status);
+      }
+
+      const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return direction * (dateA - dateB);
+    });
+
+    return copy;
+  }, [stats, sortBy, sortDir]);
+
+  const ordersBuckets = useMemo(
+    () => stats?.orders?.buckets ?? [],
+    [stats]
+  );
+  const allStatusKeys = useMemo(() => {
+    const keys = new Set<string>();
+    ordersBuckets.forEach((bucket) => {
+      Object.keys(bucket.counts).forEach((key) => keys.add(key));
+    });
+    return Array.from(keys);
+  }, [ordersBuckets]);
+
+  const maxBucketTotal = useMemo(
+    () => Math.max(...ordersBuckets.map((bucket) => totalFromCounts(bucket.counts)), 0),
+    [ordersBuckets]
+  );
+
+  return (
+    <Protected>
+      <main className="bg-gray-50 min-h-screen">
+        <AppHeader />
+
+        <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
+          <div className="flex flex-col gap-2">
+            <p className="text-sm uppercase tracking-wide text-neutral-500">
+              Tableau de bord vendeur
+            </p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h1 className="text-2xl font-semibold">Statistiques</h1>
+              <div className="text-sm text-neutral-600">
+                Visualisez les performances de vos annonces, commandes et clients.
+              </div>
+            </div>
+          </div>
+
+          {!isSeller && (
+            <div className="p-6 bg-white rounded-xl shadow-sm border border-neutral-200">
+              <p className="font-semibold mb-2">Accès réservé aux vendeurs</p>
+              <p className="text-neutral-600">
+                Connectez-vous avec un compte vendeur pour consulter vos statistiques.
+              </p>
+            </div>
+          )}
+
+          {isSeller && (
+            <>
+              <TabMenu
+                activeKey={activeTab}
+                onChange={(key) => setActiveTab(key as TabKey)}
+                tabs={[
+                  { key: "listings", label: "Annonces" },
+                  { key: "orders", label: "Commandes" },
+                  { key: "clients", label: "Clients" },
+                ]}
+              />
+
+              {error && (
+                <div className="p-4 rounded-lg bg-red-50 border border-red-200 text-red-700">
+                  {error}
+                </div>
+              )}
+
+              {loading && (
+                <div className="p-4 rounded-lg bg-white border border-neutral-200 shadow-sm">
+                  Chargement des statistiques...
+                </div>
+              )}
+
+              {!loading && stats && activeTab === "listings" && (
+                <section className="space-y-4">
+                  <div className="flex flex-wrap items-center gap-3 justify-between">
+                    <h2 className="text-lg font-semibold">Annonces</h2>
+                    <div className="flex items-center gap-2">
+                      <label className="text-sm text-neutral-600">Trier par</label>
+                      <select
+                        value={sortBy}
+                        onChange={(e) => setSortBy(e.target.value as SortKey)}
+                        className="text-sm border rounded-md px-2 py-1 bg-white"
+                      >
+                        <option value="date">Date de publication</option>
+                        <option value="status">Statut</option>
+                        <option value="orders">Nombre de commandes</option>
+                      </select>
+                      <button
+                        onClick={() => setSortDir(sortDir === "asc" ? "desc" : "asc")}
+                        className="text-sm px-2 py-1 border rounded-md bg-white"
+                      >
+                        {sortDir === "asc" ? "↑" : "↓"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {sortedListings.length === 0 ? (
+                    <div className="p-6 bg-white rounded-xl border border-dashed border-neutral-200 text-neutral-600">
+                      Vous n&apos;avez pas encore d&apos;annonce à analyser.
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {sortedListings.map((listing) => (
+                        <article
+                          key={listing.id}
+                          className="bg-white rounded-xl border border-neutral-200 shadow-sm p-4 space-y-3"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <h3 className="font-semibold text-lg">{listing.title}</h3>
+                              <p className="text-sm text-neutral-500">
+                                Publiée le {formatDate(listing.createdAt)}
+                              </p>
+                            </div>
+                            <span className="px-2 py-1 text-xs rounded-full bg-neutral-100 text-neutral-700 border border-neutral-200">
+                              {formatStatus(listing.status)}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-4 text-sm">
+                            <div className="flex flex-col">
+                              <span className="text-neutral-500">Commandes</span>
+                              <span className="text-lg font-semibold">
+                                {listing.totalOrders}
+                              </span>
+                            </div>
+                            <div className="flex-1">
+                              <div className="text-neutral-500 text-sm mb-1">
+                                Répartition par statut
+                              </div>
+                              <div className="flex flex-wrap gap-2">
+                                {Object.entries(listing.ordersByStatus).length === 0 && (
+                                  <span className="text-neutral-500 text-sm">
+                                    Aucune commande pour l&apos;instant.
+                                  </span>
+                                )}
+                                {Object.entries(listing.ordersByStatus)
+                                  .sort(([, a], [, b]) => b - a)
+                                  .map(([status, count]) => (
+                                    <span
+                                      key={status}
+                                      className="px-2 py-1 text-xs rounded-full border"
+                                      style={{
+                                        backgroundColor: `${STATUS_COLORS[status] ?? "#e5e7eb"}1a`,
+                                        borderColor: STATUS_COLORS[status] ?? "#e5e7eb",
+                                        color: STATUS_COLORS[status] ?? "#374151",
+                                      }}
+                                    >
+                                      {formatStatus(status)} · {count}
+                                    </span>
+                                  ))}
+                              </div>
+                            </div>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {!loading && stats && activeTab === "orders" && (
+                <section className="space-y-4">
+                  <div className="flex flex-wrap items-center gap-3 justify-between">
+                    <h2 className="text-lg font-semibold">Commandes</h2>
+                    <div className="flex items-center gap-2 text-sm">
+                      <span className="text-neutral-600">Période :</span>
+                      {(["day", "month", "year"] as PeriodKey[]).map((key) => (
+                        <button
+                          key={key}
+                          onClick={() => setPeriod(key)}
+                          className={`px-3 py-1 rounded-md border text-sm ${
+                            period === key
+                              ? "bg-blue-50 border-blue-500 text-blue-700"
+                              : "bg-white border-neutral-200 text-neutral-700"
+                          }`}
+                        >
+                          {key === "day" && "Par jour"}
+                          {key === "month" && "Par mois"}
+                          {key === "year" && "Par année"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {ordersBuckets.length === 0 ? (
+                    <div className="p-6 bg-white rounded-xl border border-dashed border-neutral-200 text-neutral-600">
+                      Aucune commande à afficher pour cette période.
+                    </div>
+                  ) : (
+                    <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-sm space-y-4">
+                      <div className="flex flex-wrap gap-2 text-sm">
+                        {allStatusKeys.map((status) => (
+                          <div key={status} className="flex items-center gap-2">
+                            <span
+                              className="w-3 h-3 rounded-sm"
+                              style={{ backgroundColor: STATUS_COLORS[status] ?? "#9ca3af" }}
+                            />
+                            <span className="text-neutral-700">{formatStatus(status)}</span>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="flex items-end gap-4 overflow-x-auto pb-2">
+                        {ordersBuckets.map((bucket) => {
+                          const total = totalFromCounts(bucket.counts);
+                          const barHeightPct =
+                            maxBucketTotal > 0 ? Math.max((total / maxBucketTotal) * 100, 6) : 0;
+
+                          return (
+                            <div
+                              key={bucket.label}
+                              className="flex flex-col items-center min-w-[80px] gap-2"
+                            >
+                              <div className="flex items-end h-56 w-full">
+                                <div
+                                  className="flex flex-col justify-end w-full rounded-md overflow-hidden bg-neutral-100"
+                                  style={{ height: `${barHeightPct}%` }}
+                                >
+                                  {allStatusKeys.map((status) => {
+                                    const count = bucket.counts[status] ?? 0;
+                                    if (total === 0 || count === 0) return null;
+                                    const height = (count / total) * 100;
+                                    return (
+                                      <div
+                                        key={status}
+                                        className="w-full"
+                                        style={{
+                                          height: `${height}%`,
+                                          backgroundColor: STATUS_COLORS[status] ?? "#9ca3af",
+                                        }}
+                                      />
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                              <div className="text-xs text-neutral-700 text-center">
+                                <div className="font-semibold">{total}</div>
+                                <div className="text-neutral-500">{bucket.label}</div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {!loading && stats && activeTab === "clients" && (
+                <section className="space-y-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <h2 className="text-lg font-semibold">Clients</h2>
+                    <p className="text-sm text-neutral-600">
+                      Liste des clients ayant acheté vos articles.
+                    </p>
+                  </div>
+
+                  {stats.clients.length === 0 ? (
+                    <div className="p-6 bg-white rounded-xl border border-dashed border-neutral-200 text-neutral-600">
+                      Aucune commande client pour le moment.
+                    </div>
+                  ) : (
+                    <div className="bg-white border border-neutral-200 rounded-xl shadow-sm">
+                      <div className="grid grid-cols-[1fr_auto] px-4 py-3 border-b text-sm font-semibold text-neutral-600">
+                        <span>Client</span>
+                        <span>Commandes</span>
+                      </div>
+                      <div className="divide-y">
+                        {stats.clients.map((client) => (
+                          <div
+                            key={`${client.clientId ?? "client"}-${client.name}`}
+                            className="grid grid-cols-[1fr_auto] px-4 py-3 items-center"
+                          >
+                            <div className="flex flex-col">
+                              <span className="font-semibold text-neutral-800">
+                                {client.name}
+                              </span>
+                              {client.clientId && (
+                                <span className="text-xs text-neutral-500">
+                                  ID client : {client.clientId}
+                                </span>
+                              )}
+                            </div>
+                            <span className="font-semibold text-neutral-800">
+                              {client.ordersCount}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </section>
+              )}
+            </>
+          )}
+        </div>
+      </main>
+    </Protected>
+  );
+}

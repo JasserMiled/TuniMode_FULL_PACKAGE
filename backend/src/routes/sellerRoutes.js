@@ -1,0 +1,133 @@
+const express = require("express");
+const db = require("../db");
+const { authRequired, requireRole } = require("../middleware/auth");
+
+const router = express.Router();
+
+const getPeriodSettings = (period) => {
+  const normalized = ["day", "month", "year"].includes(period) ? period : "month";
+
+  if (normalized === "day") {
+    return {
+      normalized,
+      labelExpr: "to_char(date_trunc('day', o.created_at), 'YYYY-MM-DD')",
+      interval: "INTERVAL '30 days'",
+    };
+  }
+
+  if (normalized === "year") {
+    return {
+      normalized,
+      labelExpr: "to_char(date_trunc('year', o.created_at), 'YYYY')",
+      interval: "INTERVAL '5 years'",
+    };
+  }
+
+  return {
+    normalized: "month",
+    labelExpr: "to_char(date_trunc('month', o.created_at), 'YYYY-MM')",
+    interval: "INTERVAL '12 months'",
+  };
+};
+
+router.get("/me/stats", authRequired, requireRole("seller"), async (req, res) => {
+  const sellerId = req.user.id;
+  const { period: rawPeriod = "month" } = req.query;
+
+  const { normalized: period, labelExpr, interval } = getPeriodSettings(
+    String(rawPeriod).toLowerCase()
+  );
+
+  try {
+    const listingsPromise = db.query(
+      `
+      SELECT
+        l.id,
+        l.title,
+        l.status,
+        l.created_at,
+        COALESCE(SUM(obs.count), 0)::INT AS total_orders,
+        COALESCE(
+          json_object_agg(obs.status, obs.count) FILTER (WHERE obs.status IS NOT NULL),
+          '{}'::json
+        ) AS orders_by_status
+      FROM listings l
+      LEFT JOIN (
+        SELECT listing_id, status, COUNT(*) AS count
+        FROM orders
+        WHERE seller_id = $1
+        GROUP BY listing_id, status
+      ) AS obs ON obs.listing_id = l.id
+      WHERE l.seller_id = $1
+      GROUP BY l.id, l.title, l.status, l.created_at
+      ORDER BY l.created_at DESC
+      `,
+      [sellerId]
+    );
+
+    const ordersPromise = db.query(
+      `
+      SELECT ${labelExpr} AS label, o.status, COUNT(*)::INT AS count
+      FROM orders o
+      WHERE o.seller_id = $1
+        AND o.created_at >= NOW() - ${interval}
+      GROUP BY label, o.status
+      ORDER BY label ASC
+      `,
+      [sellerId]
+    );
+
+    const clientsPromise = db.query(
+      `
+      SELECT
+        o.buyer_id AS client_id,
+        COALESCE(
+          NULLIF(CONCAT_WS(' ', u.first_name, u.last_name), ''),
+          u.email,
+          CONCAT('Client #', o.buyer_id)
+        ) AS name,
+        COUNT(*)::INT AS orders_count
+      FROM orders o
+      LEFT JOIN users u ON u.id = o.buyer_id
+      WHERE o.seller_id = $1
+      GROUP BY o.buyer_id, u.first_name, u.last_name, u.email
+      ORDER BY orders_count DESC, name ASC
+      LIMIT 200
+      `,
+      [sellerId]
+    );
+
+    const [listingsRes, ordersRes, clientsRes] = await Promise.all([
+      listingsPromise,
+      ordersPromise,
+      clientsPromise,
+    ]);
+
+    const ordersBuckets = {};
+    for (const row of ordersRes.rows) {
+      if (!ordersBuckets[row.label]) {
+        ordersBuckets[row.label] = {};
+      }
+      ordersBuckets[row.label][row.status] = Number(row.count) || 0;
+    }
+
+    res.json({
+      listings: listingsRes.rows,
+      orders: {
+        period,
+        buckets: Object.keys(ordersBuckets)
+          .sort()
+          .map((label) => ({
+            label,
+            counts: ordersBuckets[label],
+          })),
+      },
+      clients: clientsRes.rows,
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Impossible de charger les statistiques vendeur" });
+  }
+});
+
+module.exports = router;

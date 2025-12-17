@@ -1,0 +1,28 @@
+export type ListingStats = {
+  id: number;
+  title: string;
+  status: string;
+  createdAt: string | null;
+  totalOrders: number;
+  ordersByStatus: Record<string, number>;
+};
+
+export type OrdersStatsBucket = {
+  label: string;
+  counts: Record<string, number>;
+};
+
+export type SellerClientStat = {
+  clientId: number | null;
+  name: string;
+  ordersCount: number;
+};
+
+export type SellerStats = {
+  listings: ListingStats[];
+  orders: {
+    period: "day" | "month" | "year";
+    buckets: OrdersStatsBucket[];
+  };
+  clients: SellerClientStat[];
+};

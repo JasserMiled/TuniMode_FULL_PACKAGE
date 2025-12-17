@@ -24,7 +24,18 @@ export default function DashboardPage() {
             >
               <p className="font-semibold">Mes annonces</p>
               <p className="text-sm text-neutral-600">
-                Gérez vos articles en ligne.
+              Gérez vos articles en ligne.
+            </p>
+          </Link>
+          )}
+          {isSeller && (
+            <Link
+              href="/dashboard/stats"
+              className="border rounded-xl p-4 shadow-sm hover:shadow"
+            >
+              <p className="font-semibold">Statistiques</p>
+              <p className="text-sm text-neutral-600">
+                Suivez vos performances de vente.
               </p>
             </Link>
           )}

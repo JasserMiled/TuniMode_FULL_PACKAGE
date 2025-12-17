@@ -28,6 +28,7 @@ import {
   MdListAlt,
   MdAddBox,
   MdShoppingBag,
+  MdBarChart,
   MdSettings,
   MdLogout,
 } from "react-icons/md";
@@ -353,10 +354,21 @@ href={`/profile/${user.id}`}
               <Link
                 href="/dashboard/listings"
                 onClick={() => setUserDrawerOpen(false)}
+            className="flex items-center gap-3 px-4 py-3 hover:bg-neutral-100"
+          >
+            <MdListAlt className="text-xl text-neutral-600" />
+            Mes annonces
+          </Link>
+        </li>
+
+            <li>
+              <Link
+                href="/dashboard/stats"
+                onClick={() => setUserDrawerOpen(false)}
                 className="flex items-center gap-3 px-4 py-3 hover:bg-neutral-100"
               >
-                <MdListAlt className="text-xl text-neutral-600" />
-                Mes annonces
+                <MdBarChart className="text-xl text-neutral-600" />
+                Statistiques
               </Link>
             </li>
 
