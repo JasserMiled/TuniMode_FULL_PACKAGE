@@ -6,6 +6,7 @@ import AppHeader from "@/src/components/AppHeader";
 import TabMenu from "@/src/components/TabMenu";
 import { Protected } from "@/src/components/app/Protected";
 import { useAuth } from "@/src/context/AuthContext";
+import ClientCard from "@/src/components/ClientCard";
 import { ListingStats, SellerClientStat } from "@/src/models/SellerStats";
 import { ApiService } from "@/src/services/api";
 
@@ -124,6 +125,12 @@ export default function SellerStatsPage() {
     () => stats?.orders?.buckets ?? [],
     [stats]
   );
+
+  const totalOrders = useMemo(
+    () => ordersBuckets.reduce((acc, bucket) => acc + totalFromCounts(bucket.counts), 0),
+    [ordersBuckets]
+  );
+
   const allStatusKeys = useMemo(() => {
     const keys = new Set<string>();
     ordersBuckets.forEach((bucket) => {
@@ -307,16 +314,21 @@ export default function SellerStatsPage() {
                     </div>
                   ) : (
                     <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-sm space-y-4">
-                      <div className="flex flex-wrap gap-2 text-sm">
-                        {allStatusKeys.map((status) => (
-                          <div key={status} className="flex items-center gap-2">
-                            <span
-                              className="w-3 h-3 rounded-sm"
-                              style={{ backgroundColor: STATUS_COLORS[status] ?? "#9ca3af" }}
-                            />
-                            <span className="text-neutral-700">{formatStatus(status)}</span>
-                          </div>
-                        ))}
+                      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+                        <div className="flex flex-wrap gap-2">
+                          {allStatusKeys.map((status) => (
+                            <div key={status} className="flex items-center gap-2">
+                              <span
+                                className="w-3 h-3 rounded-sm"
+                                style={{ backgroundColor: STATUS_COLORS[status] ?? "#9ca3af" }}
+                              />
+                              <span className="text-neutral-700">{formatStatus(status)}</span>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="px-3 py-1 rounded-md bg-blue-50 border border-blue-100 text-blue-700 font-semibold">
+                          Total commandes : {totalOrders}
+                        </div>
                       </div>
 
                       <div className="flex items-end gap-4 overflow-x-auto pb-2">
@@ -379,33 +391,51 @@ export default function SellerStatsPage() {
                       Aucune commande client pour le moment.
                     </div>
                   ) : (
-                    <div className="bg-white border border-neutral-200 rounded-xl shadow-sm">
-                      <div className="grid grid-cols-[1fr_auto] px-4 py-3 border-b text-sm font-semibold text-neutral-600">
-                        <span>Client</span>
-                        <span>Commandes</span>
-                      </div>
-                      <div className="divide-y">
-                        {stats.clients.map((client) => (
+                    <div className="space-y-3">
+                      {stats.clients.map((client) => {
+                        const hasClientProfile =
+                          client.clientId !== null && client.clientId !== undefined;
+                        const orderLabel = `${client.ordersCount} commande${
+                          client.ordersCount > 1 ? "s" : ""
+                        }`;
+
+                        return (
                           <div
                             key={`${client.clientId ?? "client"}-${client.name}`}
-                            className="grid grid-cols-[1fr_auto] px-4 py-3 items-center"
+                            className="flex flex-col gap-2"
                           >
-                            <div className="flex flex-col">
-                              <span className="font-semibold text-neutral-800">
-                                {client.name}
-                              </span>
-                              {client.clientId && (
-                                <span className="text-xs text-neutral-500">
-                                  ID client : {client.clientId}
-                                </span>
+                            <div className="flex items-center gap-3">
+                              <div className="px-3 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-100 font-semibold text-sm">
+                                {orderLabel}
+                              </div>
+                              {hasClientProfile ? (
+                                <div className="flex-1">
+                                  <ClientCard
+                                    clientId={client.clientId as number}
+                                    name={client.name}
+                                    padding="p-4"
+                                    avatarSize={64}
+                                  />
+                                </div>
+                              ) : (
+                                <div className="flex-1 p-4 bg-white rounded-xl border border-neutral-200 shadow-sm">
+                                  <div className="flex items-center justify-between">
+                                    <div>
+                                      <div className="font-semibold text-neutral-800">
+                                        {client.name}
+                                      </div>
+                                      <div className="text-xs text-neutral-500">
+                                        Profil client indisponible
+                                      </div>
+                                    </div>
+                                    <span className="text-sm text-neutral-600">{orderLabel}</span>
+                                  </div>
+                                </div>
                               )}
                             </div>
-                            <span className="font-semibold text-neutral-800">
-                              {client.ordersCount}
-                            </span>
                           </div>
-                        ))}
-                      </div>
+                        );
+                      })}
                     </div>
                   )}
                 </section>
