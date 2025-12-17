@@ -113,7 +113,8 @@ export default function FavoritesPage() {
                   {collections.sellers.map((seller) => (
                     <div key={seller.id} className="relative">
                       <VendorCard
-                        sellerId={seller.id}
+                        userId={seller.id}
+                        sellerId={seller.sellerId ?? undefined}
                         name={seller.name}
                         avatarUrl={seller.avatarUrl}
                         address={seller.address ?? null}

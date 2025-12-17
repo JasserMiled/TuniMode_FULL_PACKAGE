@@ -7,7 +7,8 @@ import Button from "@/src/components/Button";
 import RatingStars from "@/src/components/RatingStars";
 
 type Props = {
-  sellerId: number;
+  userId: number;
+  sellerId?: number;
   name?: string;
   avatarUrl?: string | null;
   rating?: number | null;
@@ -19,7 +20,7 @@ type Props = {
 };
 
 export default function VendorCard({
-  sellerId,
+  userId,
   name,
   avatarUrl,
   rating,
@@ -39,14 +40,14 @@ export default function VendorCard({
 
   // Fetch basic profile + avatar
   useEffect(() => {
-    ApiService.fetchUserProfile(sellerId).then((profile) => {
+    ApiService.fetchUserProfile(userId).then((profile) => {
       setSellerName(profile.name);
       setSellerAddress(profile.address ?? null);
       setAvatar(profile.avatarUrl ?? null);
       setSellerRating(profile.rating ?? null);
       setSellerReviews(profile.reviewsCount ?? 0);
     });
-  }, [sellerId]);
+  }, [userId]);
 
   // FETCH REVIEWS TO COMPUTE RATING  ← MISSING BEFORE
   useEffect(() => {
@@ -57,7 +58,7 @@ export default function VendorCard({
 
 
   const goToSellerProfile = () => {
-    router.push(`/profile/${sellerId}`);
+    router.push(`/profile/${userId}`);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
