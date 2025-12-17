@@ -96,7 +96,7 @@ useEffect(() => {
 
   setListings([]);
   setPage(0);
-  setHasMoreListings(true);
+  setHasMoreListings(false);
   void loadListingsPage(0);
 }, [user, userId, loadListingsPage]);
 

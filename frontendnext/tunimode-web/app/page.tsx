@@ -26,72 +26,78 @@ export default function HomePage() {
   }, [searchParams]);
 
   const [query, setQuery] = useState(initialQuery);
-const HOME_MAX = 60;
+  const HOME_MAX = 60;
   const [listings, setListings] = useState<Listing[]>([]);
+  const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const hasMore =
-  listings.length < HOME_MAX &&
-  !loading;
 
-const PAGE_SIZE = 15;
-const [page, setPage] = useState(0);
+  const PAGE_SIZE = 15;
+  const [page, setPage] = useState(0);
 
 
 
-const fetchPage = async (pageToLoad: number) => {
-  const remaining = HOME_MAX - listings.length;
-  if (remaining <= 0) return;
+  const fetchPage = async (pageToLoad: number, currentCount: number) => {
+    const remaining = HOME_MAX - currentCount;
+    if (remaining <= 0) {
+      setHasMore(false);
+      return;
+    }
 
-  setLoading(true);
-  setError(null);
+    setLoading(true);
+    setError(null);
 
-  try {
-    const limit = Math.min(PAGE_SIZE, remaining);
+    try {
+      const limit = Math.min(PAGE_SIZE, remaining);
 
-    const data = await ApiService.fetchListings({
-      query: query || undefined,
-      limit,
-      offset: pageToLoad * PAGE_SIZE,
-    });
+      const data = await ApiService.fetchListings({
+        query: query || undefined,
+        limit,
+        offset: pageToLoad * PAGE_SIZE,
+      });
 
-    setListings(prev =>
-      pageToLoad === 0 ? data : [...prev, ...data]
-    );
-  } catch (e: any) {
-    console.error("API ERROR:", e);
-    setError(e.message ?? "Erreur");
-  } finally {
-    setLoading(false);
-  }
-};
+      setListings((prev) => (pageToLoad === 0 ? data : [...prev, ...data]));
+
+      const newCount = currentCount + data.length;
+      const reachedHomeCap = newCount >= HOME_MAX;
+      const moreFromApi = data.length === limit;
+      setHasMore(moreFromApi && !reachedHomeCap);
+    } catch (e: any) {
+      console.error("API ERROR:", e);
+      setError(e.message ?? "Erreur");
+      setHasMore(false);
+    } finally {
+      setLoading(false);
+    }
+  };
 
 
-const handleLoadMore = async () => {
-  if (loading || !hasMore) return;
+  const handleLoadMore = async () => {
+    if (loading || !hasMore) return;
 
-  const next = page + 1;
-  setPage(next);
-  await fetchPage(next);
-};
+    const next = page + 1;
+    setPage(next);
+    await fetchPage(next, listings.length);
+  };
  
 
   // ✅ FIXED: Proper dependency handling (no more cascading renders)
   useEffect(() => {
-  let isMounted = true;
+    let isMounted = true;
 
-  // reset pagination when query changes
-  setListings([]);
-  setPage(0);
-  (async () => {
-    if (!isMounted) return;
-    await fetchPage(0);
-  })();
+    // reset pagination when query changes
+    setListings([]);
+    setPage(0);
+    setHasMore(false);
+    (async () => {
+      if (!isMounted) return;
+      await fetchPage(0, 0);
+    })();
 
-  return () => {
-    isMounted = false;
-  };
-}, [query]);
+    return () => {
+      isMounted = false;
+    };
+  }, [query]);
 
 
   // ✅ Safe outside-click handler
