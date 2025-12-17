@@ -225,6 +225,7 @@ type ReviewLike = Partial<Review> & {
   created_at?: string;
   reviewer_name?: string | null;
   order_reference?: string | null;
+  reviewer_avatar_url?: string | null;
 };
 
 const normalizeReview = (review: ReviewLike): Review => ({
@@ -237,6 +238,9 @@ const normalizeReview = (review: ReviewLike): Review => ({
   comment: review.comment ?? null,
   createdAt: review.createdAt ?? review.created_at ?? new Date().toISOString(),
   reviewerName: review.reviewerName ?? review.reviewer_name ?? null,
+  reviewerAvatarUrl: resolveImageUrl(
+    review.reviewerAvatarUrl ?? review.reviewer_avatar_url ?? null
+  ),
 });
 
 export const ApiService = {

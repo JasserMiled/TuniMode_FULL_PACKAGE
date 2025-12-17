@@ -8,4 +8,5 @@ export interface Review {
   comment?: string | null;
   createdAt: string;
   reviewerName?: string | null;
+  reviewerAvatarUrl?: string | null;
 }
