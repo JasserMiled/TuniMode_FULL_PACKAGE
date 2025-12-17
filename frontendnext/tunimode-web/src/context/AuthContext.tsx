@@ -10,16 +10,18 @@ type AuthState = {
   loading: boolean;
   login: (email: string, password: string) => Promise<boolean>;
   register: (payload: {
-    name: string;
+    fullName?: string;
+    name?: string;
+    profileName?: string;
     email: string;
     password: string;
+    confirmPassword: string;
     role: "seller" | "client";
     phone: string;
     address?: string;
     businessName?: string;
-    description?: string;
     dateOfBirth?: string;
-  }) => Promise<boolean>;
+  }) => Promise<{ ok: boolean; message?: string }>;
   logout: () => void;
   refreshUser: (user: User | null) => void;
 };
@@ -41,20 +43,22 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   const register = useCallback(async (payload: {
-    name: string;
+    fullName?: string;
+    name?: string;
+    profileName?: string;
     email: string;
     password: string;
+    confirmPassword: string;
     role: "seller" | "client";
-    phone?: string;
+    phone: string;
     address?: string;
     businessName?: string;
-    description?: string;
     dateOfBirth?: string;
   }) => {
     setLoading(true);
-    const ok = await ApiService.register(payload);
+    const result = await ApiService.register(payload);
     setLoading(false);
-    return ok;
+    return result;
   }, []);
 
   const logout = useCallback(() => {

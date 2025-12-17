@@ -9,32 +9,79 @@ export default function RegisterPage() {
   const router = useRouter();
   const { register, loading } = useAuth();
   const [role, setRole] = useState("client");
-  const [name, setName] = useState("");
+  const [profileName, setProfileName] = useState("");
+  const [fullName, setFullName] = useState("");
   const [businessName, setBusinessName] = useState("");
-  const [description, setDescription] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const ok = await register({
-      name,
-      email,
+    setError(null);
+
+    const trimmedEmail = email.trim();
+    const trimmedPhone = phone.trim();
+    const trimmedBusinessName = businessName.trim();
+    const trimmedFullName = fullName.trim();
+    const trimmedProfileName = profileName.trim();
+
+    if (role === "seller" && !trimmedBusinessName) {
+      setError("Le nom de la boutique est obligatoire");
+      return;
+    }
+
+    if (role === "client" && !trimmedProfileName) {
+      setError("Le nom de profil est obligatoire");
+      return;
+    }
+
+    if (!trimmedFullName) {
+      setError("Le nom complet est obligatoire");
+      return;
+    }
+
+    if (!trimmedEmail) {
+      setError("L'email est obligatoire");
+      return;
+    }
+
+    if (!trimmedPhone) {
+      setError("Le numéro de téléphone est obligatoire");
+      return;
+    }
+
+    if (!password || password !== confirmPassword) {
+      setError("Les deux mots de passe doivent être identiques");
+      return;
+    }
+
+    if (role === "client" && !dateOfBirth) {
+      setError("La date de naissance est obligatoire");
+      return;
+    }
+
+    const result = await register({
+      fullName: trimmedFullName,
+      profileName: role === "client" ? trimmedProfileName : undefined,
+      businessName: role === "seller" ? trimmedBusinessName : undefined,
+      email: trimmedEmail,
       password,
+      confirmPassword,
       role,
-      phone,
-      businessName: role === "seller" ? businessName : undefined,
-      description: role === "seller" ? description : undefined,
+      phone: trimmedPhone,
       dateOfBirth: role === "client" ? dateOfBirth : undefined,
     });
-    if (!ok) {
-      setError("Inscription impossible");
-    } else {
-      router.push("/auth/login");
+
+    if (!result.ok) {
+      setError(result.message ?? "Inscription impossible");
+      return;
     }
+
+    router.push("/auth/login");
   };
 
   return (
@@ -63,21 +110,21 @@ export default function RegisterPage() {
               value={businessName}
               onChange={(e) => setBusinessName(e.target.value)}
             />
-
-            <textarea
-              className="w-full border rounded-lg px-3 py-2"
-              placeholder="Description de votre boutique"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              rows={3}
-            />
           </div>
+        )}
+        {role === "client" && (
+          <input
+            className="w-full border rounded-lg px-3 py-2"
+            placeholder="Nom de profil"
+            value={profileName}
+            onChange={(e) => setProfileName(e.target.value)}
+          />
         )}
         <input
           className="w-full border rounded-lg px-3 py-2"
-          placeholder="Nom"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
+          placeholder="Nom complet"
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
         />
         <input
           className="w-full border rounded-lg px-3 py-2"
@@ -113,6 +160,13 @@ export default function RegisterPage() {
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+        />
+        <input
+          className="w-full border rounded-lg px-3 py-2"
+          placeholder="Confirmez le mot de passe"
+          type="password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
         />
         {error && <p className="text-red-600 text-sm">{error}</p>}
         <button type="submit" className="w-full bg-blue-600 text-white py-2 rounded-lg" disabled={loading}>

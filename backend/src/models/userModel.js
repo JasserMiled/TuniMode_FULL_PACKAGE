@@ -56,6 +56,18 @@ async function getUserByEmail(email, options = {}) {
   return rows[0];
 }
 
+async function getSellerByShopName(shopName, options = {}) {
+  const query = `${accountCte} ${buildSelect(options)} WHERE LOWER(a.shop_name) = LOWER($1)`;
+  const { rows } = await db.query(query, [shopName]);
+  return rows[0];
+}
+
+async function getClientByProfileName(profileName, options = {}) {
+  const query = `${accountCte} ${buildSelect(options)} WHERE LOWER(a.profile_name) = LOWER($1)`;
+  const { rows } = await db.query(query, [profileName]);
+  return rows[0];
+}
+
 async function getUserById(userId, options = {}) {
   const { includePassword = false, role } = options;
   const params = [userId];
@@ -240,6 +252,8 @@ function resolveNames(firstName, lastName, fallback) {
 module.exports = {
   createUser,
   deleteUserById,
+  getClientByProfileName,
+  getSellerByShopName,
   getUserByEmail,
   getUserById,
   listUsers,
