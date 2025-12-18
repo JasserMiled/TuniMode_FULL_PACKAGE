@@ -9,6 +9,9 @@ import { Protected } from "@/src/components/app/Protected";
 import AppHeader from "@/src/components/AppHeader";
 import { useAuth } from "@/src/context/AuthContext";
 import TabMenu from "@/src/components/TabMenu";
+import ListingCard from "@/src/components/ListingCard";
+import { Listing } from "@/src/models/Listing";
+import ClientCard from "@/src/components/ClientCard";
 
 export default function OrdersPage() {
   const { user } = useAuth();
@@ -16,6 +19,10 @@ export default function OrdersPage() {
   const [sellerOrders, setSellerOrders] = useState<Order[]>([]);
   const [activeTab, setActiveTab] = useState<"seller" | "client">("seller");
   const [error, setError] = useState<string | null>(null);
+  const [listingsMap, setListingsMap] = useState<Record<number, Listing | null>>(
+    {}
+  );
+  const [listingErrors, setListingErrors] = useState<Record<number, string>>({});
 
   const [sellerStatusFilter, setSellerStatusFilter] = useState<string | null>(null);
   const [sellerReferenceFilter, setSellerReferenceFilter] = useState<string>("");
@@ -27,6 +34,9 @@ export default function OrdersPage() {
 
   const isSeller = user?.role === "seller";
   const isClient = user?.role === "client";
+
+  const extractErrorMessage = (e: unknown) =>
+    e instanceof Error ? e.message : "Une erreur est survenue";
 
   // ✅ LOAD DATA
   const loadOrders = async () => {
@@ -41,8 +51,8 @@ export default function OrdersPage() {
 
       setSellerOrders(seller ?? []);
       setClientOrders(client ?? []);
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e) {
+      setError(extractErrorMessage(e));
     }
   };
 
@@ -52,6 +62,52 @@ export default function OrdersPage() {
     loadOrders();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSeller, isClient]);
+
+  const resolveListingErrorMessage = (message: string) => {
+    const lower = message.toLowerCase();
+    if (
+      lower.includes("supprimée définitivement") ||
+      lower.includes("introuvable") ||
+      lower.includes("supprimée")
+    ) {
+      return "Annonce supprimée";
+    }
+    return "Impossible de charger l’annonce";
+  };
+
+  useEffect(() => {
+    const orders = [...sellerOrders, ...clientOrders];
+    const uniqueListingIds = Array.from(
+      new Set(orders.map((o) => o.listingId).filter((id) => !!id))
+    );
+
+    const missing = uniqueListingIds.filter(
+      (id) => listingsMap[id] === undefined && listingErrors[id] === undefined
+    );
+
+    if (missing.length === 0) return;
+
+    missing.forEach((listingId) => {
+      ApiService.fetchListingDetail(listingId)
+        .then((listing) => {
+          setListingsMap((prev) => ({ ...prev, [listingId]: listing }));
+          setListingErrors((prev) => {
+            const next = { ...prev };
+            delete next[listingId];
+            return next;
+          });
+        })
+        .catch((e) => {
+          const message =
+            e instanceof Error ? e.message : "Impossible de charger l’annonce";
+          setListingsMap((prev) => ({ ...prev, [listingId]: null }));
+          setListingErrors((prev) => ({
+            ...prev,
+            [listingId]: message,
+          }));
+        });
+    });
+  }, [clientOrders, sellerOrders, listingErrors, listingsMap]);
 
   // ✅ STATUS LABEL
   const statusLabel = (status: string) => {
@@ -195,114 +251,151 @@ export default function OrdersPage() {
 
           {/* ✅ LIST */}
           {(activeTab === "seller" ? sellerFiltered : clientFiltered).map(
-            (order) => (
-              <div
-                key={order.id}
-                className="bg-gray-100 rounded-xl p-4 mb-4 flex justify-between items-start hover:shadow cursor-pointer"
-                onClick={() => router.push(`/orders/${order.id}`)}
-              >
-                <div>
-                  <p className="font-semibold">{order.listingTitle}</p>
+            (order) => {
+              const listing = listingsMap[order.listingId];
+              const listingError = listingErrors[order.listingId];
 
-                  <p className="text-sm text-gray-600">
-                    Statut : {statusLabel(order.status)} • Mode :{" "}
-                    {order.receptionMode === "livraison"
-                      ? "Livraison"
-                      : "Retrait sur place"}{" "}
-                    • Quantité : {order.quantity}
-                  </p>
+              return (
+                <div
+                  key={order.id}
+                  className="bg-gray-100 rounded-xl p-4 mb-4 hover:shadow cursor-pointer"
+                  onClick={() => router.push(`/orders/${order.id}`)}
+                >
+                  <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold">{order.listingTitle}</p>
 
-                  {order.shippingAddress && (
-                    <p className="text-sm">
-                      Adresse : {order.shippingAddress}
-                    </p>
-                  )}
+                      <p className="text-sm text-gray-600">
+                        Statut : {statusLabel(order.status)} • Mode :{" "}
+                        {order.receptionMode === "livraison"
+                          ? "Livraison"
+                          : "Retrait sur place"}{" "}
+                        • Quantité : {order.quantity}
+                      </p>
 
-                  {order.phone && (
-                    <p className="text-sm">
-                      Téléphone : {order.phone}
-                    </p>
-                  )}
+                      {order.shippingAddress && (
+                        <p className="text-sm">
+                          Adresse : {order.shippingAddress}
+                        </p>
+                      )}
 
-                  {/* ✅ CLIENT ACTIONS */}
-                  {activeTab === "client" && order.status === "pending" && (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        ApiService.cancelOrder(order.id).then(loadOrders);
-                      }}
-                      className="mt-2 border border-red-500 text-red-600 px-3 py-1 rounded-lg"
-                    >
-                      Annuler la commande
-                    </button>
-                  )}
+                      {order.phone && (
+                        <p className="text-sm">
+                          Téléphone : {order.phone}
+                        </p>
+                      )}
 
-                  {/* ✅ SELLER ACTIONS */}
-                  {activeTab === "seller" && order.status === "pending" && (
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          ApiService.updateSellerOrderStatus(order.id, "confirmed")
-                            .then(loadOrders);
-                        }}
-                        className="bg-blue-600 text-white px-3 py-1 rounded-lg"
-                      >
-                        Confirmer la commande
-                      </button>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          ApiService.updateSellerOrderStatus(order.id, "cancelled")
-                            .then(loadOrders);
-                        }}
-                        className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
-                      >
-                        Annuler la commande
-                      </button>
+                      {/* ✅ CLIENT ACTIONS */}
+                      {activeTab === "client" && order.status === "pending" && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            ApiService.cancelOrder(order.id).then(loadOrders);
+                          }}
+                          className="mt-2 border border-red-500 text-red-600 px-3 py-1 rounded-lg"
+                        >
+                          Annuler la commande
+                        </button>
+                      )}
+
+                      {/* ✅ SELLER ACTIONS */}
+                      {activeTab === "seller" && order.status === "pending" && (
+                        <div className="flex flex-wrap gap-2 mt-2">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              ApiService.updateSellerOrderStatus(order.id, "confirmed")
+                                .then(loadOrders);
+                            }}
+                            className="bg-blue-600 text-white px-3 py-1 rounded-lg"
+                          >
+                            Confirmer la commande
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              ApiService.updateSellerOrderStatus(order.id, "cancelled")
+                                .then(loadOrders);
+                            }}
+                            className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
+                          >
+                            Annuler la commande
+                          </button>
+                        </div>
+                      )}
+
+                      {activeTab === "seller" &&
+                        [
+                          "pending",
+                          "confirmed",
+                          "shipped",
+                          "ready_for_pickup",
+                        ].includes(order.status) && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              ApiService.updateSellerOrderStatus(
+                                order.id,
+                                "cancelled"
+                              ).then(loadOrders);
+                            }}
+                            className="mt-2 border border-red-500 text-red-600 px-3 py-1 rounded-lg"
+                          >
+                            Annuler la commande
+                          </button>
+                        )}
                     </div>
-                  )}
 
-                  {activeTab === "seller" &&
-                    [
-                      "pending",
-                      "confirmed",
-                      "shipped",
-                      "ready_for_pickup",
-                    ].includes(order.status) && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          ApiService.updateSellerOrderStatus(
-                            order.id,
-                            "cancelled"
-                          ).then(loadOrders);
-                        }}
-                        className="mt-2 border border-red-500 text-red-600 px-3 py-1 rounded-lg"
-                      >
-                        Annuler la commande
-                      </button>
-                    )}
+                    <div className="md:w-[340px] flex flex-col gap-3 shrink-0">
+                      <div className="flex items-start justify-between gap-3">
+                        <p className="font-semibold text-right">
+                          {Number(order.totalAmount || 0).toFixed(2)} TND
+                        </p>
+
+                        <span
+                          className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${statusColor(
+                            order.status
+                          )}`}
+                        >
+                          {statusLabel(order.status)}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-col gap-3">
+                        <div onClick={(e) => e.stopPropagation()}>
+                          {listing ? (
+                            <div className="max-w-[240px]">
+                              <ListingCard listing={listing} />
+                            </div>
+                          ) : (
+                            <div className="bg-white border border-dashed border-gray-300 rounded-lg p-3 text-sm text-gray-600">
+                              {listingError
+                                ? resolveListingErrorMessage(listingError)
+                                : "Chargement de l’annonce..."}
+                            </div>
+                          )}
+                        </div>
+
+                        {activeTab === "seller" &&
+                          (order.clientId ? (
+                            <div onClick={(e) => e.stopPropagation()}>
+                              <ClientCard
+                                clientId={order.clientId}
+                                padding="p-3"
+                                avatarSize={56}
+                              />
+                            </div>
+                          ) : (
+                            <div className="bg-white border border-dashed border-gray-300 rounded-lg p-3 text-sm text-gray-600">
+                              Client introuvable
+                            </div>
+                          ))}
+                      </div>
+                    </div>
+                  </div>
                 </div>
-
-                <div className="text-right">
-                  <p className="font-semibold">
-                    {Number(order.totalAmount || 0).toFixed(2)} TND
-
-
-
-                  </p>
-
-                  <span
-                    className={`inline-block mt-2 px-3 py-1 rounded-full text-xs font-semibold ${statusColor(
-                      order.status
-                    )}`}
-                  >
-                    {statusLabel(order.status)}
-                  </span>
-                </div>
-              </div>
-            )
+              );
+            }
           )}
         </div>
       </main>
