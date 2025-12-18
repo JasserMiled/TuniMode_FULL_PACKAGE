@@ -894,26 +894,27 @@ async fetchUserReviews(
       }, {});
 
     const listings = Array.isArray(data.listings)
-      ? data.listings.map((item) => ({
-          id: (item as { id?: number; listing_id?: number }).id ??
-            (item as { listing_id?: number }).listing_id ??
-            0,
-          title: (item as { title?: string }).title ?? "",
-          status: (item as { status?: string }).status ?? "active",
-          createdAt:
-            (item as { createdAt?: string | null }).createdAt ??
-            (item as { created_at?: string | null }).created_at ??
-            null,
-          totalOrders: Number(
+      ? data.listings.map((item) => {
+          const listing = normalizeListing(item as ListingLike);
+          const totalOrders = Number(
             (item as { total_orders?: number; totalOrders?: number }).total_orders ??
               (item as { totalOrders?: number }).totalOrders ??
               0
-          ),
-          ordersByStatus: normalizeCounts(
-            (item as { orders_by_status?: Record<string, unknown> }).orders_by_status ??
-              (item as { ordersByStatus?: Record<string, unknown> }).ordersByStatus
-          ),
-        }))
+          );
+
+          return {
+            id: listing.id,
+            title: listing.title,
+            status: listing.status ?? "active",
+            createdAt: listing.createdAt ?? null,
+            totalOrders,
+            ordersByStatus: normalizeCounts(
+              (item as { orders_by_status?: Record<string, unknown> }).orders_by_status ??
+                (item as { ordersByStatus?: Record<string, unknown> }).ordersByStatus
+            ),
+            listing,
+          };
+        })
       : [];
 
     const rawOrders = (data.orders ?? {}) as {
