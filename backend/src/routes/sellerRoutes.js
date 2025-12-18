@@ -41,25 +41,63 @@ router.get("/me/stats", authRequired, requireRole("seller"), async (req, res) =>
   try {
     const listingsPromise = db.query(
       `
+      WITH listing_orders AS (
+        SELECT listing_id, status, COUNT(*)::INT AS count
+        FROM orders
+        WHERE seller_id = $1
+        GROUP BY listing_id, status
+      )
       SELECT
         l.id,
         l.title,
         l.status,
         l.created_at,
-        COALESCE(SUM(obs.count), 0)::INT AS total_orders,
+        l.price,
+        l.city,
+        l.delivery_available,
+        l.reference_code,
+        l.seller_id,
+        l.description,
+        l.sizes,
+        l.colors,
+        l.gender,
+        l.condition,
+        l.category_id,
         COALESCE(
-          json_object_agg(obs.status, obs.count) FILTER (WHERE obs.status IS NOT NULL),
+          (
+            SELECT json_agg(
+              json_build_object('url', li.url, 'sort_order', li.sort_order)
+              ORDER BY li.sort_order
+            )
+            FROM listing_images li
+            WHERE li.listing_id = l.id
+          ),
+          '[]'::json
+        ) AS images,
+        COALESCE(SUM(lo.count), 0)::INT AS total_orders,
+        COALESCE(
+          json_object_agg(lo.status, lo.count) FILTER (WHERE lo.status IS NOT NULL),
           '{}'::json
         ) AS orders_by_status
       FROM listings l
-      LEFT JOIN (
-        SELECT listing_id, status, COUNT(*) AS count
-        FROM orders
-        WHERE seller_id = $1
-        GROUP BY listing_id, status
-      ) AS obs ON obs.listing_id = l.id
+      LEFT JOIN listing_orders lo ON lo.listing_id = l.id
       WHERE l.seller_id = $1
-      GROUP BY l.id, l.title, l.status, l.created_at
+      GROUP BY
+        l.id,
+        l.title,
+        l.status,
+        l.created_at,
+        l.price,
+        l.city,
+        l.delivery_available,
+        l.reference_code,
+        l.seller_id,
+        l.description,
+        l.sizes,
+        l.colors,
+        l.gender,
+        l.condition,
+        l.category_id
       ORDER BY l.created_at DESC
       `,
       [sellerId]

@@ -1,3 +1,5 @@
+import { Listing } from "./Listing";
+
 export type ListingStats = {
   id: number;
   title: string;
@@ -5,6 +7,7 @@ export type ListingStats = {
   createdAt: string | null;
   totalOrders: number;
   ordersByStatus: Record<string, number>;
+  listing: Listing;
 };
 
 export type OrdersStatsBucket = {
