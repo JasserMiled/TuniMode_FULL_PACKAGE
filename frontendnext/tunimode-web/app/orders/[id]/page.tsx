@@ -8,10 +8,9 @@ import { Protected } from "@/src/components/app/Protected";
 import { useAuth } from "@/src/context/AuthContext";
 import ListingCard from "@/src/components/ListingCard";
 import { Listing } from "@/src/models/Listing";
-import ClientCard from "@/src/components/ClientCard";
 import AppHeader from "@/src/components/AppHeader";
-import VendorCard from "@/src/components/VendorCard";
 import { Review } from "@/src/models/Review";
+import UserRatingLink from "@/src/components/UserRatingLink";
 
 export default function OrderDetailPage() {
   const params = useParams<{ id: string }>();
@@ -551,10 +550,10 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
                     <>
                       <p className="font-semibold mb-3">Client</p>
                       {order.clientId ? (
-                        <ClientCard
-                          clientId={order.clientId}
-                          padding="p-3"
-                          avatarSize={56}
+                        <UserRatingLink
+                          userId={order.clientId}
+                          fallbackName={order.clientName}
+                          className="text-base"
                         />
                       ) : (
                         <p className="text-sm text-gray-600">
@@ -568,12 +567,10 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
                     <>
                       <p className="font-semibold mb-3">Vendeur</p>
                       {sellerUserId ? (
-                        <VendorCard
+                        <UserRatingLink
                           userId={sellerUserId}
-                          sellerId={order.sellerId ?? listing?.sellerId}
-                          name={sellerName}
-                          padding="p-3"
-                          avatarSize={56}
+                          fallbackName={sellerName}
+                          className="text-base"
                         />
                       ) : (
                         <p className="text-sm text-gray-600">

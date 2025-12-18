@@ -11,7 +11,7 @@ import { useAuth } from "@/src/context/AuthContext";
 import TabMenu from "@/src/components/TabMenu";
 import ListingCard from "@/src/components/ListingCard";
 import { Listing } from "@/src/models/Listing";
-import ClientCard from "@/src/components/ClientCard";
+import UserRatingLink from "@/src/components/UserRatingLink";
 
 export default function OrdersPage() {
   const { user } = useAuth();
@@ -254,6 +254,9 @@ export default function OrdersPage() {
             (order) => {
               const listing = listingsMap[order.listingId];
               const listingError = listingErrors[order.listingId];
+              const sellerUserId =
+                listing?.userId ?? listing?.sellerId ?? order.sellerId ?? null;
+              const sellerName = listing?.sellerName ?? order.sellerName ?? null;
 
               return (
                 <div
@@ -378,16 +381,39 @@ export default function OrdersPage() {
 
                         {activeTab === "seller" &&
                           (order.clientId ? (
-                            <div onClick={(e) => e.stopPropagation()}>
-                              <ClientCard
-                                clientId={order.clientId}
-                                padding="p-3"
-                                avatarSize={56}
+                            <div
+                              className="bg-white rounded-lg px-3 py-2"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <p className="text-xs uppercase text-gray-500">Client</p>
+                              <UserRatingLink
+                                userId={order.clientId}
+                                fallbackName={order.clientName}
+                                className="mt-1"
                               />
                             </div>
                           ) : (
                             <div className="bg-white border border-dashed border-gray-300 rounded-lg p-3 text-sm text-gray-600">
                               Client introuvable
+                            </div>
+                          ))}
+
+                        {activeTab === "client" &&
+                          (sellerUserId ? (
+                            <div
+                              className="bg-white rounded-lg px-3 py-2"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <p className="text-xs uppercase text-gray-500">Vendeur</p>
+                              <UserRatingLink
+                                userId={sellerUserId}
+                                fallbackName={sellerName}
+                                className="mt-1"
+                              />
+                            </div>
+                          ) : (
+                            <div className="bg-white border border-dashed border-gray-300 rounded-lg p-3 text-sm text-gray-600">
+                              Vendeur introuvable
                             </div>
                           ))}
                       </div>
