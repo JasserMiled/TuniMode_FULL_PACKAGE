@@ -1,13 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Listing } from "@/src/models/Listing";
 import { ApiService } from "@/src/services/api";
 import { SearchFilters, useSearch } from "@/src/context/SearchContext";
 import AppHeader from "@/src/components/AppHeader";
 import ListingsGrid from "@/src/components/ListingsGrid";
-import ActiveFiltersSummary from "@/src/components/ActiveFiltersSummary";
+import ActiveFiltersSummary, {
+  ActiveFilterKey,
+} from "@/src/components/ActiveFiltersSummary";
+import QuickFiltersDialog, {
+  QuickFiltersSelection,
+} from "@/src/components/QuickFiltersDialog";
 import {
   buildResultsUrl,
   filtersFromParams,
@@ -28,6 +33,7 @@ export default function SearchResultsPage() {
 
   const [filters, setFilters] = useState<SearchFilters>(buildFilters);
   const [queryInput, setQueryInput] = useState(filters.query ?? "");
+  const [filtersDialogOpen, setFiltersDialogOpen] = useState(false);
 
   const [results, setResults] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(false);
@@ -63,6 +69,109 @@ export default function SearchResultsPage() {
     router.push(buildResultsUrl(nextFilters));
   };
 
+  const handleFiltersApplied = (selection: QuickFiltersSelection) => {
+    const nextFilters: SearchFilters = {
+      ...filters,
+      city: selection.city ?? undefined,
+      minPrice: selection.minPrice ?? undefined,
+      maxPrice: selection.maxPrice ?? undefined,
+      categoryId: selection.categoryId ?? undefined,
+      sizes: selection.sizes ?? [],
+      colors: selection.colors ?? [],
+      deliveryAvailable: selection.deliveryAvailable ?? undefined,
+    };
+
+    setFilters(nextFilters);
+    setSearch(nextFilters);
+    router.push(buildResultsUrl(nextFilters));
+  };
+
+  const handleClearFilters = () => {
+    const preservedQuery = filters.query ?? "";
+    const cleared: SearchFilters = { query: preservedQuery };
+    setFilters(cleared);
+    setQueryInput(preservedQuery);
+    setSearch(cleared);
+    router.push(buildResultsUrl(cleared));
+  };
+
+  const handleRemoveFilter = (key: ActiveFilterKey) => {
+    const next: SearchFilters = { ...filters };
+
+    switch (key) {
+      case "query":
+        next.query = "";
+        setQueryInput("");
+        break;
+      case "city":
+        next.city = undefined;
+        break;
+      case "price":
+        next.minPrice = undefined;
+        next.maxPrice = undefined;
+        break;
+      case "category":
+        next.categoryId = undefined;
+        break;
+      case "sizes":
+        next.sizes = [];
+        break;
+      case "colors":
+        next.colors = [];
+        break;
+      case "delivery":
+        next.deliveryAvailable = undefined;
+        break;
+      case "gender":
+        next.gender = undefined;
+        break;
+      default:
+        break;
+    }
+
+    setFilters(next);
+    setSearch(next);
+    router.push(buildResultsUrl(next));
+  };
+
+  const quickFiltersSelection: QuickFiltersSelection = useMemo(
+    () => ({
+      city: filters.city ?? null,
+      minPrice: filters.minPrice ?? null,
+      maxPrice: filters.maxPrice ?? null,
+      categoryId: filters.categoryId ?? null,
+      sizes: filters.sizes ?? [],
+      colors: filters.colors ?? [],
+      deliveryAvailable: filters.deliveryAvailable ?? null,
+    }),
+    [
+      filters.categoryId,
+      filters.city,
+      filters.colors,
+      filters.deliveryAvailable,
+      filters.maxPrice,
+      filters.minPrice,
+      filters.sizes,
+    ]
+  );
+
+  const filterPills = [
+    { key: "category", label: "Catégorie", active: !!filters.categoryId },
+    { key: "sizes", label: "Taille", active: (filters.sizes?.length ?? 0) > 0 },
+    { key: "brand", label: "Marque", active: false, disabled: true },
+    { key: "condition", label: "État", active: false, disabled: true },
+    { key: "colors", label: "Couleur", active: (filters.colors?.length ?? 0) > 0 },
+    {
+      key: "price",
+      label: "Prix",
+      active: filters.minPrice !== undefined || filters.maxPrice !== undefined,
+    },
+    { key: "material", label: "Matière", active: false, disabled: true },
+    { key: "sort", label: "Classer par", active: false, disabled: true },
+  ] as const;
+
+  const openFilters = () => setFiltersDialogOpen(true);
+
   return (
     <main className="bg-white min-h-screen">
       <AppHeader />
@@ -77,35 +186,66 @@ export default function SearchResultsPage() {
           </p>
         </div>
 
-        <div className="bg-neutral-50 border border-neutral-200 rounded-xl px-4 py-3 shadow-sm">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="relative flex-1 min-w-0">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400">
-                🔍
-              </span>
-              <input
-                value={queryInput}
-                onChange={(e) => setQueryInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleQuerySubmit()}
-                placeholder="Rechercher dans les résultats"
-                className="w-full rounded-lg border border-neutral-200 bg-white pl-9 pr-3 py-2 text-sm text-neutral-800 shadow-inner focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-            <button
-              onClick={handleQuerySubmit}
-              className="w-full sm:w-auto px-5 py-2.5 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 transition"
-            >
-              Mettre à jour
-            </button>
+        <div className="bg-white border border-neutral-200 rounded-xl px-4 py-4 shadow-sm space-y-4">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            {filterPills.map((pill) => (
+              <button
+                key={pill.key}
+                onClick={!pill.disabled ? openFilters : undefined}
+                disabled={pill.disabled}
+                className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition ${
+                  pill.active
+                    ? "border-[#00A0B0] bg-[#E0F7FA] text-[#005B63]"
+                    : "border-neutral-300 bg-white text-neutral-700 hover:border-[#00A0B0] hover:text-[#005B63]"
+                } ${pill.disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
+              >
+                <span>{pill.label}</span>
+                <span className="text-neutral-400">⌄</span>
+              </button>
+            ))}
           </div>
 
-          <div className="mt-3 border-t border-neutral-200 pt-3">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
-              <p className="text-sm font-semibold text-neutral-700">Filtres appliqués :</p>
-              <ActiveFiltersSummary filters={filters} />
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+            <div className="flex-1 min-w-0">
+              <ActiveFiltersSummary filters={filters} onRemove={handleRemoveFilter} />
+            </div>
+
+            <div className="flex items-center gap-3">
+              <div className="relative flex-1 min-w-[200px] sm:min-w-[260px]">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400">
+                  🔍
+                </span>
+                <input
+                  value={queryInput}
+                  onChange={(e) => setQueryInput(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleQuerySubmit()}
+                  placeholder="Rechercher dans les résultats"
+                  className="w-full rounded-full border border-neutral-200 bg-white pl-9 pr-3 py-2 text-sm text-neutral-800 shadow-inner focus:outline-none focus:ring-2 focus:ring-[#00A0B0]"
+                />
+              </div>
+              <button
+                onClick={handleQuerySubmit}
+                className="px-4 py-2 text-sm font-semibold text-white bg-[#00A0B0] rounded-full hover:bg-[#008A97] transition"
+              >
+                Mettre à jour
+              </button>
+              <button
+                onClick={handleClearFilters}
+                className="text-sm font-semibold text-[#007C89] hover:underline whitespace-nowrap"
+              >
+                Effacer les filtres
+              </button>
             </div>
           </div>
         </div>
+
+        <QuickFiltersDialog
+          open={filtersDialogOpen}
+          onClose={() => setFiltersDialogOpen(false)}
+          initialSelection={quickFiltersSelection}
+          onApply={handleFiltersApplied}
+          onReset={handleClearFilters}
+        />
 
         {loading && <div className="py-6 text-neutral-600">Chargement...</div>}
         {error && <div className="py-6 text-red-600">{error}</div>}

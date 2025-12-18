@@ -29,7 +29,22 @@ const formatBoolean = (value: boolean | undefined) => {
   return value ? "Disponible" : "Non disponible";
 };
 
-export default function ActiveFiltersSummary({ filters }: { filters: SearchFilters }) {
+export type ActiveFilterKey =
+  | "query"
+  | "city"
+  | "price"
+  | "category"
+  | "sizes"
+  | "colors"
+  | "delivery"
+  | "gender";
+
+type ActiveFiltersSummaryProps = {
+  filters: SearchFilters;
+  onRemove?: (key: ActiveFilterKey) => void;
+};
+
+export default function ActiveFiltersSummary({ filters, onRemove }: ActiveFiltersSummaryProps) {
   const [categoryName, setCategoryName] = useState<string | null>(null);
   const [categoryLoading, setCategoryLoading] = useState(false);
   const [categoryError, setCategoryError] = useState<string | null>(null);
@@ -71,7 +86,7 @@ export default function ActiveFiltersSummary({ filters }: { filters: SearchFilte
   }, [filters.categoryId]);
 
   const activeFilters = useMemo(() => {
-    const list: Array<{ key: string; label: string; value: string }> = [];
+    const list: Array<{ key: ActiveFilterKey; label: string; value: string }> = [];
 
     const trimmedQuery = filters.query?.trim();
     if (trimmedQuery) list.push({ key: "query", label: "Recherche", value: trimmedQuery });
@@ -124,16 +139,22 @@ export default function ActiveFiltersSummary({ filters }: { filters: SearchFilte
   }
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       {activeFilters.map((filter) => (
         <span
           key={filter.key}
-          className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-sm text-neutral-800 shadow-sm"
+          className="inline-flex items-center gap-2 rounded-full border border-[#0097A7]/30 bg-[#E0F7FA] px-3 py-1.5 text-sm text-neutral-800 shadow-sm"
         >
-          <span className="text-[11px] uppercase tracking-wide text-neutral-500">
-            {filter.label}
-          </span>
           <span className="font-semibold">{filter.value}</span>
+          {onRemove ? (
+            <button
+              onClick={() => onRemove(filter.key)}
+              className="text-neutral-500 hover:text-neutral-800 transition"
+              aria-label={`Supprimer le filtre ${filter.label}`}
+            >
+              ✕
+            </button>
+          ) : null}
         </span>
       ))}
     </div>
