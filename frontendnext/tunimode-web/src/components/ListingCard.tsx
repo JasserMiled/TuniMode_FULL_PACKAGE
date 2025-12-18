@@ -23,18 +23,39 @@ export default function ListingCard({
   compact = false,
 }: ListingCardProps) {
   const router = useRouter();
+  const isDisabled = Boolean(disabled);
+
+  const handleCardClick = () => {
+    if (isDisabled) return;
+
+    if (onClick) {
+      onClick(listing);
+      return;
+    }
+
+    router.push(`/listing/${listing.id}`);
+  };
 
   return (
     <article
-      onClick={() => !disabled && router.push(`/listing/${listing.id}`)}
+      onClick={handleCardClick}
       className={clsx(
-        "border border-neutral-300 rounded-md overflow-hidden bg-white cursor-pointer transition shadow-sm hover:shadow",
+        "relative border border-neutral-300 rounded-md overflow-hidden bg-white transition shadow-sm hover:shadow",
         "flex flex-col",
-        compact
-          ? "w-full min-h-0 text-[10px]"
-          : "w-full min-h-[280px]"
+        isDisabled ? "cursor-not-allowed opacity-60 grayscale" : "cursor-pointer",
+        compact ? "w-full min-h-0 text-[10px]" : "w-full min-h-[280px]"
       )}
+      aria-disabled={isDisabled}
     >
+      {overlay && (
+        <div
+          className="absolute top-2 right-2 z-10"
+          onClick={(event) => event.stopPropagation()}
+        >
+          {overlay}
+        </div>
+      )}
+
       {/* IMAGE */}
       <div
         className={clsx(
@@ -80,7 +101,14 @@ export default function ListingCard({
           {listing.price} DT
         </p>
       </div>
+
+      {isDisabled && (
+        <div className="pointer-events-none absolute inset-0 bg-white/70 backdrop-blur-[1px] flex items-center justify-center">
+          <span className="bg-white/90 text-neutral-700 text-sm font-semibold px-3 py-1 rounded-full shadow">
+            {disabledLabel ?? "Indisponible"}
+          </span>
+        </div>
+      )}
     </article>
   );
 }
-

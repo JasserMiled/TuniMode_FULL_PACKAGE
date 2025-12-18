@@ -286,12 +286,42 @@ useEffect(() => {
   };
 
   const isOwner = Boolean(user?.id && listing?.sellerId === user.id);
+  const isListingUnavailableForUser = Boolean(listing?.isDeleted && !isOwner);
 
   if (error)
     return <div className="max-w-6xl mx-auto px-4 py-8 text-red-600">{error}</div>;
 
   if (!listing)
     return <div className="max-w-6xl mx-auto px-4 py-8">Chargement...</div>;
+
+  if (isListingUnavailableForUser) {
+    return (
+      <main className="bg-gray-50 min-h-screen">
+        <AppHeader />
+
+        <div className="max-w-3xl mx-auto px-4 py-12 text-center space-y-4">
+          <h1 className="text-3xl font-semibold">Annonce supprimée</h1>
+          <p className="text-neutral-700">
+            Cette annonce a été supprimée et n&apos;est plus disponible.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            <button
+              onClick={() => router.push("/favorites")}
+              className="px-6 py-3 rounded-lg bg-neutral-900 text-white font-medium hover:bg-neutral-800 transition"
+            >
+              Retour aux favoris
+            </button>
+            <button
+              onClick={() => router.push("/")}
+              className="px-6 py-3 rounded-lg border border-neutral-300 text-neutral-800 font-medium hover:bg-neutral-100 transition"
+            >
+              Explorer les annonces
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="bg-gray-50 min-h-screen">
