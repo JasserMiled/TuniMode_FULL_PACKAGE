@@ -7,6 +7,7 @@ import { ApiService } from "@/src/services/api";
 import { SearchFilters, useSearch } from "@/src/context/SearchContext";
 import AppHeader from "@/src/components/AppHeader";
 import ListingsGrid from "@/src/components/ListingsGrid";
+import ActiveFiltersSummary from "@/src/components/ActiveFiltersSummary";
 import {
   buildResultsUrl,
   filtersFromParams,
@@ -96,6 +97,13 @@ export default function SearchResultsPage() {
             >
               Mettre à jour
             </button>
+          </div>
+
+          <div className="mt-3 border-t border-neutral-200 pt-3">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
+              <p className="text-sm font-semibold text-neutral-700">Filtres appliqués :</p>
+              <ActiveFiltersSummary filters={filters} />
+            </div>
           </div>
         </div>
 
