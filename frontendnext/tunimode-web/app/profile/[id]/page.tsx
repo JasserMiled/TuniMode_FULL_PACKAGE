@@ -25,7 +25,7 @@ export default function ProfilePage() {
   const [user, setUser] = useState<User | null>(null);
   const [listings, setListings] = useState<Listing[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
-  const [activeTab, setActiveTab] = useState<"annonces" | "avis">("annonces");
+  const [activeTab, setActiveTab] = useState<"annonces" | "avis">("avis");
   const [error, setError] = useState<string | null>(null);
   const [listingsLoading, setListingsLoading] = useState(false);
   const [hasMoreListings, setHasMoreListings] = useState(false);
@@ -159,10 +159,6 @@ export default function ProfilePage() {
     const initials = parts.map((part) => part[0]?.toUpperCase() ?? "").join("");
     return initials.slice(0, 2) || "?";
   };
-
-  useEffect(() => {
-    setActiveTab("avis");
-  }, [userId]);
 
   return (
     <main className="bg-gray-50 min-h-screen">
