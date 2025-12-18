@@ -32,7 +32,7 @@ export default function HomePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const PAGE_SIZE = 15;
+  const PAGE_SIZE = 16;
   const [page, setPage] = useState(0);
 
 
@@ -51,6 +51,7 @@ export default function HomePage() {
       const limit = Math.min(PAGE_SIZE, remaining);
 
       const data = await ApiService.fetchListings({
+		  
         query: query || undefined,
         limit,
         offset: pageToLoad * PAGE_SIZE,
@@ -184,8 +185,8 @@ export default function HomePage() {
     base: 2,
     sm: 2,
     md: 3,
-    lg: 5,
-    xl: 5,
+    lg: 4,
+    xl: 4,
   }}
 />
 
@@ -213,10 +214,18 @@ export default function HomePage() {
 
   </div>
 </section>
-
+    {/* 🔎 DEBUG BREAKPOINT (DEV ONLY) */}
+    <div className="fixed bottom-4 right-4 z-50 bg-black text-white text-xs px-3 py-1 rounded">
+      <span className="block sm:hidden">base</span>
+      <span className="hidden sm:block md:hidden">sm</span>
+      <span className="hidden md:block lg:hidden">md</span>
+      <span className="hidden lg:block xl:hidden">lg</span>
+      <span className="hidden xl:block">xl</span>
+    </div>
 
 
 
     </main>
+	
   );
 }

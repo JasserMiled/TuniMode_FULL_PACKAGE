@@ -42,20 +42,21 @@ export default function ListingsGrid({
   onCardClick,
   getCardState,
 }: ListingsGridProps) {
-  const breakpointClasses = columns
-    ? Object.entries(columns).map(([bp, cols]) => {
-        const className = cols ? COL_MAP[cols] : undefined;
-        if (!className) return null;
-        return bp === "base" ? className : `${bp}:${className}`;
-      })
-    : null;
+const breakpointClasses = columns
+  ? [
+      columns.base && `grid-cols-${columns.base}`,
+      columns.sm && `sm:grid-cols-${columns.sm}`,
+      columns.md && `md:grid-cols-${columns.md}`,
+      columns.lg && `lg:grid-cols-${columns.lg}`,
+      columns.xl && `xl:grid-cols-${columns.xl}`,
+    ]
+  : [];
 
-  const gridClassName = clsx(
-    "grid gap-y-2 gap-x-4 justify-items-stretch",
-    breakpointClasses?.filter(Boolean),
-    !breakpointClasses && "[grid-template-columns:repeat(auto-fill,minmax(180px,1fr))]",
-    className
-  );
+const gridClassName = clsx(
+  "grid gap-y-2 gap-x-4 justify-items-stretch",
+  breakpointClasses,
+  className
+);
 
   return (
     <div className={gridClassName}>

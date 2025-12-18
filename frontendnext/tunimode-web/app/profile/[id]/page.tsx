@@ -52,6 +52,17 @@ export default function ProfilePage() {
       })
       .catch((e) => setError(e.message));
   }, [userId]);
+  
+  useEffect(() => {
+  if (!user) return;
+
+  if (user.role === "seller") {
+    setActiveTab("annonces");
+  } else {
+    setActiveTab("avis");
+  }
+}, [user]);
+
 
   const loadListingsPage = useCallback(
     async (pageToLoad: number) => {
@@ -200,7 +211,7 @@ export default function ProfilePage() {
             <h2 className="text-lg font-semibold mb-2 text-neutral-800">
               À propos de la boutique
             </h2>
-            <p className="text-neutral-700 whitespace-pre-line">{user.description}</p>
+            <p className="text-neutral-700 whitespace-pre-line">{"«"}{user.description}{"»"}</p>
           </div>
         )}
 
@@ -260,7 +271,7 @@ export default function ProfilePage() {
                       {review.reviewerId ? (
                         <Link
                           href={`/profile/${review.reviewerId}`}
-                          className="w-10 h-10 rounded-full bg-white border border-neutral-200 flex items-center justify-center overflow-hidden text-sm font-semibold text-neutral-600 hover:shadow"
+                          className="w-20 h-20 rounded-full bg-white border border-neutral-200 flex items-center justify-center overflow-hidden text-sm font-semibold text-neutral-600 hover:shadow"
                           aria-label={`Voir le profil de ${review.reviewerName ?? "l'utilisateur"}`}
                         >
                           {review.reviewerAvatarUrl ? (
@@ -288,26 +299,32 @@ export default function ProfilePage() {
                       )}
 
                       <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <RatingStars rating={review.rating} size="md" />
 
-                          <span className="text-neutral-500 text-sm">
-                            {new Date(review.createdAt).toLocaleDateString()}
-                          </span>
-                        </div>
 
-                        {review.reviewerName && (
-                          review.reviewerId ? (
-                            <Link
-                              href={`/profile/${review.reviewerId}`}
-                              className="mt-1 inline-block text-neutral-700 text-sm hover:underline"
-                            >
-                              — {review.reviewerName}
-                            </Link>
-                          ) : (
-                            <p className="mt-1 text-neutral-700 text-sm">— {review.reviewerName}</p>
-                          )
-                        )}
+                      {/* REVIEWER NAME */}
+{review.reviewerName && (
+  review.reviewerId ? (
+    <Link
+      href={`/profile/${review.reviewerId}`}
+      className="font-semibold text-base text-[#036BC3] hover:underline"
+    >
+      {review.reviewerName}
+    </Link>
+  ) : (
+    <p className="font-semibold text-base text-[#036BC3]">
+      {review.reviewerName}
+    </p>
+  )
+)}
+
+{/* STARS + DATE */}
+<div className="flex items-center gap-2 mt-0.5">
+  <RatingStars rating={review.rating} size="md" />
+  <span className="text-neutral-500 text-sm">
+    {new Date(review.createdAt).toLocaleDateString()}
+  </span>
+</div>
+
 
                         {review.orderReference && (
                           <p className="text-neutral-500 text-sm mt-2">

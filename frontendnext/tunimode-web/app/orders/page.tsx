@@ -364,9 +364,9 @@ export default function OrdersPage() {
                       <div className="flex flex-col gap-3">
                         <div onClick={(e) => e.stopPropagation()}>
                           {listing ? (
-                            <div className="max-w-[240px]">
-                              <ListingCard listing={listing} />
-                            </div>
+<div className="w-[100px] shrink-0">
+  <ListingCard listing={listing} compact />
+</div>
                           ) : (
                             <div className="bg-white border border-dashed border-gray-300 rounded-lg p-3 text-sm text-gray-600">
                               {listingError

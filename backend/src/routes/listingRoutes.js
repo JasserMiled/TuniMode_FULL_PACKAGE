@@ -70,6 +70,7 @@ const normalizeStringArray = (value) => {
 
 router.get("/", async (req, res) => {
   try {
+	  
     const { q, category_id, city, min_price, max_price, gender } = req.query;
 
     const conditions = ["l.status = 'active'"];
@@ -115,7 +116,7 @@ router.get("/", async (req, res) => {
       idx++;
     }
 
-    const limit = Math.min(Number(req.query.limit) || 15, 100);
+    const limit = Math.min(Number(req.query.limit) || 16, 100);
     const offset = Math.max(Number(req.query.offset) || 0, 0);
     params.push(limit, offset);
 

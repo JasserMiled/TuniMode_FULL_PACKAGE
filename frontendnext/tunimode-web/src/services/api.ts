@@ -492,6 +492,7 @@ async fetchListings(params: {
   limit?: number;
   offset?: number;
 } = {}): Promise<Listing[]> {
+	
     const queryParams = new URLSearchParams();
     if (params.query) queryParams.set("q", params.query.trim());
     if (params.gender) queryParams.set("gender", params.gender.trim().toLowerCase());

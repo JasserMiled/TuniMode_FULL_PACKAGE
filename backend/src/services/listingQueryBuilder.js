@@ -3,7 +3,7 @@ function buildListingsQuery({
   status = "active",
   favoritesUserId,
   publicOnly = true,
-  limit = 15,
+  limit = 16,
   offset = 0,
 }) {
   const conditions = [];

@@ -277,18 +277,11 @@ export default function SellerStatsPage() {
                               </div>
                             </div>
 
-                            <div className="flex md:justify-end">
-                              <div className="w-full md:max-w-[260px]">
-                                <ListingCard
-                                  listing={listing.listing}
-                                  overlay={
-                                    <span className="px-2 py-1 text-xs rounded-full bg-white text-neutral-700 border border-neutral-200 shadow-sm">
-                                      {formatStatus(listing.status)}
-                                    </span>
-                                  }
-                                />
-                              </div>
-                            </div>
+<div className="flex justify-end">
+  <div className="w-[100px] shrink-0">
+    <ListingCard listing={listing} compact />
+  </div>
+</div>
                           </div>
                         </article>
                       ))}
@@ -412,41 +405,29 @@ export default function SellerStatsPage() {
                           client.ordersCount > 1 ? "s" : ""
                         }`;
 
-                        return (
-                          <div
-                            key={`${client.clientId ?? "client"}-${client.name}`}
-                            className="flex flex-col gap-2"
-                          >
-                            <div className="flex items-center gap-3">
-                              <div className="px-3 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-100 font-semibold text-sm">
-                                {orderLabel}
-                              </div>
-                              {hasClientProfile ? (
-                                <div className="flex-1">
-                                  <ClientCard
-                                    clientId={client.clientId as number}
-                                    name={client.name}
-                                    padding="p-4"
-                                    avatarSize={64}
-                                  />
-                                </div>
-                              ) : (
-                                <div className="flex-1 p-4 bg-white rounded-xl border border-neutral-200 shadow-sm">
-                                  <div className="flex items-center justify-between">
-                                    <div>
-                                      <div className="font-semibold text-neutral-800">
-                                        {client.name}
-                                      </div>
-                                      <div className="text-xs text-neutral-500">
-                                        Profil client indisponible
-                                      </div>
-                                    </div>
-                                    <span className="text-sm text-neutral-600">{orderLabel}</span>
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          </div>
+                        return (<div className="bg-white rounded-xl border border-neutral-200 shadow-sm p-4">
+  <div className="flex items-center justify-between gap-4">
+
+    {/* LEFT — CLIENT CARD */}
+    <div className="flex-1 max-w-[520px]">
+      <ClientCard
+        clientId={client.clientId as number}
+        name={client.name}
+        padding="p-3"
+        avatarSize={56}
+      />
+    </div>
+
+    {/* RIGHT — ORDERS COUNT */}
+<div className="shrink-0 flex flex-col justify-center items-start text-sm text-neutral-700 min-w-[140px]">
+        <div className="font-semibold text-base">
+        {client.ordersCount}{" commandes"}
+      </div>
+</div>
+
+  </div>
+</div>
+
                         );
                       })}
                     </div>
