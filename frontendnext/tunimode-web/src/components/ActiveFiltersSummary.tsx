@@ -1,0 +1,141 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+
+import { SearchFilters } from "@/src/context/SearchContext";
+import { ApiService } from "@/src/services/api";
+import { Category } from "@/src/models/Category";
+
+const findCategoryName = (tree: Category[], targetId: number): string | null => {
+  for (const category of tree) {
+    if (category.id === targetId) return category.name;
+    const childName = findCategoryName(category.children ?? [], targetId);
+    if (childName) return childName;
+  }
+  return null;
+};
+
+const formatPriceRange = (minPrice?: number, maxPrice?: number) => {
+  if (minPrice !== undefined && maxPrice !== undefined) {
+    return `${minPrice} – ${maxPrice} DT`;
+  }
+  if (minPrice !== undefined) return `≥ ${minPrice} DT`;
+  if (maxPrice !== undefined) return `≤ ${maxPrice} DT`;
+  return null;
+};
+
+const formatBoolean = (value: boolean | undefined) => {
+  if (value === undefined) return null;
+  return value ? "Disponible" : "Non disponible";
+};
+
+export default function ActiveFiltersSummary({ filters }: { filters: SearchFilters }) {
+  const [categoryName, setCategoryName] = useState<string | null>(null);
+  const [categoryLoading, setCategoryLoading] = useState(false);
+  const [categoryError, setCategoryError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let ignore = false;
+    const categoryId = filters.categoryId;
+
+    if (categoryId === undefined || categoryId === null) {
+      setCategoryName(null);
+      setCategoryError(null);
+      setCategoryLoading(false);
+      return () => {};
+    }
+
+    const loadCategory = async () => {
+      setCategoryLoading(true);
+      setCategoryError(null);
+
+      try {
+        const categories = await ApiService.fetchCategoryTree();
+        if (ignore) return;
+        const name = findCategoryName(categories, categoryId);
+        setCategoryName(name ?? `Catégorie #${categoryId}`);
+      } catch (e: any) {
+        if (ignore) return;
+        setCategoryError(e?.message ?? "Catégorie inconnue");
+        setCategoryName(`Catégorie #${categoryId}`);
+      } finally {
+        if (!ignore) setCategoryLoading(false);
+      }
+    };
+
+    loadCategory();
+
+    return () => {
+      ignore = true;
+    };
+  }, [filters.categoryId]);
+
+  const activeFilters = useMemo(() => {
+    const list: Array<{ key: string; label: string; value: string }> = [];
+
+    const trimmedQuery = filters.query?.trim();
+    if (trimmedQuery) list.push({ key: "query", label: "Recherche", value: trimmedQuery });
+
+    if (filters.city) list.push({ key: "city", label: "Ville", value: filters.city });
+
+    const price = formatPriceRange(filters.minPrice, filters.maxPrice);
+    if (price) list.push({ key: "price", label: "Prix", value: price });
+
+    if (filters.categoryId !== undefined && filters.categoryId !== null) {
+      const value = categoryLoading
+        ? "Chargement..."
+        : categoryError ?? categoryName ?? `Catégorie #${filters.categoryId}`;
+      list.push({ key: "category", label: "Catégorie", value });
+    }
+
+    if (filters.sizes?.length) {
+      list.push({ key: "sizes", label: "Tailles", value: filters.sizes.join(", ") });
+    }
+
+    if (filters.colors?.length) {
+      list.push({ key: "colors", label: "Couleurs", value: filters.colors.join(", ") });
+    }
+
+    const delivery = formatBoolean(filters.deliveryAvailable);
+    if (delivery) list.push({ key: "delivery", label: "Livraison", value: delivery });
+
+    if (filters.gender) {
+      list.push({ key: "gender", label: "Genre", value: filters.gender });
+    }
+
+    return list;
+  }, [
+    categoryError,
+    categoryLoading,
+    categoryName,
+    filters.categoryId,
+    filters.city,
+    filters.colors,
+    filters.deliveryAvailable,
+    filters.gender,
+    filters.maxPrice,
+    filters.minPrice,
+    filters.query,
+    filters.sizes,
+  ]);
+
+  if (activeFilters.length === 0) {
+    return <p className="text-sm text-neutral-500">Aucun filtre appliqué.</p>;
+  }
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      {activeFilters.map((filter) => (
+        <span
+          key={filter.key}
+          className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-sm text-neutral-800 shadow-sm"
+        >
+          <span className="text-[11px] uppercase tracking-wide text-neutral-500">
+            {filter.label}
+          </span>
+          <span className="font-semibold">{filter.value}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
