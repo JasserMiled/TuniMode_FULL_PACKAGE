@@ -3,7 +3,7 @@ const express = require("express");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const userModel = require("../models/userModel");
-require("dotenv").config();
+const config = require("../config");
 
 const router = express.Router();
 
@@ -17,7 +17,7 @@ function verifyToken(req, res, next) {
   }
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, config.jwt.secret);
     req.user = decoded;
     next();
   } catch (err) {
@@ -172,7 +172,7 @@ router.post("/login", async (req, res) => {
     }
 
     const tokenPayload = { id: user.id, email: user.email, role: user.role };
-    const token = jwt.sign(tokenPayload, process.env.JWT_SECRET, { expiresIn: "1h" });
+    const token = jwt.sign(tokenPayload, config.jwt.secret, { expiresIn: config.jwt.expiresIn });
 
     const { password_hash: _passwordHash, ...safeUser } = user;
     return res.json({ user: safeUser, token });

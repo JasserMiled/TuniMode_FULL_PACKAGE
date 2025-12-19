@@ -1,9 +1,10 @@
 // src/db.js
 const { Pool } = require("pg");
-require("dotenv").config();
+const config = require("./config");
 
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: config.db.url,
+  ssl: config.db.ssl,
 });
 
 pool.on("error", (err) => {
