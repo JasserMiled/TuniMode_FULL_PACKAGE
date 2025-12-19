@@ -6,7 +6,7 @@ const { getCategoryWithChildren } = require("../services/categoryService");
 const { normalizeColors } = require("../services/colorService");
 const { generateListingReference } = require("../services/listingReferenceService");
 const jwt = require("jsonwebtoken");
-require("dotenv").config();
+const config = require("../config");
 
 const router = express.Router();
 
@@ -180,7 +180,7 @@ router.get("/:id", async (req, res) => {
     const auth = req.headers.authorization;
     if (auth?.startsWith("Bearer ")) {
       try {
-        const payload = jwt.verify(auth.substring(7), process.env.JWT_SECRET);
+        const payload = jwt.verify(auth.substring(7), config.jwt.secret);
         isOwner = payload?.id === listing.seller_id;
       } catch {}
     }

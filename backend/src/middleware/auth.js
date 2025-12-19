@@ -1,6 +1,6 @@
 // src/middleware/auth.js
 const jwt = require("jsonwebtoken");
-require("dotenv").config();
+const config = require("../config");
 
 // Authenticate requests by validating JWT tokens sent via the Authorization header.
 function authRequired(req, res, next) {
@@ -11,7 +11,7 @@ function authRequired(req, res, next) {
   const token = authHeader.substring(7);
 
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    const payload = jwt.verify(token, config.jwt.secret);
     const allowedRoles = ["seller", "client"];
     if (!allowedRoles.includes(payload.role)) {
       return res.status(403).json({ message: "Accès refusé" });

@@ -1,8 +1,8 @@
 // src/server.js
-require("dotenv").config();
 const app = require("./app");
+const config = require("./config");
 
-const PORT = process.env.PORT || 4000;
+const PORT = config.server.port;
 
 app.listen(PORT, () => {
   console.log(`TuniMode API running on http://localhost:${PORT}`);

@@ -1,18 +1,18 @@
 // src/services/emailService.js
 // Simple mailer wrapper for order notifications.
 const nodemailer = require("nodemailer");
-require("dotenv").config();
+const config = require("../config");
 
 let transporter = null;
-if (process.env.SMTP_HOST) {
+if (config.smtp.host) {
   transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT) || 587,
-    secure: Boolean(process.env.SMTP_SECURE === "true"),
-    auth: process.env.SMTP_USER
+    host: config.smtp.host,
+    port: config.smtp.port || 587,
+    secure: config.smtp.secure ?? false,
+    auth: config.smtp.user
       ? {
-          user: process.env.SMTP_USER,
-          pass: process.env.SMTP_PASS,
+          user: config.smtp.user,
+          pass: config.smtp.pass,
         }
       : undefined,
   });
@@ -25,7 +25,7 @@ async function sendMail({ to, subject, html }) {
   }
 
   await transporter.sendMail({
-    from: process.env.MAIL_FROM || process.env.SMTP_USER,
+    from: config.smtp.from,
     to,
     subject,
     html,
