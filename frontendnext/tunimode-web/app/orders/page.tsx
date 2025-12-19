@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { ApiService } from "@/src/services/api";
@@ -145,25 +145,28 @@ export default function OrdersPage() {
   };
 
   // ✅ FILTER
-  const applySellerFilters = (orders: Order[]) => {
-    const referenceQuery = sellerReferenceFilter.trim().toLowerCase();
-    const clientQuery = sellerClientFilter.trim().toLowerCase();
+  const applySellerFilters = useCallback(
+    (orders: Order[]) => {
+      const referenceQuery = sellerReferenceFilter.trim().toLowerCase();
+      const clientQuery = sellerClientFilter.trim().toLowerCase();
 
-    return orders.filter((o) => {
-      const matchesStatus = !sellerStatusFilter || o.status === sellerStatusFilter;
-      const matchesReference =
-        !referenceQuery ||
-        (o.listingReferenceCode ?? "")
-          .toString()
-          .toLowerCase()
-          .includes(referenceQuery);
-      const matchesClient =
-        !clientQuery || (o.clientName ?? "").toLowerCase().includes(clientQuery);
-      const matchesMode = !sellerModeFilter || o.receptionMode === sellerModeFilter;
+      return orders.filter((o) => {
+        const matchesStatus = !sellerStatusFilter || o.status === sellerStatusFilter;
+        const matchesReference =
+          !referenceQuery ||
+          (o.listingReferenceCode ?? "")
+            .toString()
+            .toLowerCase()
+            .includes(referenceQuery);
+        const matchesClient =
+          !clientQuery || (o.clientName ?? "").toLowerCase().includes(clientQuery);
+        const matchesMode = !sellerModeFilter || o.receptionMode === sellerModeFilter;
 
-      return matchesStatus && matchesReference && matchesClient && matchesMode;
-    });
-  };
+        return matchesStatus && matchesReference && matchesClient && matchesMode;
+      });
+    },
+    [sellerStatusFilter, sellerClientFilter, sellerModeFilter, sellerReferenceFilter]
+  );
 
   const applyClientFilter = (orders: Order[], status: string | null) => {
     if (!status) return orders;
@@ -172,7 +175,7 @@ export default function OrdersPage() {
 
   const sellerFiltered = useMemo(
     () => applySellerFilters(sellerOrders),
-    [sellerOrders, sellerClientFilter, sellerModeFilter, sellerReferenceFilter, sellerStatusFilter]
+    [sellerOrders, applySellerFilters]
   );
   const clientFiltered = useMemo(
     () => applyClientFilter(clientOrders, clientStatusFilter),
@@ -220,6 +223,33 @@ export default function OrdersPage() {
   const totalPages = activeTab === "seller" ? sellerTotalPages : clientTotalPages;
   const currentPage = activeTab === "seller" ? sellerPage : clientPage;
   const totalOrders = activeTab === "seller" ? sellerFiltered.length : clientFiltered.length;
+
+  const rangeStart = totalOrders === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+  const rangeEnd = Math.min(rangeStart + PAGE_SIZE - 1, totalOrders);
+
+  const goToPage = (page: number) => {
+    const clampedPage = Math.min(Math.max(page, 1), totalPages);
+
+    if (activeTab === "seller") {
+      setSellerPage(clampedPage);
+    } else {
+      setClientPage(clampedPage);
+    }
+  };
+
+  const pageNumbers = useMemo(() => {
+    const maxButtons = 5;
+    if (totalPages <= 1) return [] as number[];
+
+    let start = Math.max(1, currentPage - Math.floor(maxButtons / 2));
+    const end = Math.min(totalPages, start + maxButtons - 1);
+
+    if (end - start < maxButtons - 1) {
+      start = Math.max(1, end - maxButtons + 1);
+    }
+
+    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
+  }, [currentPage, totalPages]);
 
   return (
     <Protected>
@@ -498,33 +528,73 @@ export default function OrdersPage() {
               );
             })}
 
-          {totalOrders > PAGE_SIZE && (
-            <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
-              <button
-                onClick={() =>
-                  activeTab === "seller"
-                    ? setSellerPage((prev) => Math.max(1, prev - 1))
-                    : setClientPage((prev) => Math.max(1, prev - 1))
-                }
-                disabled={currentPage === 1}
-                className="px-4 py-2 rounded-lg border border-neutral-300 bg-white text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Précédent
-              </button>
+          {totalOrders > 0 && (
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-sm text-gray-600">
-                Page {currentPage} sur {totalPages}
+                Affichage {rangeStart}-{rangeEnd} sur {totalOrders} commandes
               </p>
-              <button
-                onClick={() =>
-                  activeTab === "seller"
-                    ? setSellerPage((prev) => Math.min(totalPages, prev + 1))
-                    : setClientPage((prev) => Math.min(totalPages, prev + 1))
-                }
-                disabled={currentPage === totalPages}
-                className="px-4 py-2 rounded-lg border border-neutral-300 bg-white text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Suivant
-              </button>
+
+              {totalPages > 1 && (
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => goToPage(currentPage - 1)}
+                    disabled={currentPage === 1}
+                    className="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Précédent
+                  </button>
+
+                  {pageNumbers[0] > 1 && (
+                    <>
+                      <button
+                        onClick={() => goToPage(1)}
+                        className="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-sm"
+                      >
+                        1
+                      </button>
+                      {pageNumbers[0] > 2 && (
+                        <span className="px-1 text-gray-500">…</span>
+                      )}
+                    </>
+                  )}
+
+                  {pageNumbers.map((page) => (
+                    <button
+                      key={page}
+                      onClick={() => goToPage(page)}
+                      className={`px-3 py-2 rounded-lg text-sm border ${
+                        currentPage === page
+                          ? "bg-blue-600 border-blue-600 text-white"
+                          : "border-neutral-300 bg-white"
+                      }`}
+                    >
+                      {page}
+                    </button>
+                  ))}
+
+                  {pageNumbers[pageNumbers.length - 1] < totalPages && (
+                    <>
+                      {pageNumbers[pageNumbers.length - 1] < totalPages - 1 && (
+                        <span className="px-1 text-gray-500">…</span>
+                      )}
+                      <button
+                        onClick={() => goToPage(totalPages)}
+                        className="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-sm"
+                      >
+                        {totalPages}
+                      </button>
+                    </>
+                  )}
+
+                  <button
+                    onClick={() => goToPage(currentPage + 1)}
+                    disabled={currentPage === totalPages}
+                    className="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Suivant
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
