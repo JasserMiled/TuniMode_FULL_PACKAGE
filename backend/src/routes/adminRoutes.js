@@ -26,7 +26,7 @@ const accountCte = `
   )
 `;
 
-router.use(authRequired, requireRole("seller"));
+router.use(authRequired, requireRole("admin"));
 
 router.get("/users", async (req, res) => {
   try {

@@ -12,7 +12,7 @@ function authRequired(req, res, next) {
 
   try {
     const payload = jwt.verify(token, config.jwt.secret);
-    const allowedRoles = ["seller", "client"];
+    const allowedRoles = ["seller", "client", "admin"];
     if (!allowedRoles.includes(payload.role)) {
       return res.status(403).json({ message: "Accès refusé" });
     }
