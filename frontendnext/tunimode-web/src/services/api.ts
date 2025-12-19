@@ -519,7 +519,7 @@ async fetchListings(params: {
 async fetchMyListings(params?: { limit?: number; offset?: number }): Promise<Listing[]> {
   if (!currentUser) return [];
 
-  return this.fetchUserListings(currentUser.id, params);
+  return this.fetchUserListings(currentUser.id, { ...params, includeDeleted: true });
 },
 
   async fetchListingDetail(id: number): Promise<Listing> {
@@ -535,6 +535,7 @@ async fetchUserListings(
   params?: {
     limit?: number;
     offset?: number;
+    includeDeleted?: boolean;
   }
 ): Promise<Listing[]> {
   const queryParams = new URLSearchParams();
@@ -545,6 +546,10 @@ async fetchUserListings(
 
   if (params?.offset !== undefined) {
     queryParams.set("offset", String(params.offset));
+  }
+
+  if (params?.includeDeleted) {
+    queryParams.set("include_deleted", "true");
   }
 
   const url = queryParams.toString()

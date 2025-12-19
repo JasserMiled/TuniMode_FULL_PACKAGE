@@ -77,6 +77,8 @@ router.get("/users/:id/listings", async (req, res) => {
   const userId = Number(req.params.id);
   const rawLimit = req.query.limit ? Number(req.query.limit) : null;
   const rawOffset = req.query.offset ? Number(req.query.offset) : null;
+  const includeDeleted =
+    req.query.include_deleted === "true" || req.query.include_deleted === "1";
   const hasPagination = Number.isInteger(rawLimit) && rawLimit > 0;
   const limit = hasPagination ? rawLimit : null;
   const offset = rawOffset && Number.isInteger(rawOffset) && rawOffset >= 0 ? rawOffset : 0;
@@ -129,7 +131,7 @@ router.get("/users/:id/listings", async (req, res) => {
       LEFT JOIN sellers s ON s.user_id = u.id
       LEFT JOIN categories c ON c.id = l.category_id
       WHERE l.seller_id = $1
-        AND l.status != 'deleted'
+        ${includeDeleted ? "" : "AND l.status != 'deleted'"}
       ORDER BY l.created_at DESC${pagination}
       `,
       queryParams
