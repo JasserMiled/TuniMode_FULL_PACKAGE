@@ -4,7 +4,13 @@ const db = require("../db");
 const {
   listReviewsForClient,
   listReviewsForSeller,
+  countReviewsForUser,
 } = require("../services/reviewService");
+const {
+  parsePaginationParams,
+  parseFieldsParam,
+  applyFieldSelection,
+} = require("../utils/pagination");
 
 const router = express.Router();
 
@@ -75,13 +81,31 @@ console.log("USER ROW =", rows[0]);
 // GET /api/users/:id/listings
 router.get("/users/:id/listings", async (req, res) => {
   const userId = Number(req.params.id);
-  const rawLimit = req.query.limit ? Number(req.query.limit) : null;
-  const rawOffset = req.query.offset ? Number(req.query.offset) : null;
   const includeDeleted =
     req.query.include_deleted === "true" || req.query.include_deleted === "1";
-  const hasPagination = Number.isInteger(rawLimit) && rawLimit > 0;
-  const limit = hasPagination ? rawLimit : null;
-  const offset = rawOffset && Number.isInteger(rawOffset) && rawOffset >= 0 ? rawOffset : 0;
+  const { page, limit, offset } = parsePaginationParams(req.query);
+  const allowedFields = [
+    "id",
+    "seller_id",
+    "title",
+    "description",
+    "price",
+    "sizes",
+    "colors",
+    "gender",
+    "condition",
+    "category_id",
+    "city",
+    "delivery_available",
+    "reference_code",
+    "status",
+    "created_at",
+    "updated_at",
+    "seller_name",
+    "category_name",
+    "images",
+  ];
+  const fields = parseFieldsParam(req.query.fields, allowedFields);
 
   if (!Number.isInteger(userId) || userId <= 0) {
     return res.status(400).json({ message: "Identifiant utilisateur invalide" });
@@ -102,12 +126,19 @@ router.get("/users/:id/listings", async (req, res) => {
 
     // 👉 Client = pas d'annonces (ce n’est PAS une erreur)
     if (user.role !== "seller") {
-      return res.json([]);
+      return res.json({ data: [], total: 0, page, pageSize: limit });
     }
 
     // 2️⃣ Charger les annonces du seller
-    const pagination = hasPagination ? " LIMIT $2 OFFSET $3" : "";
-    const queryParams = hasPagination ? [userId, limit, offset] : [userId];
+    const countRes = await db.query(
+      `
+      SELECT COUNT(*)::INT AS count
+      FROM listings l
+      WHERE l.seller_id = $1
+        ${includeDeleted ? "" : "AND l.status != 'deleted'"}
+      `,
+      [userId]
+    );
 
     const { rows } = await db.query(
       `
@@ -132,12 +163,20 @@ router.get("/users/:id/listings", async (req, res) => {
       LEFT JOIN categories c ON c.id = l.category_id
       WHERE l.seller_id = $1
         ${includeDeleted ? "" : "AND l.status != 'deleted'"}
-      ORDER BY l.created_at DESC${pagination}
+      ORDER BY l.created_at DESC
+      LIMIT $2 OFFSET $3
       `,
-      queryParams
+      [userId, limit, offset]
     );
 
-    res.json(rows);
+    const total = Number(countRes.rows[0]?.count) || 0;
+
+    res.json({
+      data: applyFieldSelection(rows, fields),
+      total,
+      page,
+      pageSize: limit,
+    });
   } catch (err) {
     console.error("Failed to load user listings", err);
     res.status(500).json({ message: "Erreur serveur" });
@@ -157,14 +196,18 @@ router.get("/users/:id/reviews", async (req, res) => {
     return res.status(400).json({ message: "Identifiant invalide2" });
   }
 
-  const rawLimit = req.query.limit ? Number(req.query.limit) : null;
-  const rawOffset = req.query.offset ? Number(req.query.offset) : null;
-  const hasPagination = Number.isInteger(rawLimit) && rawLimit > 0;
-
-  const limit = hasPagination ? rawLimit : null;
-  const offset = hasPagination && Number.isInteger(rawOffset) && rawOffset >= 0
-    ? rawOffset
-    : 0;
+  const { page, limit, offset } = parsePaginationParams(req.query);
+  const allowedFields = [
+    "id",
+    "rating",
+    "comment",
+    "reviewerId",
+    "orderReference",
+    "createdAt",
+    "reviewerAvatarUrl",
+    "reviewerName",
+  ];
+  const fields = parseFieldsParam(req.query.fields, allowedFields);
 
   try {
     const userRes = await db.query(
@@ -176,21 +219,25 @@ router.get("/users/:id/reviews", async (req, res) => {
       return res.status(404).json({ message: "Utilisateur introuvable" });
     }
 
-    let reviews = [];
+    let reviewsPromise;
 
     if (userRes.rows[0].role === "seller") {
-      reviews = await listReviewsForSeller(userId, {
-        limit: hasPagination ? limit : undefined,
-        offset: hasPagination ? offset : undefined,
-      });
+      reviewsPromise = listReviewsForSeller(userId, { limit, offset });
     } else {
-      reviews = await listReviewsForClient(userId, {
-        limit: hasPagination ? limit : undefined,
-        offset: hasPagination ? offset : undefined,
-      });
+      reviewsPromise = listReviewsForClient(userId, { limit, offset });
     }
 
-    res.json(reviews);
+    const [reviews, total] = await Promise.all([
+      reviewsPromise,
+      countReviewsForUser(userId),
+    ]);
+
+    res.json({
+      data: applyFieldSelection(reviews, fields),
+      total,
+      page,
+      pageSize: limit,
+    });
   } catch (err) {
     console.error("Failed to load user reviews", err);
     res.status(500).json({ message: "Erreur serveur" });

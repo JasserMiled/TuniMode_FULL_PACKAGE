@@ -7,6 +7,11 @@ const { normalizeColors } = require("../services/colorService");
 const { generateListingReference } = require("../services/listingReferenceService");
 const jwt = require("jsonwebtoken");
 const config = require("../config");
+const {
+  parsePaginationParams,
+  parseFieldsParam,
+  applyFieldSelection,
+} = require("../utils/pagination");
 
 const router = express.Router();
 
@@ -70,8 +75,30 @@ const normalizeStringArray = (value) => {
 
 router.get("/", async (req, res) => {
   try {
-	  
     const { q, category_id, city, min_price, max_price, gender } = req.query;
+    const { page, limit, offset } = parsePaginationParams(req.query);
+    const allowedFields = [
+      "id",
+      "seller_id",
+      "title",
+      "description",
+      "price",
+      "sizes",
+      "colors",
+      "gender",
+      "condition",
+      "category_id",
+      "city",
+      "delivery_available",
+      "reference_code",
+      "status",
+      "created_at",
+      "updated_at",
+      "seller_name",
+      "category_name",
+      "images",
+    ];
+    const fields = parseFieldsParam(req.query.fields, allowedFields);
 
     const conditions = ["l.status = 'active'"];
     const params = [];
@@ -85,7 +112,9 @@ router.get("/", async (req, res) => {
 
     if (category_id) {
       const ids = await getCategoryWithChildren(Number(category_id));
-      if (!ids.length) return res.json([]);
+      if (!ids.length) {
+        return res.json({ data: [], total: 0, page, pageSize: limit });
+      }
       conditions.push(`l.category_id = ANY($${idx})`);
       params.push(ids);
       idx++;
@@ -116,9 +145,13 @@ router.get("/", async (req, res) => {
       idx++;
     }
 
-    const limit = Math.min(Number(req.query.limit) || 16, 100);
-    const offset = Math.max(Number(req.query.offset) || 0, 0);
+    const limitParamIdx = idx;
     params.push(limit, offset);
+
+    const countRes = await db.query(
+      `SELECT COUNT(*)::INT AS count FROM listings l WHERE ${conditions.join(" AND ")}`,
+      params.slice(0, params.length - 2)
+    );
 
     const sql = `
       SELECT
@@ -142,11 +175,18 @@ router.get("/", async (req, res) => {
       LEFT JOIN categories c ON l.category_id = c.id
       WHERE ${conditions.join(" AND ")}
       ORDER BY l.created_at DESC
-      LIMIT $${idx} OFFSET $${idx + 1}
+      LIMIT $${limitParamIdx} OFFSET $${limitParamIdx + 1}
     `;
 
     const result = await db.query(sql, params);
-    res.json(result.rows);
+    const total = Number(countRes.rows[0]?.count) || 0;
+
+    res.json({
+      data: applyFieldSelection(result.rows, fields),
+      total,
+      page,
+      pageSize: limit,
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Erreur serveur" });

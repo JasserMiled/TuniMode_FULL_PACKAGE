@@ -172,6 +172,15 @@ function listReviewsForSeller(userId, options) {
 function listReviewsForClient(userId, options) {
   return listReviewsForUser(userId, options);
 }
+
+async function countReviewsForUser(userId) {
+  const { rows } = await db.query(
+    `SELECT COUNT(*)::INT AS count FROM reviews WHERE reviewed_user_id = $1`,
+    [userId]
+  );
+
+  return Number(rows[0]?.count) || 0;
+}
 async function updateUserRating(userId) {
   const { rows } = await db.query(
     `
@@ -205,5 +214,6 @@ module.exports = {
   listReviewsForUser,
   listReviewsForSeller,
   listReviewsForClient,
+  countReviewsForUser,
   ReviewValidationError,
 };
