@@ -33,6 +33,41 @@ const handleResponse = async <T>(res: Response, defaultError: string): Promise<T
   return res.json() as Promise<T>;
 };
 
+type PaginatedPayload<T> = {
+  data?: T[];
+  items?: T[];
+  rows?: T[];
+  total?: number;
+  page?: number;
+  pageSize?: number;
+};
+
+const extractArray = <T>(payload: unknown): T[] => {
+  if (Array.isArray(payload)) return payload as T[];
+  if (payload && typeof payload === "object") {
+    const obj = payload as PaginatedPayload<T>;
+    if (Array.isArray(obj.data)) return obj.data;
+    if (Array.isArray(obj.items)) return obj.items;
+    if (Array.isArray(obj.rows)) return obj.rows;
+  }
+  return [];
+};
+
+const extractPagination = <T>(payload: unknown) => {
+  const items = extractArray<T>(payload);
+  const meta =
+    payload && typeof payload === "object"
+      ? (payload as PaginatedPayload<T>)
+      : {};
+
+  return {
+    items,
+    total: typeof meta.total === "number" ? meta.total : items.length,
+    page: typeof meta.page === "number" ? meta.page : 1,
+    pageSize: typeof meta.pageSize === "number" ? meta.pageSize : items.length,
+  };
+};
+
 const resolveImageUrl = (url?: string | null) => {
   if (!url) return null;
   if (url.startsWith("http://") || url.startsWith("https://")) return url;
@@ -418,12 +453,19 @@ export const ApiService = {
     });
     const data = await handleResponse<FavoriteCollections>(
       res,
-      "Impossible de charger vos favoris",
+      "Impossible de charger vos favoris"
+    );
+
+    const listingsPayload = extractPagination<ListingLike>(
+      (data as { listings?: unknown }).listings
+    );
+    const sellersPayload = extractPagination<UserLike>(
+      (data as { sellers?: unknown }).sellers
     );
 
     return {
-      listings: (data.listings ?? []).map(normalizeListing),
-      sellers: (data.sellers ?? []).map((seller) =>
+      listings: listingsPayload.items.map(normalizeListing),
+      sellers: sellersPayload.items.map((seller) =>
         normalizeUser({
           ...seller,
           role: "seller",
@@ -512,8 +554,11 @@ async fetchListings(params: {
       ? `${baseURL}/api/listings?${queryParams.toString()}`
       : `${baseURL}/api/listings`;
     const res = await fetch(url, { headers: jsonHeaders() });
-    const data = await handleResponse<Listing[]>(res, "Erreur lors du chargement des annonces");
-    return data.map(normalizeListing);
+    const data = await handleResponse<Listing[] | PaginatedPayload<ListingLike>>(
+      res,
+      "Erreur lors du chargement des annonces"
+    );
+    return extractPagination<ListingLike>(data).items.map(normalizeListing);
   },
 
 async fetchMyListings(params?: { limit?: number; offset?: number }): Promise<Listing[]> {
@@ -560,12 +605,12 @@ async fetchUserListings(
     headers: jsonHeaders(),
   });
 
-  const data = await handleResponse<Listing[]>(
+  const data = await handleResponse<Listing[] | PaginatedPayload<ListingLike>>(
     res,
     "Impossible de charger les annonces"
   );
 
-  return data.map(normalizeListing);
+  return extractPagination<ListingLike>(data).items.map(normalizeListing);
 },
 
   async updateListing(payload: {
@@ -723,11 +768,11 @@ async fetchUserListings(
     const res = await fetch(`${baseURL}/api/orders/buyer`, {
       headers: jsonHeaders(true),
     });
-    const orders = await handleResponse<OrderLike[]>(
+    const orders = await handleResponse<OrderLike[] | PaginatedPayload<OrderLike>>(
       res,
       "Impossible de charger vos commandes"
     );
-    return orders.map(normalizeOrder);
+    return extractPagination<OrderLike>(orders).items.map(normalizeOrder);
   },
 
 async fetchSellerOrders(): Promise<Order[]> {
@@ -737,12 +782,12 @@ async fetchSellerOrders(): Promise<Order[]> {
     headers: jsonHeaders(true),
   });
 
-  const orders = await handleResponse<OrderLike[]>(
+  const orders = await handleResponse<OrderLike[] | PaginatedPayload<OrderLike>>(
     res,
     "Impossible de charger vos demandes de commandes"
   );
 
-  return orders.map(normalizeOrder);
+  return extractPagination<OrderLike>(orders).items.map(normalizeOrder);
 },
 
 
@@ -787,12 +832,12 @@ async fetchSellerOrders(): Promise<Order[]> {
       headers: jsonHeaders(),
     });
 
-    const reviews = await handleResponse<ReviewLike[]>(
+    const reviews = await handleResponse<ReviewLike[] | PaginatedPayload<ReviewLike>>(
       res,
       "Impossible de charger les avis du vendeur"
     );
 
-    return reviews.map(normalizeReview);
+    return extractPagination<ReviewLike>(reviews).items.map(normalizeReview);
   },
 
   async fetchClientReviews(clientId: number) {
@@ -800,12 +845,12 @@ async fetchSellerOrders(): Promise<Order[]> {
       headers: jsonHeaders(),
     });
 
-    const reviews = await handleResponse<ReviewLike[]>(
+    const reviews = await handleResponse<ReviewLike[] | PaginatedPayload<ReviewLike>>(
       res,
       "Impossible de charger les avis du client"
     );
 
-    return reviews.map(normalizeReview);
+    return extractPagination<ReviewLike>(reviews).items.map(normalizeReview);
   },
 
 
@@ -813,11 +858,11 @@ async fetchSellerOrders(): Promise<Order[]> {
     const res = await fetch(`${baseURL}/api/reviews/order/${orderId}`, {
       headers: jsonHeaders(true),
     });
-    const reviews = await handleResponse<ReviewLike[]>(
+    const reviews = await handleResponse<ReviewLike[] | PaginatedPayload<ReviewLike>>(
       res,
       "Impossible de charger les avis de cette commande"
     );
-    return reviews.map(normalizeReview);
+    return extractPagination<ReviewLike>(reviews).items.map(normalizeReview);
   },
 
   async submitReview(payload: {
@@ -868,12 +913,12 @@ async fetchUserReviews(
     }
   );
 
-  const reviews = await handleResponse<ReviewLike[]>(
+  const reviews = await handleResponse<ReviewLike[] | PaginatedPayload<ReviewLike>>(
     res,
     "Impossible de charger les avis de l'utilisateur"
   );
 
-  return reviews.map(normalizeReview);
+  return extractPagination<ReviewLike>(reviews).items.map(normalizeReview);
 },
 
   async fetchSellerStats(
