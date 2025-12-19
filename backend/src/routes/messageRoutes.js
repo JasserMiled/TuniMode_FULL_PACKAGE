@@ -2,6 +2,11 @@
 const express = require("express");
 const db = require("../db");
 const { authRequired } = require("../middleware/auth");
+const {
+  parsePaginationParams,
+  parseFieldsParam,
+  applyFieldSelection,
+} = require("../utils/pagination");
 
 const router = express.Router();
 
@@ -39,16 +44,38 @@ router.post("/", authRequired, async (req, res) => {
  */
 router.get("/inbox", authRequired, async (req, res) => {
   try {
+    const { page, limit, offset } = parsePaginationParams(req.query);
+    const allowedFields = [
+      "id",
+      "listing_id",
+      "sender_id",
+      "receiver_id",
+      "content",
+      "created_at",
+      "updated_at",
+      "sender_name",
+    ];
+    const fields = parseFieldsParam(req.query.fields, allowedFields);
+
+    const totalRes = await db.query(
+      "SELECT COUNT(*)::INT AS count FROM messages WHERE receiver_id = $1",
+      [req.user.id]
+    );
+
     const result = await db.query(
       `${accountCte}
        SELECT m.*, a.name AS sender_name
        FROM messages m
        JOIN accounts a ON m.sender_id = a.id
        WHERE m.receiver_id = $1
-       ORDER BY m.created_at DESC`,
-      [req.user.id]
+       ORDER BY m.created_at DESC
+       LIMIT $2 OFFSET $3`,
+      [req.user.id, limit, offset]
     );
-    res.json(result.rows);
+
+    const total = Number(totalRes.rows[0]?.count) || 0;
+
+    res.json({ data: applyFieldSelection(result.rows, fields), total, page, pageSize: limit });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Erreur serveur" });
@@ -60,16 +87,38 @@ router.get("/inbox", authRequired, async (req, res) => {
  */
 router.get("/sent", authRequired, async (req, res) => {
   try {
+    const { page, limit, offset } = parsePaginationParams(req.query);
+    const allowedFields = [
+      "id",
+      "listing_id",
+      "sender_id",
+      "receiver_id",
+      "content",
+      "created_at",
+      "updated_at",
+      "receiver_name",
+    ];
+    const fields = parseFieldsParam(req.query.fields, allowedFields);
+
+    const totalRes = await db.query(
+      "SELECT COUNT(*)::INT AS count FROM messages WHERE sender_id = $1",
+      [req.user.id]
+    );
+
     const result = await db.query(
       `${accountCte}
        SELECT m.*, a.name AS receiver_name
        FROM messages m
        JOIN accounts a ON m.receiver_id = a.id
        WHERE m.sender_id = $1
-       ORDER BY m.created_at DESC`,
-      [req.user.id]
+       ORDER BY m.created_at DESC
+       LIMIT $2 OFFSET $3`,
+      [req.user.id, limit, offset]
     );
-    res.json(result.rows);
+
+    const total = Number(totalRes.rows[0]?.count) || 0;
+
+    res.json({ data: applyFieldSelection(result.rows, fields), total, page, pageSize: limit });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Erreur serveur" });
