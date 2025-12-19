@@ -899,29 +899,34 @@ async fetchUserReviews(
         return acc;
       }, {});
 
-    const listings = Array.isArray(data.listings)
-      ? data.listings.map((item) => {
-          const listing = normalizeListing(item as ListingLike);
-          const totalOrders = Number(
-            (item as { total_orders?: number; totalOrders?: number }).total_orders ??
-              (item as { totalOrders?: number }).totalOrders ??
-              0
-          );
+    const listingsSource =
+      Array.isArray(data.listings) && data.listings.length > 0
+        ? data.listings
+        : Array.isArray((data as { listings?: { data?: unknown[] } })?.listings?.data)
+        ? ((data as { listings: { data: unknown[] } }).listings.data as unknown[])
+        : [];
 
-          return {
-            id: listing.id,
-            title: listing.title,
-            status: listing.status ?? "active",
-            createdAt: listing.createdAt ?? null,
-            totalOrders,
-            ordersByStatus: normalizeCounts(
-              (item as { orders_by_status?: Record<string, unknown> }).orders_by_status ??
-                (item as { ordersByStatus?: Record<string, unknown> }).ordersByStatus
-            ),
-            listing,
-          };
-        })
-      : [];
+    const listings = listingsSource.map((item) => {
+      const listing = normalizeListing(item as ListingLike);
+      const totalOrders = Number(
+        (item as { total_orders?: number; totalOrders?: number }).total_orders ??
+          (item as { totalOrders?: number }).totalOrders ??
+          0
+      );
+
+      return {
+        id: listing.id,
+        title: listing.title,
+        status: listing.status ?? "active",
+        createdAt: listing.createdAt ?? null,
+        totalOrders,
+        ordersByStatus: normalizeCounts(
+          (item as { orders_by_status?: Record<string, unknown> }).orders_by_status ??
+            (item as { ordersByStatus?: Record<string, unknown> }).ordersByStatus
+        ),
+        listing,
+      };
+    });
 
     const rawOrders = (data.orders ?? {}) as {
       period?: string;
