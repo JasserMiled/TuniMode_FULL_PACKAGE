@@ -22,19 +22,22 @@ const adRoutes = require("./routes/adRoutes");
 const sellerRoutes = require("./routes/sellerRoutes");
 
 const app = express();
+app.disable("x-powered-by");
 const allowedOrigins = config.security.corsOrigins;
+const hasCorsWhitelist = Array.isArray(allowedOrigins) && allowedOrigins.length > 0;
 const corsOptions = {
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+    if (!origin || !hasCorsWhitelist || allowedOrigins.includes(origin)) {
       return callback(null, true);
     }
     return callback(new Error("Not allowed by CORS"));
   },
   credentials: true,
+  optionsSuccessStatus: 204,
 };
 
 const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
+  windowMs: 10 * 60 * 1000,
   max: 5,
   message: { message: "Too many login attempts, please try again later." },
   standardHeaders: true,
@@ -43,7 +46,7 @@ const loginLimiter = rateLimit({
 
 const messagesLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100,
+  max: 200,
   message: { message: "Too many requests from this IP, please slow down." },
   standardHeaders: true,
   legacyHeaders: false,
@@ -51,8 +54,9 @@ const messagesLimiter = rateLimit({
 
 app.use(helmet());
 app.use(cors(corsOptions));
-app.use(express.json({ limit: config.security.jsonLimit }));
-app.use(express.urlencoded({ extended: true, limit: config.security.jsonLimit }));
+const jsonLimit = config.security.jsonLimit || "1mb";
+app.use(express.json({ limit: jsonLimit }));
+app.use(express.urlencoded({ extended: true, limit: jsonLimit }));
 
 app.use((err, req, res, next) => {
   if (err && err.message === "Not allowed by CORS") {
