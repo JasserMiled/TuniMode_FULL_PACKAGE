@@ -11,6 +11,7 @@
 - **High:** Add pagination and field selection to unbounded queries that return user-owned data (message inbox/sent, buyer/seller orders) to prevent large result sets from overloading the database and API responses. 
 - **Medium:** Support searchable indexes or full-text search for the lowercased `LIKE` filters on listing titles/descriptions and city lookups to avoid sequential scans on the main listings table. 
 - **Low:** Cache or memoize category tree lookups and frequently reused listing joins (seller names, images) to trim repeated subqueries in list/detail endpoints.
+- **Medium:** Add covering indexes on frequent foreign-key filters and sort keys used by orders and messaging flows (e.g., `orders.seller_id`, `orders.buyer_id`, `orders.status`, `messages.sender_id`, `messages.receiver_id`) to avoid full-table scans in `orderRoutes.js` and `messageRoutes.js`. 
 
 ### Architecture improvements
 - **High:** Move raw SQL out of Express route files into domain services/repositories wrapped with validation and transaction helpers, so routes focus on HTTP concerns while data access is centralized. 
@@ -32,6 +33,7 @@
 - **High:** Redact or gate PII in `/api/users/:id` responses (email, phone, address) so unauthenticated requests cannot harvest contact details from public profile lookups. 
 - **High:** Enforce a role-aware order status state machine so buyers/sellers cannot arbitrarily set any allowed status via `PATCH /api/orders/:id/status`, preventing unauthorized self-confirmation or completion of orders.
 - **Medium:** Remove debug logging of full user records in profile lookups to avoid leaking personal data into server logs.
+- **Medium:** Add request body and upload size limits on `express.json` and multer (`app.js`, `uploadRoutes.js`) to reduce risk of large-payload DoS and uncontrolled disk usage.
 
 ## Frontend
 
@@ -48,11 +50,13 @@
 - **High:** Persist auth state securely (HTTP-only cookies or encrypted storage) and hydrate on load; today `ApiService` and `AuthContext` keep tokens in memory only, leading to lost sessions and inconsistent fetch headers. 
 - **Medium:** Wrap data-fetching routes with typed response guards and error boundaries to prevent UI crashes from unexpected shapes and to surface retry paths.
 - **Medium:** Shift read-heavy pages like the home listings feed to server components or route handlers that leverage Next.js data caching, reducing client-side JavaScript and duplicate fetches during hydration.
+- **High:** Remove module-level singletons for `authToken`/`currentUser` in `src/services/api.ts` to prevent credential leakage across server requests in Next.js and isolate auth state per session/context.
 
 ### Maintainability improvements
 - **High:** Add component and integration tests (Jest/React Testing Library/Playwright) for auth flows, listing creation, and order management to stabilize the app directory pages. 
 - **Medium:** Establish shared UI primitives (buttons, form fields, modals) to reduce duplicated styling/logic across the app directory and improve consistency.
 - **Low:** Guard debug-only UI (e.g., breakpoint overlay on `app/page.tsx`) behind development flags so diagnostic elements are not shipped to production users. 
+- **Low:** Make `handleResponse` in `src/services/api.ts` resilient to 204/empty responses so delete endpoints (e.g., account or listing removal) do not throw on JSON parsing and leave UI state inconsistent.
 
 ### Security best practices
 - **High:** Use secure storage plus CSRF-aware session handling for authenticated requests; memory-only bearer tokens are vulnerable to loss and do not mitigate request forgery in browser contexts. 
