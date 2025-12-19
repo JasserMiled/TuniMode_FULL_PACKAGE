@@ -61,10 +61,14 @@ const totalFromCounts = (counts?: Record<string, number>) =>
 
 export default function SellerStatsPage() {
   const { user } = useAuth();
+  const LISTINGS_PAGE_SIZE = 6;
+  const CLIENTS_PAGE_SIZE = 6;
   const [activeTab, setActiveTab] = useState<TabKey>("listings");
   const [period, setPeriod] = useState<PeriodKey>("month");
   const [sortBy, setSortBy] = useState<SortKey>("date");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const [listingsPage, setListingsPage] = useState(1);
+  const [clientsPage, setClientsPage] = useState(1);
   const [stats, setStats] = useState<{
     listings: ListingStats[];
     orders: {
@@ -127,6 +131,11 @@ export default function SellerStatsPage() {
     [stats]
   );
 
+  const listingTotal = sortedListings.length ?? 0;
+  const listingTotalPages = Math.max(1, Math.ceil(listingTotal / LISTINGS_PAGE_SIZE));
+  const clientTotal = stats?.clients.length ?? 0;
+  const clientTotalPages = Math.max(1, Math.ceil(clientTotal / CLIENTS_PAGE_SIZE));
+
   const totalOrders = useMemo(
     () => ordersBuckets.reduce((acc, bucket) => acc + totalFromCounts(bucket.counts), 0),
     [ordersBuckets]
@@ -143,6 +152,89 @@ export default function SellerStatsPage() {
   const maxBucketTotal = useMemo(
     () => Math.max(...ordersBuckets.map((bucket) => totalFromCounts(bucket.counts)), 0),
     [ordersBuckets]
+  );
+
+  const paginate = <T,>(items: T[], page: number, size: number) => {
+    const start = (page - 1) * size;
+    return items.slice(start, start + size);
+  };
+
+  const listingsPaginated = useMemo(
+    () => paginate(sortedListings, listingsPage, LISTINGS_PAGE_SIZE),
+    [sortedListings, listingsPage]
+  );
+
+  const clientsPaginated = useMemo(
+    () => paginate(stats?.clients ?? [], clientsPage, CLIENTS_PAGE_SIZE),
+    [stats?.clients, clientsPage]
+  );
+
+  useEffect(() => {
+    setListingsPage(1);
+  }, [stats?.listings]);
+
+  useEffect(() => {
+    setClientsPage(1);
+  }, [stats?.clients]);
+
+  useEffect(() => {
+    if (listingsPage > listingTotalPages) {
+      setListingsPage(listingTotalPages);
+    }
+  }, [listingsPage, listingTotalPages]);
+
+  useEffect(() => {
+    if (clientsPage > clientTotalPages) {
+      setClientsPage(clientTotalPages);
+    }
+  }, [clientsPage, clientTotalPages]);
+
+  const pageNumbers = (currentPage: number, totalPages: number) => {
+    const maxButtons = 5;
+    if (totalPages <= 1) return [] as number[];
+
+    let start = Math.max(1, currentPage - Math.floor(maxButtons / 2));
+    const end = Math.min(totalPages, start + maxButtons - 1);
+
+    if (end - start < maxButtons - 1) {
+      start = Math.max(1, end - maxButtons + 1);
+    }
+
+    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
+  };
+
+  const listingPageNumbers = useMemo(
+    () => pageNumbers(listingsPage, listingTotalPages),
+    [listingsPage, listingTotalPages]
+  );
+
+  const clientPageNumbers = useMemo(
+    () => pageNumbers(clientsPage, clientTotalPages),
+    [clientsPage, clientTotalPages]
+  );
+
+  const goToListingPage = (page: number) => {
+    const clamped = Math.min(Math.max(page, 1), listingTotalPages);
+    setListingsPage(clamped);
+  };
+
+  const goToClientPage = (page: number) => {
+    const clamped = Math.min(Math.max(page, 1), clientTotalPages);
+    setClientsPage(clamped);
+  };
+
+  const listingRangeStart =
+    listingTotal === 0 ? 0 : (listingsPage - 1) * LISTINGS_PAGE_SIZE + 1;
+  const listingRangeEnd = Math.min(
+    listingRangeStart + LISTINGS_PAGE_SIZE - 1,
+    listingTotal
+  );
+
+  const clientRangeStart =
+    clientTotal === 0 ? 0 : (clientsPage - 1) * CLIENTS_PAGE_SIZE + 1;
+  const clientRangeEnd = Math.min(
+    clientRangeStart + CLIENTS_PAGE_SIZE - 1,
+    clientTotal
   );
 
   return (
@@ -226,7 +318,7 @@ export default function SellerStatsPage() {
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {sortedListings.map((listing) => (
+                      {listingsPaginated.map((listing) => (
                         <article
                           key={listing.id}
                           className="bg-white rounded-xl border border-neutral-200 shadow-sm p-4"
@@ -285,6 +377,74 @@ export default function SellerStatsPage() {
                           </div>
                         </article>
                       ))}
+                    </div>
+                  )}
+
+                  {sortedListings.length > 0 && listingTotalPages > 1 && (
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <p className="text-sm text-neutral-600">
+                        Affichage {listingRangeStart}-{listingRangeEnd} sur {listingTotal} annonces
+                      </p>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => goToListingPage(listingsPage - 1)}
+                          disabled={listingsPage === 1}
+                          className="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          Précédent
+                        </button>
+
+                        {listingPageNumbers[0] > 1 && (
+                          <>
+                            <button
+                              onClick={() => goToListingPage(1)}
+                              className="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-sm"
+                            >
+                              1
+                            </button>
+                            {listingPageNumbers[0] > 2 && (
+                              <span className="px-1 text-neutral-500">…</span>
+                            )}
+                          </>
+                        )}
+
+                        {listingPageNumbers.map((page) => (
+                          <button
+                            key={page}
+                            onClick={() => goToListingPage(page)}
+                            className={`px-3 py-2 rounded-lg text-sm border ${
+                              listingsPage === page
+                                ? "bg-blue-600 border-blue-600 text-white"
+                                : "border-neutral-300 bg-white"
+                            }`}
+                          >
+                            {page}
+                          </button>
+                        ))}
+
+                        {listingPageNumbers[listingPageNumbers.length - 1] < listingTotalPages && (
+                          <>
+                            {listingPageNumbers[listingPageNumbers.length - 1] < listingTotalPages - 1 && (
+                              <span className="px-1 text-neutral-500">…</span>
+                            )}
+                            <button
+                              onClick={() => goToListingPage(listingTotalPages)}
+                              className="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-sm"
+                            >
+                              {listingTotalPages}
+                            </button>
+                          </>
+                        )}
+
+                        <button
+                          onClick={() => goToListingPage(listingsPage + 1)}
+                          disabled={listingsPage === listingTotalPages}
+                          className="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          Suivant
+                        </button>
+                      </div>
                     </div>
                   )}
                 </section>
@@ -398,14 +558,11 @@ export default function SellerStatsPage() {
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      {stats.clients.map((client) => {
-                        const hasClientProfile =
-                          client.clientId !== null && client.clientId !== undefined;
-                        const orderLabel = `${client.ordersCount} commande${
-                          client.ordersCount > 1 ? "s" : ""
-                        }`;
-
-                        return (<div className="bg-white rounded-xl border border-neutral-200 shadow-sm p-4">
+                      {clientsPaginated.map((client, index) => {
+                        return (<div
+  key={client.clientId ?? client.name ?? `${client.ordersCount}-${index}`}
+  className="bg-white rounded-xl border border-neutral-200 shadow-sm p-4"
+>
   <div className="flex items-center justify-between gap-4">
 
     {/* LEFT — CLIENT CARD */}
@@ -430,6 +587,74 @@ export default function SellerStatsPage() {
 
                         );
                       })}
+                    </div>
+                  )}
+
+                  {stats.clients.length > 0 && clientTotalPages > 1 && (
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <p className="text-sm text-neutral-600">
+                        Affichage {clientRangeStart}-{clientRangeEnd} sur {clientTotal} clients
+                      </p>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => goToClientPage(clientsPage - 1)}
+                          disabled={clientsPage === 1}
+                          className="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          Précédent
+                        </button>
+
+                        {clientPageNumbers[0] > 1 && (
+                          <>
+                            <button
+                              onClick={() => goToClientPage(1)}
+                              className="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-sm"
+                            >
+                              1
+                            </button>
+                            {clientPageNumbers[0] > 2 && (
+                              <span className="px-1 text-neutral-500">…</span>
+                            )}
+                          </>
+                        )}
+
+                        {clientPageNumbers.map((page) => (
+                          <button
+                            key={page}
+                            onClick={() => goToClientPage(page)}
+                            className={`px-3 py-2 rounded-lg text-sm border ${
+                              clientsPage === page
+                                ? "bg-blue-600 border-blue-600 text-white"
+                                : "border-neutral-300 bg-white"
+                            }`}
+                          >
+                            {page}
+                          </button>
+                        ))}
+
+                        {clientPageNumbers[clientPageNumbers.length - 1] < clientTotalPages && (
+                          <>
+                            {clientPageNumbers[clientPageNumbers.length - 1] < clientTotalPages - 1 && (
+                              <span className="px-1 text-neutral-500">…</span>
+                            )}
+                            <button
+                              onClick={() => goToClientPage(clientTotalPages)}
+                              className="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-sm"
+                            >
+                              {clientTotalPages}
+                            </button>
+                          </>
+                        )}
+
+                        <button
+                          onClick={() => goToClientPage(clientsPage + 1)}
+                          disabled={clientsPage === clientTotalPages}
+                          className="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          Suivant
+                        </button>
+                      </div>
                     </div>
                   )}
                 </section>
