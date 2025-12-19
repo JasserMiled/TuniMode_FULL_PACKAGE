@@ -46,6 +46,21 @@ const STATUS_COLORS: Record<string, string> = {
 const formatStatus = (status: string) =>
   STATUS_LABELS[status] ?? status?.replace(/_/g, " ") ?? "—";
 
+const getListingStatusInfo = (listing: ListingStats) => {
+  const rawStatus =
+    listing.status ??
+    listing.listing?.status ??
+    (listing.listing?.isDeleted ? "deleted" : "active");
+  const isDeleted = rawStatus === "deleted" || listing.listing?.isDeleted;
+
+  return {
+    label: isDeleted ? "Supprimée" : "Active",
+    classes: isDeleted
+      ? "border border-red-200 bg-red-50 text-red-700"
+      : "border border-green-200 bg-green-50 text-green-700",
+  };
+};
+
 const formatDate = (value: string | null | undefined) => {
   if (!value) return "Date inconnue";
   const date = new Date(value);
@@ -318,65 +333,74 @@ export default function SellerStatsPage() {
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {listingsPaginated.map((listing) => (
-                        <article
-                          key={listing.id}
-                          className="bg-white rounded-xl border border-neutral-200 shadow-sm p-4"
-                        >
-                          <div className="grid grid-cols-1 md:grid-cols-[1.4fr_1fr] gap-4 items-stretch">
-                            <div className="space-y-3">
-                              <div>
-                                <h3 className="font-semibold text-lg">{listing.title}</h3>
+                      {listingsPaginated.map((listing) => {
+                        const statusInfo = getListingStatusInfo(listing);
+
+                        return (
+                          <article
+                            key={listing.id}
+                            className="bg-white rounded-xl border border-neutral-200 shadow-sm p-4"
+                          >
+                            <div className="grid grid-cols-1 md:grid-cols-[1.4fr_1fr] gap-4 items-stretch">
+                              <div className="space-y-3">
+                                <div className="flex items-start justify-between gap-3">
+                                  <h3 className="font-semibold text-lg">{listing.title}</h3>
+                                  <span
+                                    className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${statusInfo.classes}`}
+                                  >
+                                    {statusInfo.label}
+                                  </span>
+                                </div>
                                 <p className="text-sm text-neutral-500">
                                   Publiée le {formatDate(listing.createdAt)}
                                 </p>
+
+                                <div className="flex items-center gap-4 text-sm">
+                                  <div className="flex flex-col">
+                                    <span className="text-neutral-500">Commandes</span>
+                                    <span className="text-lg font-semibold">
+                                      {listing.totalOrders}
+                                    </span>
+                                  </div>
+                                  <div className="flex-1">
+                                    <div className="text-neutral-500 text-sm mb-1">
+                                      Répartition par statut
+                                    </div>
+                                    <div className="flex flex-wrap gap-2">
+                                      {Object.entries(listing.ordersByStatus).length === 0 && (
+                                        <span className="text-neutral-500 text-sm">
+                                          Aucune commande pour l&apos;instant.
+                                        </span>
+                                      )}
+                                      {Object.entries(listing.ordersByStatus)
+                                        .sort(([, a], [, b]) => b - a)
+                                        .map(([status, count]) => (
+                                          <span
+                                            key={status}
+                                            className="px-2 py-1 text-xs rounded-full border"
+                                            style={{
+                                              backgroundColor: `${STATUS_COLORS[status] ?? "#e5e7eb"}1a`,
+                                              borderColor: STATUS_COLORS[status] ?? "#e5e7eb",
+                                              color: STATUS_COLORS[status] ?? "#374151",
+                                            }}
+                                          >
+                                            {formatStatus(status)} · {count}
+                                          </span>
+                                        ))}
+                                    </div>
+                                  </div>
+                                </div>
                               </div>
 
-                              <div className="flex items-center gap-4 text-sm">
-                                <div className="flex flex-col">
-                                  <span className="text-neutral-500">Commandes</span>
-                                  <span className="text-lg font-semibold">
-                                    {listing.totalOrders}
-                                  </span>
-                                </div>
-                                <div className="flex-1">
-                                  <div className="text-neutral-500 text-sm mb-1">
-                                    Répartition par statut
-                                  </div>
-                                  <div className="flex flex-wrap gap-2">
-                                    {Object.entries(listing.ordersByStatus).length === 0 && (
-                                      <span className="text-neutral-500 text-sm">
-                                        Aucune commande pour l&apos;instant.
-                                      </span>
-                                    )}
-                                    {Object.entries(listing.ordersByStatus)
-                                      .sort(([, a], [, b]) => b - a)
-                                      .map(([status, count]) => (
-                                        <span
-                                          key={status}
-                                          className="px-2 py-1 text-xs rounded-full border"
-                                          style={{
-                                            backgroundColor: `${STATUS_COLORS[status] ?? "#e5e7eb"}1a`,
-                                            borderColor: STATUS_COLORS[status] ?? "#e5e7eb",
-                                            color: STATUS_COLORS[status] ?? "#374151",
-                                          }}
-                                        >
-                                          {formatStatus(status)} · {count}
-                                        </span>
-                                      ))}
-                                  </div>
+                              <div className="flex justify-end">
+                                <div className="w-[100px] shrink-0">
+                                  <ListingCard listing={listing} compact />
                                 </div>
                               </div>
                             </div>
-
-<div className="flex justify-end">
-  <div className="w-[100px] shrink-0">
-    <ListingCard listing={listing} compact />
-  </div>
-</div>
-                          </div>
-                        </article>
-                      ))}
+                          </article>
+                        );
+                      })}
                     </div>
                   )}
 
