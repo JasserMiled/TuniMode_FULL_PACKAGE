@@ -21,6 +21,7 @@
 ### Maintainability improvements
 - **High:** Add automated tests (unit plus integration with a transactional test DB) around auth, listings, orders, and messaging flows, which are currently untested, to guard against regressions during refactors. 
 - **Medium:** Document REST contracts (OpenAPI/Swagger) so backend and frontend stay aligned on required fields, status codes, and error shapes.
+- **Medium:** Wrap multi-step mutations like listing creation plus image insertion in database transactions (mirroring the update path) to avoid persisting half-written listings when the image batch fails.
 
 ### Security best practices
 - **High:** Tighten HTTP hardening (restrictive CORS origins, Helmet, rate limiting) around auth and messaging endpoints that currently allow broad access with minimal throttling. 
@@ -29,6 +30,8 @@
 - **Medium:** Introduce short-lived access tokens with refresh rotation and explicit secret management to limit blast radius if JWT secrets leak.
 - **High:** Restrict admin routes to an admin-only role (or dedicated permission set) instead of allowing any seller to list users, mutate listings, or manage categories, closing privilege-escalation gaps. 
 - **High:** Redact or gate PII in `/api/users/:id` responses (email, phone, address) so unauthenticated requests cannot harvest contact details from public profile lookups. 
+- **High:** Enforce a role-aware order status state machine so buyers/sellers cannot arbitrarily set any allowed status via `PATCH /api/orders/:id/status`, preventing unauthorized self-confirmation or completion of orders.
+- **Medium:** Remove debug logging of full user records in profile lookups to avoid leaking personal data into server logs.
 
 ## Frontend
 
@@ -39,10 +42,12 @@
 ### Performance optimizations
 - **High:** Add client-side caching (SWR/React Query) for frequently requested data (listings, categories, favorites, orders) rather than firing plain fetches on each render. 
 - **Medium:** Debounce and batch search/filter requests in the listing flows to reduce repeated network calls when users type or toggle filters rapidly.
+- **Medium:** Replace raw `<img>` tags on listing cards with `next/image` to gain responsive sizing, lazy loading, and automatic format optimization.
 
 ### Architecture improvements
 - **High:** Persist auth state securely (HTTP-only cookies or encrypted storage) and hydrate on load; today `ApiService` and `AuthContext` keep tokens in memory only, leading to lost sessions and inconsistent fetch headers. 
 - **Medium:** Wrap data-fetching routes with typed response guards and error boundaries to prevent UI crashes from unexpected shapes and to surface retry paths.
+- **Medium:** Shift read-heavy pages like the home listings feed to server components or route handlers that leverage Next.js data caching, reducing client-side JavaScript and duplicate fetches during hydration.
 
 ### Maintainability improvements
 - **High:** Add component and integration tests (Jest/React Testing Library/Playwright) for auth flows, listing creation, and order management to stabilize the app directory pages. 
