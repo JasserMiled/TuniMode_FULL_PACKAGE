@@ -7,13 +7,6 @@ import { User } from "@/src/models/User";
 import { SellerStats } from "@/src/models/SellerStats";
 
 const baseURL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:4000";
-const backendOrigin = (() => {
-  try {
-    return new URL(baseURL).origin;
-  } catch {
-    return "http://localhost:4000";
-  }
-})();
 
 let authToken: string | null = null;
 let currentUser: User | null = null;
@@ -40,25 +33,12 @@ const handleResponse = async <T>(res: Response, defaultError: string): Promise<T
   return res.json() as Promise<T>;
 };
 
-const normalizeImagePath = (url?: string | null) => {
+const resolveImageUrl = (url?: string | null) => {
   if (!url) return null;
-  const uploadsPrefix = "/uploads";
-
-  try {
-    const parsed = new URL(url);
-    const isBackendOrigin = parsed.origin === backendOrigin;
-    if (isBackendOrigin && parsed.pathname.startsWith(uploadsPrefix)) {
-      return parsed.pathname;
-    }
-    return url;
-  } catch {
-    // If the URL is relative, ensure it starts with a slash.
-    if (url.startsWith(uploadsPrefix)) return url;
-    return url.startsWith("/") ? url : `/${url}`;
-  }
+  if (url.startsWith("http://") || url.startsWith("https://")) return url;
+  const normalized = url.startsWith("/") ? url : `/${url}`;
+  return `${baseURL}${normalized}`;
 };
-
-const resolveImageUrl = (url?: string | null) => normalizeImagePath(url);
 
 type UserLike = Partial<User> & {
   avatar_url?: string | null;
