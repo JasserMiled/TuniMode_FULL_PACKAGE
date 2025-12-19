@@ -105,8 +105,8 @@ router.get("/", async (req, res) => {
     let idx = 1;
 
     if (q) {
-      conditions.push(`(LOWER(l.title) LIKE $${idx} OR LOWER(l.description) LIKE $${idx})`);
-      params.push(`%${q.toLowerCase()}%`);
+      conditions.push(`l.search_vector @@ plainto_tsquery('simple', $${idx})`);
+      params.push(q);
       idx++;
     }
 

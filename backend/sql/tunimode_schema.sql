@@ -89,6 +89,9 @@ CREATE TABLE IF NOT EXISTS listings (
     status VARCHAR(20) NOT NULL DEFAULT 'active'
         CHECK (status IN ('active','paused','deleted')),
     reference_code VARCHAR(100),
+    search_vector tsvector GENERATED ALWAYS AS (
+        to_tsvector('simple', coalesce(title, '') || ' ' || coalesce(description, ''))
+    ) STORED,
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
@@ -180,6 +183,8 @@ CREATE TABLE IF NOT EXISTS reviews (
     CONSTRAINT reviews_distinct_users CHECK (reviewer_id <> COALESCE(client_id, seller_id))
 );
 
+CREATE INDEX IF NOT EXISTS idx_listings_search_vector ON listings USING GIN (search_vector);
+CREATE INDEX IF NOT EXISTS idx_listings_city_lower ON listings ((LOWER(city)));
 CREATE INDEX IF NOT EXISTS idx_reviews_seller_id ON reviews (seller_id);
 CREATE INDEX IF NOT EXISTS idx_reviews_client_id ON reviews (client_id);
 
