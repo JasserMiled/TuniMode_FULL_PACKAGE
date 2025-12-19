@@ -1,6 +1,11 @@
 const express = require("express");
 const db = require("../db");
 const { authRequired, requireRole } = require("../middleware/auth");
+const {
+  parsePaginationParams,
+  parseFieldsParam,
+  applyFieldSelection,
+} = require("../utils/pagination");
 
 const router = express.Router();
 
@@ -33,12 +38,40 @@ const getPeriodSettings = (period) => {
 router.get("/me/stats", authRequired, requireRole("seller"), async (req, res) => {
   const sellerId = req.user.id;
   const { period: rawPeriod = "month" } = req.query;
+  const { page, limit, offset } = parsePaginationParams(req.query);
 
   const { normalized: period, labelExpr, interval } = getPeriodSettings(
     String(rawPeriod).toLowerCase()
   );
 
+  const allowedListingFields = [
+    "id",
+    "title",
+    "status",
+    "created_at",
+    "price",
+    "city",
+    "delivery_available",
+    "reference_code",
+    "seller_id",
+    "description",
+    "sizes",
+    "colors",
+    "gender",
+    "condition",
+    "category_id",
+    "images",
+    "total_orders",
+    "orders_by_status",
+  ];
+  const listingFields = parseFieldsParam(req.query.fields, allowedListingFields);
+
   try {
+    const totalListingsPromise = db.query(
+      `SELECT COUNT(*)::INT AS count FROM listings WHERE seller_id = $1`,
+      [sellerId]
+    );
+
     const listingsPromise = db.query(
       `
       WITH listing_orders AS (
@@ -99,8 +132,9 @@ router.get("/me/stats", authRequired, requireRole("seller"), async (req, res) =>
         l.condition,
         l.category_id
       ORDER BY l.created_at DESC
+      LIMIT $2 OFFSET $3
       `,
-      [sellerId]
+      [sellerId, limit, offset]
     );
 
     const ordersPromise = db.query(
@@ -135,7 +169,8 @@ router.get("/me/stats", authRequired, requireRole("seller"), async (req, res) =>
       [sellerId]
     );
 
-    const [listingsRes, ordersRes, clientsRes] = await Promise.all([
+    const [totalListingsRes, listingsRes, ordersRes, clientsRes] = await Promise.all([
+      totalListingsPromise,
       listingsPromise,
       ordersPromise,
       clientsPromise,
@@ -149,8 +184,15 @@ router.get("/me/stats", authRequired, requireRole("seller"), async (req, res) =>
       ordersBuckets[row.label][row.status] = Number(row.count) || 0;
     }
 
+    const totalListings = Number(totalListingsRes.rows[0]?.count) || 0;
+
     res.json({
-      listings: listingsRes.rows,
+      listings: {
+        data: applyFieldSelection(listingsRes.rows, listingFields),
+        total: totalListings,
+        page,
+        pageSize: limit,
+      },
       orders: {
         period,
         buckets: Object.keys(ordersBuckets)

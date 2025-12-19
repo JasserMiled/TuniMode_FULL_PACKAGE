@@ -4,6 +4,11 @@ const { authRequired, requireRole } = require("../middleware/auth");
 const { notifyBuyer, notifySeller } = require("../services/emailService");
 const { generateOrderReference } = require("../services/orderReferenceService");
 const { updateOrderStatus } = require("../services/orderService");
+const {
+  parsePaginationParams,
+  parseFieldsParam,
+  applyFieldSelection,
+} = require("../utils/pagination");
 
 const router = express.Router();
 
@@ -157,7 +162,38 @@ router.post("/", authRequired, requireRole("client"), async (req, res) => {
 /* ============================================================
    GET client orders
 ============================================================ */
-const getClientOrders = async (buyerId) => {
+const defaultOrderFields = [
+  "id",
+  "buyer_id",
+  "seller_id",
+  "listing_id",
+  "listing_title",
+  "listing_reference_code",
+  "quantity",
+  "total_amount",
+  "reception_mode",
+  "shipping_address",
+  "phone",
+  "color",
+  "size",
+  "buyer_note",
+  "status",
+  "reference",
+  "created_at",
+  "updated_at",
+  "client_id",
+];
+
+const getClientOrders = async (buyerId, query = {}) => {
+  const { page, limit, offset } = parsePaginationParams(query);
+  const fields = parseFieldsParam(query.fields, defaultOrderFields);
+
+  const totalRes = await db.query(
+    `SELECT COUNT(*)::INT AS count FROM orders o WHERE o.buyer_id = $1`,
+    [buyerId]
+  );
+  const total = Number(totalRes.rows[0]?.count) || 0;
+
   const result = await db.query(
     `
     SELECT o.*,
@@ -167,16 +203,24 @@ const getClientOrders = async (buyerId) => {
     LEFT JOIN listings l ON o.listing_id = l.id
     WHERE o.buyer_id = $1
     ORDER BY o.created_at DESC
+    LIMIT $2 OFFSET $3
     `,
-    [buyerId]
+    [buyerId, limit, offset]
   );
 
-  return result.rows.map(addClientAlias);
+  const rows = result.rows.map(addClientAlias);
+
+  return {
+    data: applyFieldSelection(rows, fields),
+    total,
+    page,
+    pageSize: limit,
+  };
 };
 
 router.get("/buyer", authRequired, requireRole("client"), async (req, res) => {
   try {
-    res.json(await getClientOrders(req.user.id));
+    res.json(await getClientOrders(req.user.id, req.query));
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Erreur serveur" });
@@ -185,7 +229,7 @@ router.get("/buyer", authRequired, requireRole("client"), async (req, res) => {
 
 router.get("/me/client", authRequired, requireRole("client"), async (req, res) => {
   try {
-    res.json(await getClientOrders(req.user.id));
+    res.json(await getClientOrders(req.user.id, req.query));
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Erreur serveur" });
@@ -195,7 +239,7 @@ router.get("/me/client", authRequired, requireRole("client"), async (req, res) =
 // legacy
 router.get("/me/buyer", authRequired, requireRole("client"), async (req, res) => {
   try {
-    res.json(await getClientOrders(req.user.id));
+    res.json(await getClientOrders(req.user.id, req.query));
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Erreur serveur" });
@@ -207,7 +251,15 @@ router.get("/me/buyer", authRequired, requireRole("client"), async (req, res) =>
 ============================================================ */
 router.get("/me/seller", authRequired, requireRole("seller"), async (req, res) => {
   try {
+    const { page, limit, offset } = parsePaginationParams(req.query);
+    const fields = parseFieldsParam(req.query.fields, defaultOrderFields);
     const userId = req.user.id;
+
+    const totalRes = await db.query(
+      "SELECT COUNT(*)::INT AS count FROM orders o WHERE o.seller_id = $1",
+      [userId]
+    );
+    const total = Number(totalRes.rows[0]?.count) || 0;
 
     const result = await db.query(
       `
@@ -218,11 +270,19 @@ router.get("/me/seller", authRequired, requireRole("seller"), async (req, res) =
       LEFT JOIN listings l ON o.listing_id = l.id
       WHERE o.seller_id = $1
       ORDER BY o.created_at DESC
+      LIMIT $2 OFFSET $3
       `,
-      [userId]
+      [userId, limit, offset]
     );
 
-    res.json(result.rows.map(addClientAlias));
+    const rows = result.rows.map(addClientAlias);
+
+    res.json({
+      data: applyFieldSelection(rows, fields),
+      total,
+      page,
+      pageSize: limit,
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Erreur serveur" });
