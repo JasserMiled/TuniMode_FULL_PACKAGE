@@ -3,6 +3,7 @@ const db = require("../db");
 const { authRequired, requireRole } = require("../middleware/auth");
 const { notifyBuyer, notifySeller } = require("../services/emailService");
 const { generateOrderReference } = require("../services/orderReferenceService");
+const { updateOrderStatus } = require("../services/orderService");
 
 const router = express.Router();
 
@@ -231,71 +232,26 @@ router.get("/me/seller", authRequired, requireRole("seller"), async (req, res) =
 /* ============================================================
    PATCH order status
 ============================================================ */
-router.patch("/:id/status", authRequired, async (req, res) => {
+router.patch("/:id/status", authRequired, requireRole("client", "seller"), async (req, res) => {
   try {
     const orderId = Number(req.params.id);
-    const rawStatus = String(req.body.status || "").toLowerCase();
-
-    const allowedStatuses = [
-      "pending",
-      "confirmed",
-      "shipped",
-      "delivred",
-      "ready_for_pickup",
-      "picked_up",
-      "received",
-      "reception_refused",
-      "completed",
-      "cancelled",
-    ];
-
-    const statusAliases = {
-      delivered: "delivred",
-      livré: "delivred",
-      livree: "delivred",
-      reçu: "received",
-      recu: "received",
-      annulée: "cancelled",
-      annulee: "cancelled",
-    };
-
-    const status = statusAliases[rawStatus] || rawStatus;
-
-    if (!allowedStatuses.includes(status)) {
-      return res.status(400).json({ message: "Statut invalide" });
+    if (Number.isNaN(orderId)) {
+      return res.status(400).json({ message: "ID de commande invalide" });
     }
 
-    const check = await db.query(
-      "SELECT seller_id, buyer_id, status FROM orders WHERE id = $1",
-      [orderId]
-    );
+    const updatedOrder = await updateOrderStatus({
+      orderId,
+      nextStatus: req.body.status,
+      role: req.user.role,
+      userId: req.user.id,
+    });
 
-    const order = check.rows[0];
-    if (!order) {
-      return res.status(404).json({ message: "Commande introuvable" });
-    }
-
-    const userId = req.user.id;
-    const isSeller = order.seller_id === userId;
-    const isBuyer = order.buyer_id === userId;
-
-    if (!isSeller && !isBuyer) {
-      return res.status(403).json({ message: "Accès refusé" });
-    }
-
-    const result = await db.query(
-      `
-      UPDATE orders
-      SET status = $1, updated_at = NOW()
-      WHERE id = $2
-      RETURNING *
-      `,
-      [status, orderId]
-    );
-
-    res.json(addClientAlias(result.rows[0]));
+    res.json(addClientAlias(updatedOrder));
   } catch (err) {
     console.error(err);
+    if (err.status) {
+      return res.status(err.status).json({ message: err.message });
+    }
     res.status(500).json({ message: "Erreur serveur" });
   }
 });
