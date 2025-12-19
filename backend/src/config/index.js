@@ -12,6 +12,11 @@ if (missingEnvVars.length) {
 const parseBoolean = (value) => value === "true" || value === "1";
 const optionalBoolean = (value) =>
   value === undefined || value === "" ? undefined : parseBoolean(value);
+const parseCsv = (value) =>
+  (value || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
 
 const config = {
   server: {
@@ -32,6 +37,10 @@ const config = {
     user: process.env.SMTP_USER,
     pass: process.env.SMTP_PASS,
     from: process.env.MAIL_FROM || process.env.SMTP_USER,
+  },
+  security: {
+    corsOrigins: parseCsv(process.env.CORS_ORIGINS),
+    jsonLimit: process.env.JSON_BODY_LIMIT || "1mb",
   },
 };
 
