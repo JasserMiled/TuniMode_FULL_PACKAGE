@@ -2,7 +2,10 @@
 const express = require("express");
 const cors = require("cors");
 const path = require("path");
+const helmet = require("helmet");
+const rateLimit = require("express-rate-limit");
 
+const config = require("./config");
 const authRoutes = require("./routes/authRoutes");
 const listingRoutes = require("./routes/listingRoutes");
 const messageRoutes = require("./routes/messageRoutes");
@@ -19,8 +22,44 @@ const adRoutes = require("./routes/adRoutes");
 const sellerRoutes = require("./routes/sellerRoutes");
 
 const app = express();
-app.use(cors());
-app.use(express.json());
+const allowedOrigins = config.security.corsOrigins;
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error("Not allowed by CORS"));
+  },
+  credentials: true,
+};
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  message: { message: "Too many login attempts, please try again later." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const messagesLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  message: { message: "Too many requests from this IP, please slow down." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+app.use(helmet());
+app.use(cors(corsOptions));
+app.use(express.json({ limit: config.security.jsonLimit }));
+app.use(express.urlencoded({ extended: true, limit: config.security.jsonLimit }));
+
+app.use((err, req, res, next) => {
+  if (err && err.message === "Not allowed by CORS") {
+    return res.status(403).json({ message: "Origin not allowed by CORS policy" });
+  }
+  return next(err);
+});
 
 const uploadsDir = path.join(__dirname, "..", "uploads");
 app.use("/uploads", express.static(uploadsDir));
@@ -29,9 +68,11 @@ app.get("/", (req, res) => {
   res.json({ name: "TuniMode API", status: "OK" });
 });
 
+app.use("/api/auth/login", loginLimiter);
 app.use("/api/auth", authRoutes);
 app.use("/api", profileRoutes);
 app.use("/api/listings", listingRoutes);
+app.use("/api/messages", messagesLimiter);
 app.use("/api/messages", messageRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/reviews", reviewRoutes);

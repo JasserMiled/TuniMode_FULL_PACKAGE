@@ -7,6 +7,7 @@ Backend Node.js/Express + PostgreSQL pour la marketplace TuniMode.
 npm install
 
 Copier .env.example en .env et ajuster DATABASE_URL + JWT_SECRET.
+Définir CORS_ORIGINS (URLs autorisées, séparées par des virgules) et JSON_BODY_LIMIT (par exemple 1mb) si nécessaire.
 
 Créer la base PostgreSQL puis exécuter :
 
