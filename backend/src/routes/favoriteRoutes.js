@@ -2,6 +2,11 @@
 const express = require("express");
 const db = require("../db");
 const { authRequired } = require("../middleware/auth");
+const {
+  parsePaginationParams,
+  parseFieldsParam,
+  applyFieldSelection,
+} = require("../utils/pagination");
 
 const router = express.Router();
 
@@ -10,72 +15,117 @@ const router = express.Router();
  */
 router.get("/me", authRequired, async (req, res) => {
   try {
-    const rawLimit = req.query.limit ? Number(req.query.limit) : null;
-    const rawOffset = req.query.offset ? Number(req.query.offset) : 0;
-    const MAX_LIMIT = 60;
-    const hasPagination = Number.isInteger(rawLimit) && rawLimit > 0;
-    const offset =
-      Number.isInteger(rawOffset) && rawOffset >= 0
-        ? Math.min(rawOffset, MAX_LIMIT)
-        : 0;
-    const limitValue = hasPagination ? Math.min(rawLimit, MAX_LIMIT) : null;
-    const limit = hasPagination
-      ? Math.max(0, Math.min(limitValue, MAX_LIMIT - offset))
-      : null;
-    const pagination = hasPagination ? " LIMIT $2 OFFSET $3" : "";
-    const listingParams = hasPagination
-      ? [req.user.id, limit, offset]
-      : [req.user.id];
+    const { page, limit, offset } = parsePaginationParams(req.query);
+    const listingsFields = parseFieldsParam(req.query.fields, [
+      "id",
+      "seller_id",
+      "title",
+      "description",
+      "price",
+      "sizes",
+      "colors",
+      "gender",
+      "condition",
+      "category_id",
+      "city",
+      "delivery_available",
+      "reference_code",
+      "status",
+      "created_at",
+      "updated_at",
+      "is_deleted",
+      "category_name",
+      "seller_name",
+      "images",
+    ]);
+    const sellerFields = parseFieldsParam(req.query.seller_fields, [
+      "seller_id",
+      "user_id",
+      "name",
+      "email",
+      "phone",
+      "address",
+      "business_name",
+      "avatar_url",
+    ]);
 
-    const favoriteListings = await db.query(
-  `SELECT
-    l.*,
-    l.status = 'deleted' AS is_deleted,
-    c.name AS category_name,
-    COALESCE(
-      s.shop_name,
-      CONCAT_WS(' ', u.first_name, u.last_name)
-    ) AS seller_name,
-    COALESCE(
-      (
-        SELECT json_agg(
-          json_build_object('url', li.url, 'sort_order', li.sort_order)
-          ORDER BY li.sort_order
-        )
-        FROM listing_images li
-        WHERE li.listing_id = l.id
-      ),
-      '[]'::json
-    ) AS images
-  FROM favorites f
-  JOIN listings l ON f.listing_id = l.id
-  LEFT JOIN sellers s ON l.seller_id = s.id
-  LEFT JOIN users u ON u.id = s.user_id
-  LEFT JOIN categories c ON l.category_id = c.id
-  WHERE f.user_id = $1
-  ORDER BY f.created_at DESC${pagination}`,
-      listingParams
-    );
+    const [listingCountRes, favoriteListings, favoriteSellerCountRes, favoriteSellers] =
+      await Promise.all([
+        db.query(
+          `SELECT COUNT(*)::INT AS count FROM favorites WHERE user_id = $1`,
+          [req.user.id]
+        ),
+        db.query(
+          `SELECT
+            l.*,
+            l.status = 'deleted' AS is_deleted,
+            c.name AS category_name,
+            COALESCE(
+              s.shop_name,
+              CONCAT_WS(' ', u.first_name, u.last_name)
+            ) AS seller_name,
+            COALESCE(
+              (
+                SELECT json_agg(
+                  json_build_object('url', li.url, 'sort_order', li.sort_order)
+                  ORDER BY li.sort_order
+                )
+                FROM listing_images li
+                WHERE li.listing_id = l.id
+              ),
+              '[]'::json
+            ) AS images
+          FROM favorites f
+          JOIN listings l ON f.listing_id = l.id
+          LEFT JOIN sellers s ON l.seller_id = s.id
+          LEFT JOIN users u ON u.id = s.user_id
+          LEFT JOIN categories c ON l.category_id = c.id
+          WHERE f.user_id = $1
+          ORDER BY f.created_at DESC
+          LIMIT $2 OFFSET $3`,
+          [req.user.id, limit, offset]
+        ),
+        db.query(
+          `SELECT COUNT(*)::INT AS count FROM favorite_sellers WHERE user_id = $1`,
+          [req.user.id]
+        ),
+        db.query(
+          `SELECT
+             s.id AS seller_id,
+             u.id AS user_id,
+             COALESCE(s.shop_name, CONCAT_WS(' ', u.first_name, u.last_name)) AS name,
+             u.email,
+             u.phone,
+             u.address,
+             s.shop_name AS business_name,
+             u.avatar_url
+           FROM favorite_sellers fs
+           JOIN sellers s ON fs.seller_id = s.id
+           JOIN users u ON u.id = s.user_id
+           WHERE fs.user_id = $1
+           ORDER BY fs.created_at DESC
+           LIMIT $2 OFFSET $3`,
+          [req.user.id, limit, offset]
+        ),
+      ]);
 
-    const favoriteSellers = await db.query(
-      `SELECT
-         s.id AS seller_id,
-         u.id AS user_id,
-         COALESCE(s.shop_name, CONCAT_WS(' ', u.first_name, u.last_name)) AS name,
-         u.email,
-         u.phone,
-         u.address,
-         s.shop_name AS business_name,
-         u.avatar_url
-       FROM favorite_sellers fs
-       JOIN sellers s ON fs.seller_id = s.id
-       JOIN users u ON u.id = s.user_id
-       WHERE fs.user_id = $1
-       ORDER BY fs.created_at DESC`,
-      [req.user.id]
-    );
+    const listingsTotal = Number(listingCountRes.rows[0]?.count) || 0;
+    const sellersTotal = Number(favoriteSellerCountRes.rows[0]?.count) || 0;
 
-    res.json({ listings: favoriteListings.rows, sellers: favoriteSellers.rows });
+    res.json({
+      listings: {
+        data: applyFieldSelection(favoriteListings.rows, listingsFields),
+        total: listingsTotal,
+        page,
+        pageSize: limit,
+      },
+      sellers: {
+        data: applyFieldSelection(favoriteSellers.rows, sellerFields),
+        total: sellersTotal,
+        page,
+        pageSize: limit,
+      },
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Erreur serveur" });

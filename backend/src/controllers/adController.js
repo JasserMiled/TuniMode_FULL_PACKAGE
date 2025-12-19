@@ -1,4 +1,9 @@
 const adService = require("../services/adService");
+const {
+  parsePaginationParams,
+  parseFieldsParam,
+  applyFieldSelection,
+} = require("../utils/pagination");
 
 const createAd = async (req, res) => {
   try {
@@ -47,7 +52,6 @@ const createAd = async (req, res) => {
 const listAds = async (req, res) => {
   try {
     const { category_id: categoryId, size_id: sizeId } = req.query;
-
     const parsedCategoryId = categoryId ? Number(categoryId) : null;
     const parsedSizeId = sizeId ? Number(sizeId) : null;
 
@@ -59,12 +63,32 @@ const listAds = async (req, res) => {
       return res.status(400).json({ message: "size_id invalide" });
     }
 
-    const ads = await adService.listAds({
+    const { page, limit, offset } = parsePaginationParams(req.query);
+    const allowedFields = [
+      "id",
+      "title",
+      "category_id",
+      "size_id",
+      "price",
+      "created_at",
+      "size_label",
+      "category_name",
+    ];
+    const fields = parseFieldsParam(req.query.fields, allowedFields);
+
+    const { data, total } = await adService.listAds({
       categoryId: parsedCategoryId,
       sizeId: parsedSizeId,
+      limit,
+      offset,
     });
 
-    return res.json(ads);
+    return res.json({
+      data: applyFieldSelection(data, fields),
+      total,
+      page,
+      pageSize: limit,
+    });
   } catch (err) {
     console.error("Erreur lors du filtrage des annonces", err);
     return res.status(500).json({ message: "Erreur serveur" });

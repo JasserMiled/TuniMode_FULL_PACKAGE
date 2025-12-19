@@ -13,8 +13,13 @@ const createAd = async ({ title, categoryId, sizeId, price }) => {
   return adModel.insertAd({ title, categoryId, sizeId, price });
 };
 
-const listAds = async ({ categoryId, sizeId }) => {
-  return adModel.findAds({ categoryId, sizeId });
+const listAds = async ({ categoryId, sizeId, limit, offset }) => {
+  const [data, total] = await Promise.all([
+    adModel.findAds({ categoryId, sizeId, limit, offset }),
+    adModel.countAds({ categoryId, sizeId }),
+  ]);
+
+  return { data, total };
 };
 
 module.exports = {

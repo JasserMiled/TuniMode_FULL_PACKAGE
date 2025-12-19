@@ -5,7 +5,13 @@ const {
   getOrderIfParticipant,
   listOrderReviews,
   listReviewsForUser, // 👈 IMPORTANT
+  countReviewsForUser,
 } = require("../services/reviewService");
+const {
+  parsePaginationParams,
+  parseFieldsParam,
+  applyFieldSelection,
+} = require("../utils/pagination");
 
 const { ReviewValidationError } = require("../models/reviewModel");
 
@@ -62,20 +68,30 @@ router.get("/user/:userId", async (req, res) => {
       return res.status(400).json({ message: "Identifiant utilisateur invalide" });
     }
 
-    const rawLimit = req.query.limit ? Number(req.query.limit) : null;
-    const rawOffset = req.query.offset ? Number(req.query.offset) : null;
-    const hasPagination = Number.isInteger(rawLimit) && rawLimit > 0;
+    const { page, limit, offset } = parsePaginationParams(req.query);
+    const allowedFields = [
+      "id",
+      "rating",
+      "comment",
+      "reviewerId",
+      "orderReference",
+      "reviewerAvatarUrl",
+      "createdAt",
+      "reviewerName",
+    ];
+    const fields = parseFieldsParam(req.query.fields, allowedFields);
 
-    const limit = hasPagination ? rawLimit : null;
-    const offset = hasPagination && Number.isInteger(rawOffset) && rawOffset >= 0
-      ? rawOffset
-      : 0;
+    const [reviews, total] = await Promise.all([
+      listReviewsForUser(userId, { limit, offset }),
+      countReviewsForUser(userId),
+    ]);
 
-    const reviews = await listReviewsForUser(userId, {
-      limit: hasPagination ? limit : undefined,
-      offset: hasPagination ? offset : undefined,
+    res.json({
+      data: applyFieldSelection(reviews, fields),
+      total,
+      page,
+      pageSize: limit,
     });
-    res.json(reviews);
   } catch (err) {
     console.error("REVIEWS USER ERROR =", err);
     res.status(500).json({ message: "Erreur serveur" });
