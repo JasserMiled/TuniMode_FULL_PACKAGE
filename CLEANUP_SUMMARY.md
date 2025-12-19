@@ -16,6 +16,7 @@
 - **High:** Move raw SQL out of Express route files into domain services/repositories wrapped with validation and transaction helpers, so routes focus on HTTP concerns while data access is centralized. 
 - **Medium:** Enforce request schema validation (Joi/Zod/Celebrate) for listing/order/message/auth payloads to fail fast on invalid input and keep handlers lean. 
 - **Low:** Standardize domain-level error types (e.g., NotFound, Forbidden) to simplify downstream error mapping and improve observability.
+- **High:** Normalize seller identifier usage (listings store `seller_id` as `users.id` while favorites/admin queries join on `sellers.id`) by standardizing joins or introducing a view, preventing broken relationships and inconsistent data across endpoints. 
 
 ### Maintainability improvements
 - **High:** Add automated tests (unit plus integration with a transactional test DB) around auth, listings, orders, and messaging flows, which are currently untested, to guard against regressions during refactors. 
@@ -26,6 +27,8 @@
 - **High:** Validate and sanitize uploads with file-type/size checks, storage outside the web root, and malware scanning before exposing URLs from `uploadRoutes`. 
 - **High:** Add rate limiting and account lockout/backoff on login plus consistent authorization checks on ID-based actions to reduce brute force and horizontal-privilege risks. 
 - **Medium:** Introduce short-lived access tokens with refresh rotation and explicit secret management to limit blast radius if JWT secrets leak.
+- **High:** Restrict admin routes to an admin-only role (or dedicated permission set) instead of allowing any seller to list users, mutate listings, or manage categories, closing privilege-escalation gaps. 
+- **High:** Redact or gate PII in `/api/users/:id` responses (email, phone, address) so unauthenticated requests cannot harvest contact details from public profile lookups. 
 
 ## Frontend
 
@@ -44,7 +47,9 @@
 ### Maintainability improvements
 - **High:** Add component and integration tests (Jest/React Testing Library/Playwright) for auth flows, listing creation, and order management to stabilize the app directory pages. 
 - **Medium:** Establish shared UI primitives (buttons, form fields, modals) to reduce duplicated styling/logic across the app directory and improve consistency.
+- **Low:** Guard debug-only UI (e.g., breakpoint overlay on `app/page.tsx`) behind development flags so diagnostic elements are not shipped to production users. 
 
 ### Security best practices
 - **High:** Use secure storage plus CSRF-aware session handling for authenticated requests; memory-only bearer tokens are vulnerable to loss and do not mitigate request forgery in browser contexts. 
 - **Medium:** Validate and sanitize user-supplied strings (search terms, form inputs) before rendering to prevent XSS when displaying data returned directly from the API.
+- **Medium:** Remove bearer-token console logging in client API calls (e.g., seller orders fetch) to avoid leaking credentials into browser logs or monitoring tools. 
