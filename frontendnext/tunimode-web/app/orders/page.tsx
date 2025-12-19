@@ -192,7 +192,7 @@ export default function OrdersPage() {
 
           {/* ✅ FILTER */}
           {activeTab === "seller" ? (
-            <div className="mb-4 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+            <div className="mb-4 grid gap-3 md:grid-cols-2 lg:grid-cols-4 ">
               <select
                 className="border rounded-lg px-3 py-2 w-full"
                 value={sellerStatusFilter ?? ""}
@@ -261,32 +261,99 @@ export default function OrdersPage() {
               return (
                 <div
                   key={order.id}
-                  className="bg-gray-100 rounded-xl p-4 mb-4 hover:shadow cursor-pointer"
+                  className="bg-gray-100 rounded-xl p-4 mb-4 shadow-md hover:shadow cursor-pointer"
                   onClick={() => router.push(`/orders/${order.id}`)}
                 >
-                  <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+<div className="flex gap-4 items-start justify-between">
                     <div className="flex-1 min-w-0">
-                      <p className="font-semibold">{order.listingTitle}</p>
+					
+                      <div className="flex items-center gap-2 flex-wrap">
+  <p className="font-semibold">
+    {order.listingTitle}
+  </p>
+
+  <span
+    className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${statusColor(order.status)}`}
+  >
+    {statusLabel(order.status)}
+  </span>
+</div>
+{activeTab === "seller" && (
+  <div
+    className="text-sm text-gray-700 mt-1 flex items-center gap-1 flex-wrap"
+    onClick={(e) => e.stopPropagation()}
+  >
+    {order.clientId ? (
+      <>
+        <span className="text-sm text-gray-600">Client :</span>
+        <UserRatingLink
+          userId={order.clientId}
+          fallbackName={order.clientName}
+          className="inline-flex items-center gap-1 hover:underline"
+        />
+      </>
+    ) : (
+      <span className="text-gray-400 italic">
+        Client introuvable
+      </span>
+    )}
+  </div>
+)}
+
+					  
+{activeTab === "client" && (
+  <div
+    className="text-sm text-gray-700 mt-1 flex items-center gap-1 flex-wrap"
+    onClick={(e) => e.stopPropagation()}
+  >
+    {sellerUserId ? (
+      <>
+	  
+        <span className="text-sm text-gray-600">Vendeur :</span>
+        <UserRatingLink
+          userId={sellerUserId}
+          fallbackName={sellerName}
+          className="inline-flex items-center gap-1 hover:underline"
+        />
+      </>
+    ) : (
+      <span className="text-gray-400 italic">
+        Vendeur introuvable
+      </span>
+    )}
+  </div>
+)}
+
 
                       <p className="text-sm text-gray-600">
-                        Statut : {statusLabel(order.status)} • Mode :{" "}
+                       Mode :{" "}
                         {order.receptionMode === "livraison"
                           ? "Livraison"
-                          : "Retrait sur place"}{" "}
-                        • Quantité : {order.quantity}
+                          : "Retrait"}{" "}
+                        
+                      </p>
+					                        <p className="text-sm text-gray-600">
+                        Quantité : {order.quantity}
                       </p>
 
                       {order.shippingAddress && (
-                        <p className="text-sm">
+                        <p className="text-sm text-gray-600">
                           Adresse : {order.shippingAddress}
                         </p>
                       )}
 
                       {order.phone && (
-                        <p className="text-sm">
+                        <p className="text-sm text-gray-600">
                           Téléphone : {order.phone}
                         </p>
+						
                       )}
+					                      
+                        <p className="text-sm text-gray-600">
+                          Totale : {Number(order.totalAmount || 0).toFixed(2)} TND
+                        </p>
+						
+                      
 
                       {/* ✅ CLIENT ACTIONS */}
                       {activeTab === "client" && order.status === "pending" && (
@@ -349,21 +416,7 @@ export default function OrdersPage() {
                         )}
                     </div>
 
-                    <div className="md:w-[340px] flex flex-col gap-3 shrink-0">
-                      <div className="flex items-start justify-between gap-3">
-                        <p className="font-semibold text-right">
-                          {Number(order.totalAmount || 0).toFixed(2)} TND
-                        </p>
-
-                        <span
-                          className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${statusColor(
-                            order.status
-                          )}`}
-                        >
-                          {statusLabel(order.status)}
-                        </span>
-                      </div>
-
+<div className="w-[340px] flex flex-col gap-3 shrink-0 items-end">
                       <div className="flex flex-col gap-3">
                         <div onClick={(e) => e.stopPropagation()}>
                           {listing ? (
@@ -379,43 +432,9 @@ export default function OrdersPage() {
                           )}
                         </div>
 
-                        {activeTab === "seller" &&
-                          (order.clientId ? (
-                            <div
-                              className="bg-white rounded-lg px-3 py-2"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <p className="text-xs uppercase text-gray-500">Client</p>
-                              <UserRatingLink
-                                userId={order.clientId}
-                                fallbackName={order.clientName}
-                                className="mt-1"
-                              />
-                            </div>
-                          ) : (
-                            <div className="bg-white border border-dashed border-gray-300 rounded-lg p-3 text-sm text-gray-600">
-                              Client introuvable
-                            </div>
-                          ))}
+                        
 
-                        {activeTab === "client" &&
-                          (sellerUserId ? (
-                            <div
-                              className="bg-white rounded-lg px-3 py-2"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <p className="text-xs uppercase text-gray-500">Vendeur</p>
-                              <UserRatingLink
-                                userId={sellerUserId}
-                                fallbackName={sellerName}
-                                className="mt-1"
-                              />
-                            </div>
-                          ) : (
-                            <div className="bg-white border border-dashed border-gray-300 rounded-lg p-3 text-sm text-gray-600">
-                              Vendeur introuvable
-                            </div>
-                          ))}
+                        
                       </div>
                     </div>
                   </div>
