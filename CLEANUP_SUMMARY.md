@@ -1,0 +1,50 @@
+# CLEANUP_SUMMARY
+
+## Backend
+
+### Code cleanup
+- **High:** Centralize configuration (env loading, DB connection options, server port) instead of calling `dotenv.config()` in multiple modules; expose a typed config helper to reduce drift across `server.js`, `db.js`, and JWT consumers. 
+- **High:** Deduplicate JWT verification by routing all authenticated flows through the shared middleware rather than maintaining a separate `verifyToken` implementation in `authRoutes.js`, keeping authorization logic single-sourced. 
+- **Medium:** Introduce shared response/error utilities for the SQL-heavy route handlers (listings, orders, messages) to remove repeated try/catch blocks and ad-hoc status messages while keeping logging consistent.
+
+### Performance optimizations
+- **High:** Add pagination and field selection to unbounded queries that return user-owned data (message inbox/sent, buyer/seller orders) to prevent large result sets from overloading the database and API responses. 
+- **Medium:** Support searchable indexes or full-text search for the lowercased `LIKE` filters on listing titles/descriptions and city lookups to avoid sequential scans on the main listings table. 
+- **Low:** Cache or memoize category tree lookups and frequently reused listing joins (seller names, images) to trim repeated subqueries in list/detail endpoints.
+
+### Architecture improvements
+- **High:** Move raw SQL out of Express route files into domain services/repositories wrapped with validation and transaction helpers, so routes focus on HTTP concerns while data access is centralized. 
+- **Medium:** Enforce request schema validation (Joi/Zod/Celebrate) for listing/order/message/auth payloads to fail fast on invalid input and keep handlers lean. 
+- **Low:** Standardize domain-level error types (e.g., NotFound, Forbidden) to simplify downstream error mapping and improve observability.
+
+### Maintainability improvements
+- **High:** Add automated tests (unit plus integration with a transactional test DB) around auth, listings, orders, and messaging flows, which are currently untested, to guard against regressions during refactors. 
+- **Medium:** Document REST contracts (OpenAPI/Swagger) so backend and frontend stay aligned on required fields, status codes, and error shapes.
+
+### Security best practices
+- **High:** Tighten HTTP hardening (restrictive CORS origins, Helmet, rate limiting) around auth and messaging endpoints that currently allow broad access with minimal throttling. 
+- **High:** Validate and sanitize uploads with file-type/size checks, storage outside the web root, and malware scanning before exposing URLs from `uploadRoutes`. 
+- **High:** Add rate limiting and account lockout/backoff on login plus consistent authorization checks on ID-based actions to reduce brute force and horizontal-privilege risks. 
+- **Medium:** Introduce short-lived access tokens with refresh rotation and explicit secret management to limit blast radius if JWT secrets leak.
+
+## Frontend
+
+### Code cleanup
+- **High:** Split the monolithic `ApiService` into focused domain clients (auth, listings, orders, reviews) and extract shared normalization helpers to curb the growing single-file complexity. 
+- **Medium:** Consolidate normalization logic for listings/users into reusable utilities to avoid subtle divergences in data shape handling across components and hooks.
+
+### Performance optimizations
+- **High:** Add client-side caching (SWR/React Query) for frequently requested data (listings, categories, favorites, orders) rather than firing plain fetches on each render. 
+- **Medium:** Debounce and batch search/filter requests in the listing flows to reduce repeated network calls when users type or toggle filters rapidly.
+
+### Architecture improvements
+- **High:** Persist auth state securely (HTTP-only cookies or encrypted storage) and hydrate on load; today `ApiService` and `AuthContext` keep tokens in memory only, leading to lost sessions and inconsistent fetch headers. 
+- **Medium:** Wrap data-fetching routes with typed response guards and error boundaries to prevent UI crashes from unexpected shapes and to surface retry paths.
+
+### Maintainability improvements
+- **High:** Add component and integration tests (Jest/React Testing Library/Playwright) for auth flows, listing creation, and order management to stabilize the app directory pages. 
+- **Medium:** Establish shared UI primitives (buttons, form fields, modals) to reduce duplicated styling/logic across the app directory and improve consistency.
+
+### Security best practices
+- **High:** Use secure storage plus CSRF-aware session handling for authenticated requests; memory-only bearer tokens are vulnerable to loss and do not mitigate request forgery in browser contexts. 
+- **Medium:** Validate and sanitize user-supplied strings (search terms, form inputs) before rendering to prevent XSS when displaying data returned directly from the API.
