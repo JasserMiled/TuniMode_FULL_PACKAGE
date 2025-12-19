@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 import { ApiService } from "@/src/services/api";
 import { Order } from "@/src/models/Order";
 import { Protected } from "@/src/components/app/Protected";
@@ -11,6 +12,7 @@ import { Listing } from "@/src/models/Listing";
 import AppHeader from "@/src/components/AppHeader";
 import { Review } from "@/src/models/Review";
 import UserRatingLink from "@/src/components/UserRatingLink";
+import RatingStars from "@/src/components/RatingStars";
 
 export default function OrderDetailPage() {
   const params = useParams<{ id: string }>();
@@ -392,6 +394,17 @@ const renderActions = () => {
 
   const sellerUserId = listing?.userId ?? order?.sellerId ?? null;
   const sellerName = listing?.sellerName ?? order?.sellerName ?? undefined;
+  const getInitials = (name?: string | null) => {
+    if (!name) return "?";
+
+    const parts = name
+      .split(" ")
+      .map((part) => part.trim())
+      .filter(Boolean);
+
+    const initials = parts.map((part) => part[0]?.toUpperCase() ?? "").join("");
+    return initials.slice(0, 2) || "?";
+  };
 
 const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
   event.preventDefault();
@@ -678,22 +691,48 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
                     reviews.map((review) => (
                       <div
                         key={review.id}
-                        className="border rounded-lg p-3"
+                        className="border rounded-lg p-3 bg-white"
                       >
-                        <div className="flex justify-between">
-                          <p className="font-semibold">
-                            {review.reviewerName ??
-                              "Utilisateur"}
-                          </p>
-                          <span className="text-yellow-600">
-                            ⭐ {review.rating}/5
-                          </span>
+                        <div className="flex items-start gap-3">
+                          <div className="w-12 h-12 rounded-full bg-gray-100 border border-neutral-200 flex items-center justify-center overflow-hidden text-sm font-semibold text-neutral-600">
+                            {review.reviewerAvatarUrl ? (
+                              <img
+                                src={review.reviewerAvatarUrl}
+                                alt={`Avatar de ${review.reviewerName ?? "l'utilisateur"}`}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <span>{getInitials(review.reviewerName)}</span>
+                            )}
+                          </div>
+
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2">
+                              {review.reviewerId ? (
+                                <Link
+                                  href={`/profile/${review.reviewerId}`}
+                                  className="font-semibold text-base text-[#036BC3] hover:underline"
+                                >
+                                  {review.reviewerName ?? "Utilisateur"}
+                                </Link>
+                              ) : (
+                                <p className="font-semibold text-base text-[#036BC3]">
+                                  {review.reviewerName ?? "Utilisateur"}
+                                </p>
+                              )}
+                            </div>
+
+                            <div className="mt-1">
+                              <RatingStars rating={review.rating} size="sm" />
+                            </div>
+
+                            {review.comment && (
+                              <p className="text-sm mt-2 text-neutral-800">
+                                {review.comment}
+                              </p>
+                            )}
+                          </div>
                         </div>
-                        {review.comment && (
-                          <p className="text-sm mt-2">
-                            {review.comment}
-                          </p>
-                        )}
                       </div>
                     ))
                   )}
