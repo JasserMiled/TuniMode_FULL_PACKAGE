@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { ApiService } from "@/src/services/api";
@@ -14,6 +14,7 @@ import { Listing } from "@/src/models/Listing";
 import UserRatingLink from "@/src/components/UserRatingLink";
 
 export default function OrdersPage() {
+  const PAGE_SIZE = 5;
   const { user } = useAuth();
   const [clientOrders, setClientOrders] = useState<Order[]>([]);
   const [sellerOrders, setSellerOrders] = useState<Order[]>([]);
@@ -29,6 +30,8 @@ export default function OrdersPage() {
   const [sellerClientFilter, setSellerClientFilter] = useState<string>("");
   const [sellerModeFilter, setSellerModeFilter] = useState<string>("");
   const [clientStatusFilter, setClientStatusFilter] = useState<string | null>(null);
+  const [sellerPage, setSellerPage] = useState(1);
+  const [clientPage, setClientPage] = useState(1);
 
   const router = useRouter();
 
@@ -167,8 +170,56 @@ export default function OrdersPage() {
     return orders.filter((o) => o.status === status);
   };
 
-  const sellerFiltered = applySellerFilters(sellerOrders);
-  const clientFiltered = applyClientFilter(clientOrders, clientStatusFilter);
+  const sellerFiltered = useMemo(
+    () => applySellerFilters(sellerOrders),
+    [sellerOrders, sellerClientFilter, sellerModeFilter, sellerReferenceFilter, sellerStatusFilter]
+  );
+  const clientFiltered = useMemo(
+    () => applyClientFilter(clientOrders, clientStatusFilter),
+    [clientOrders, clientStatusFilter]
+  );
+
+  const sellerTotalPages = Math.max(1, Math.ceil(sellerFiltered.length / PAGE_SIZE));
+  const clientTotalPages = Math.max(1, Math.ceil(clientFiltered.length / PAGE_SIZE));
+
+  const paginateOrders = (orders: Order[], page: number) => {
+    const start = (page - 1) * PAGE_SIZE;
+    return orders.slice(start, start + PAGE_SIZE);
+  };
+
+  const sellerPaginated = useMemo(
+    () => paginateOrders(sellerFiltered, sellerPage),
+    [sellerFiltered, sellerPage]
+  );
+  const clientPaginated = useMemo(
+    () => paginateOrders(clientFiltered, clientPage),
+    [clientFiltered, clientPage]
+  );
+
+  useEffect(() => {
+    setSellerPage(1);
+  }, [sellerStatusFilter, sellerReferenceFilter, sellerClientFilter, sellerModeFilter, sellerOrders]);
+
+  useEffect(() => {
+    setClientPage(1);
+  }, [clientStatusFilter, clientOrders]);
+
+  useEffect(() => {
+    if (sellerPage > sellerTotalPages) {
+      setSellerPage(sellerTotalPages);
+    }
+  }, [sellerPage, sellerTotalPages]);
+
+  useEffect(() => {
+    if (clientPage > clientTotalPages) {
+      setClientPage(clientTotalPages);
+    }
+  }, [clientPage, clientTotalPages]);
+
+  const displayedOrders = activeTab === "seller" ? sellerPaginated : clientPaginated;
+  const totalPages = activeTab === "seller" ? sellerTotalPages : clientTotalPages;
+  const currentPage = activeTab === "seller" ? sellerPage : clientPage;
+  const totalOrders = activeTab === "seller" ? sellerFiltered.length : clientFiltered.length;
 
   return (
     <Protected>
@@ -250,20 +301,25 @@ export default function OrdersPage() {
           )}
 
           {/* ✅ LIST */}
-          {(activeTab === "seller" ? sellerFiltered : clientFiltered).map(
-            (order) => {
-              const listing = listingsMap[order.listingId];
-              const listingError = listingErrors[order.listingId];
-              const sellerUserId =
-                listing?.userId ?? listing?.sellerId ?? order.sellerId ?? null;
-              const sellerName = listing?.sellerName ?? order.sellerName ?? null;
+          {totalOrders === 0 && (
+            <div className="bg-white border border-dashed border-gray-300 rounded-lg p-6 text-center text-gray-600">
+              Aucune commande à afficher pour le moment.
+            </div>
+          )}
 
-              return (
-                <div
-                  key={order.id}
-                  className="bg-gray-100 rounded-xl p-4 mb-4 shadow-md hover:shadow cursor-pointer"
-                  onClick={() => router.push(`/orders/${order.id}`)}
-                >
+          {displayedOrders.map((order) => {
+            const listing = listingsMap[order.listingId];
+            const listingError = listingErrors[order.listingId];
+            const sellerUserId =
+              listing?.userId ?? listing?.sellerId ?? order.sellerId ?? null;
+            const sellerName = listing?.sellerName ?? order.sellerName ?? null;
+
+            return (
+              <div
+                key={order.id}
+                className="bg-gray-100 rounded-xl p-4 mb-4 shadow-md hover:shadow cursor-pointer"
+                onClick={() => router.push(`/orders/${order.id}`)}
+              >
 <div className="flex gap-4 items-start justify-between">
                     <div className="flex-1 min-w-0">
 					
@@ -440,7 +496,36 @@ export default function OrdersPage() {
                   </div>
                 </div>
               );
-            }
+            })}
+
+          {totalOrders > PAGE_SIZE && (
+            <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
+              <button
+                onClick={() =>
+                  activeTab === "seller"
+                    ? setSellerPage((prev) => Math.max(1, prev - 1))
+                    : setClientPage((prev) => Math.max(1, prev - 1))
+                }
+                disabled={currentPage === 1}
+                className="px-4 py-2 rounded-lg border border-neutral-300 bg-white text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Précédent
+              </button>
+              <p className="text-sm text-gray-600">
+                Page {currentPage} sur {totalPages}
+              </p>
+              <button
+                onClick={() =>
+                  activeTab === "seller"
+                    ? setSellerPage((prev) => Math.min(totalPages, prev + 1))
+                    : setClientPage((prev) => Math.min(totalPages, prev + 1))
+                }
+                disabled={currentPage === totalPages}
+                className="px-4 py-2 rounded-lg border border-neutral-300 bg-white text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Suivant
+              </button>
+            </div>
           )}
         </div>
       </main>
