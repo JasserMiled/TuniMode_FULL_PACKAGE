@@ -8,6 +8,42 @@ import { SellerStats } from "@/src/models/SellerStats";
 
 const baseURL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:4000";
 
+export const normalizeImageUrl = (url?: string | null) => {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+
+  const isAbsoluteHttp = /^https?:\/\//i.test(trimmed);
+  const base = new URL(baseURL);
+
+  if (trimmed.startsWith("/uploads")) {
+    return trimmed;
+  }
+
+  if (isAbsoluteHttp) {
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.origin === base.origin && parsed.pathname.startsWith("/uploads")) {
+        return parsed.pathname + parsed.search;
+      }
+      return trimmed;
+    } catch {
+      return trimmed;
+    }
+  }
+
+  try {
+    const resolved = new URL(trimmed, base);
+    if (resolved.origin === base.origin && resolved.pathname.startsWith("/uploads")) {
+      return resolved.pathname + resolved.search;
+    }
+  } catch {
+    // ignore and fallback
+  }
+
+  return trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+};
+
 let authToken: string | null = null;
 let currentUser: User | null = null;
 
@@ -68,12 +104,7 @@ const extractPagination = <T>(payload: unknown) => {
   };
 };
 
-const resolveImageUrl = (url?: string | null) => {
-  if (!url) return null;
-  if (url.startsWith("http://") || url.startsWith("https://")) return url;
-  const normalized = url.startsWith("/") ? url : `/${url}`;
-  return `${baseURL}${normalized}`;
-};
+const resolveImageUrl = (url?: string | null) => normalizeImageUrl(url);
 
 type UserLike = Partial<User> & {
   avatar_url?: string | null;
