@@ -1,7 +1,9 @@
 // src/routes/messageRoutes.js
 const express = require("express");
+const { z } = require("zod");
 const db = require("../db");
 const { authRequired } = require("../middleware/auth");
+const { validate } = require("../middleware/validation");
 const {
   parsePaginationParams,
   parseFieldsParam,
@@ -22,7 +24,20 @@ const accountCte = `
 /**
  * POST /api/messages
  */
-router.post("/", authRequired, async (req, res) => {
+const messageCreateSchema = z.object({
+  listing_id: z.preprocess((val) => {
+    if (val === undefined || val === null || val === "") return null;
+    const num = Number(val);
+    return Number.isNaN(num) ? val : num;
+  }, z.number().int().positive().nullable()),
+  receiver_id: z.preprocess((val) => {
+    const num = Number(val);
+    return Number.isNaN(num) ? val : num;
+  }, z.number().int().positive()),
+  content: z.string().trim().min(1),
+});
+
+router.post("/", authRequired, validate(messageCreateSchema), async (req, res) => {
   try {
     const { listing_id, receiver_id, content } = req.body;
 

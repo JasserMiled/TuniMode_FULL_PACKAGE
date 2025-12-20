@@ -1,12 +1,14 @@
 // src/routes/listingRoutes.js
 const express = require("express");
+const jwt = require("jsonwebtoken");
+const { z } = require("zod");
 const db = require("../db");
 const { authRequired, requireRole } = require("../middleware/auth");
+const { validate } = require("../middleware/validation");
 const { getCategoryWithChildren } = require("../services/categoryService");
 const { normalizeColors } = require("../services/colorService");
 const { generateListingReference } = require("../services/listingReferenceService");
 const { mergeListingsWithMeta, invalidateListingMeta } = require("../services/listingCacheService");
-const jwt = require("jsonwebtoken");
 const config = require("../config");
 const {
   parsePaginationParams,
@@ -71,6 +73,54 @@ const normalizeStringArray = (value) => {
   }
   return [];
 };
+
+const stringArrayInput = z
+  .union([z.array(z.string().trim().min(1)), z.string().trim().min(1)])
+  .optional();
+
+const categoryIdSchema = z.preprocess((val) => {
+  if (val === "" || val === null || val === undefined) return null;
+  const num = Number(val);
+  return Number.isNaN(num) ? val : num;
+}, z.number().int().positive().nullable());
+
+const priceSchema = z.preprocess((val) => {
+  if (val === undefined || val === null) return val;
+  return Number(val);
+}, z.number().min(0));
+
+const booleanInputSchema = z.preprocess((val) => {
+  if (val === undefined) return val;
+  if (typeof val === "string") {
+    return ["true", "1", "on", "yes"].includes(val.toLowerCase());
+  }
+  return Boolean(val);
+}, z.boolean());
+
+const listingCreateSchema = z.object({
+  title: z.string().trim().min(1).max(255),
+  description: z.string().trim().min(1),
+  price: priceSchema,
+  sizes: stringArrayInput,
+  colors: stringArrayInput,
+  condition: z.string().trim().min(1),
+  category_id: categoryIdSchema,
+  city: z.preprocess((val) => {
+    if (val === undefined) return val;
+    if (val === null) return null;
+    return String(val).trim();
+  }, z.string().trim().optional().nullable()),
+  delivery_available: booleanInputSchema.default(false),
+  images: z.array(z.string().trim().min(1)).optional(),
+});
+
+const listingUpdateSchema = listingCreateSchema.partial().extend({
+  delivery_available: booleanInputSchema.optional(),
+  status: z.preprocess((val) => {
+    if (val === undefined || val === null) return val;
+    return String(val).toLowerCase();
+  }, z.enum(["active", "paused", "deleted"]).optional()),
+});
 
 /* -------------------- GET /api/listings -------------------- */
 
@@ -225,7 +275,7 @@ router.get("/:id", async (req, res) => {
 
 /* -------------------- POST /api/listings -------------------- */
 
-router.post("/", authRequired, requireRole("seller"), async (req, res) => {
+router.post("/", authRequired, requireRole("seller"), validate(listingCreateSchema), async (req, res) => {
   try {
     const {
       title,
@@ -314,142 +364,127 @@ router.post("/", authRequired, requireRole("seller"), async (req, res) => {
 
 /* -------------------- PUT / DELETE -------------------- */
 
-router.put("/:id", authRequired, requireRole("seller"), async (req, res) => {
-  const listingId = req.params.id;
-  let transactionStarted = false;
+router.put(
+  "/:id",
+  authRequired,
+  requireRole("seller"),
+  validate(listingUpdateSchema),
+  async (req, res) => {
+    const listingId = req.params.id;
+    let transactionStarted = false;
 
-  try {
-    const existingRes = await db.query(
-      "SELECT * FROM listings WHERE id = $1",
-      [listingId]
-    );
+    try {
+      const existingRes = await db.query(
+        "SELECT * FROM listings WHERE id = $1",
+        [listingId]
+      );
 
-    const existing = existingRes.rows[0];
-    if (!existing) return res.status(404).json({ message: "Annonce introuvable" });
-    if (existing.seller_id !== req.user.id) {
-      return res.status(403).json({ message: "Accès refusé" });
-    }
+      const existing = existingRes.rows[0];
+      if (!existing) return res.status(404).json({ message: "Annonce introuvable" });
+      if (existing.seller_id !== req.user.id) {
+        return res.status(403).json({ message: "Accès refusé" });
+      }
 
-    const {
-      title,
-      description,
-      price,
-      sizes,
-      colors,
-      condition,
-      category_id,
-      city,
-      delivery_available,
-      status,
-      images,
-    } = req.body;
+      const {
+        title,
+        description,
+        price,
+        sizes,
+        colors,
+        condition,
+        category_id,
+        city,
+        delivery_available,
+        status,
+        images,
+      } = req.body;
 
-    const parsedPrice = price !== undefined ? Number(price) : Number(existing.price);
-    if (Number.isNaN(parsedPrice) || parsedPrice < 0) {
-      return res.status(400).json({ message: "Prix invalide" });
-    }
+      const parsedPrice = price ?? Number(existing.price);
+      const parsedCategoryId =
+        category_id !== undefined ? category_id : existing.category_id;
 
-    let parsedCategoryId = existing.category_id;
-    if (category_id !== undefined) {
-      if (category_id === null || category_id === "") {
-        parsedCategoryId = null;
-      } else {
-        const candidate = Number(category_id);
-        if (!Number.isInteger(candidate) || candidate <= 0) {
-          return res.status(400).json({ message: "Catégorie invalide" });
+      const parsedSizes = normalizeStringArray(sizes ?? existing.sizes);
+      const parsedColors = await normalizeColors(
+        normalizeStringArray(colors ?? existing.colors)
+      );
+
+      const deliveryAvailable =
+        delivery_available !== undefined
+          ? Boolean(delivery_available)
+          : existing.delivery_available;
+
+      const normalizedStatus = status ?? existing.status;
+
+      const gender = parsedCategoryId
+        ? await deriveGenderFromCategory(parsedCategoryId)
+        : existing.gender;
+
+      await db.query("BEGIN");
+      transactionStarted = true;
+
+      const result = await db.query(
+        `UPDATE listings
+         SET title = $1,
+             description = $2,
+             price = $3,
+             sizes = $4,
+             colors = $5,
+             condition = $6,
+             category_id = $7,
+             city = $8,
+             delivery_available = $9,
+             gender = $10,
+             status = $11,
+             updated_at = NOW()
+         WHERE id = $12
+         RETURNING *`,
+        [
+          title ?? existing.title,
+          description ?? existing.description,
+          parsedPrice,
+          parsedSizes,
+          parsedColors,
+          condition ?? existing.condition,
+          parsedCategoryId,
+          city ?? existing.city,
+          deliveryAvailable,
+          gender,
+          normalizedStatus,
+          listingId,
+        ]
+      );
+
+      if (Array.isArray(images)) {
+        await db.query("DELETE FROM listing_images WHERE listing_id = $1", [listingId]);
+
+        if (images.length) {
+          const values = images.map((_, idx) => `($1,$${idx * 2 + 2},$${idx * 2 + 3})`);
+          const params = [listingId, ...images.flatMap((url, idx) => [url, idx])];
+
+          await db.query(
+            `INSERT INTO listing_images (listing_id, url, sort_order)
+             VALUES ${values.join(",")}`,
+            params
+          );
         }
-        parsedCategoryId = candidate;
       }
-    }
 
-    const parsedSizes = normalizeStringArray(sizes ?? existing.sizes);
-    const parsedColors = await normalizeColors(
-      normalizeStringArray(colors ?? existing.colors)
-    );
+      await db.query("COMMIT");
+      transactionStarted = false;
 
-    const deliveryAvailable =
-      delivery_available !== undefined
-        ? Boolean(delivery_available)
-        : existing.delivery_available;
-
-    const allowedStatuses = ["active", "paused", "deleted"];
-    const normalizedStatus = status
-      ? String(status).toLowerCase()
-      : existing.status;
-
-    if (normalizedStatus && !allowedStatuses.includes(normalizedStatus)) {
-      return res.status(400).json({ message: "Statut invalide" });
-    }
-
-    const gender = parsedCategoryId
-      ? await deriveGenderFromCategory(parsedCategoryId)
-      : existing.gender;
-
-    await db.query("BEGIN");
-    transactionStarted = true;
-
-    const result = await db.query(
-      `UPDATE listings
-       SET title = $1,
-           description = $2,
-           price = $3,
-           sizes = $4,
-           colors = $5,
-           condition = $6,
-           category_id = $7,
-           city = $8,
-           delivery_available = $9,
-           gender = $10,
-           status = $11,
-           updated_at = NOW()
-       WHERE id = $12
-       RETURNING *`,
-      [
-        title ?? existing.title,
-        description ?? existing.description,
-        parsedPrice,
-        parsedSizes,
-        parsedColors,
-        condition ?? existing.condition,
-        parsedCategoryId,
-        city ?? existing.city,
-        deliveryAvailable,
-        gender,
-        normalizedStatus,
-        listingId,
-      ]
-    );
-
-    if (Array.isArray(images)) {
-      await db.query("DELETE FROM listing_images WHERE listing_id = $1", [listingId]);
-
-      if (images.length) {
-        const values = images.map((_, idx) => `($1,$${idx * 2 + 2},$${idx * 2 + 3})`);
-        const params = [listingId, ...images.flatMap((url, idx) => [url, idx])];
-
-        await db.query(
-          `INSERT INTO listing_images (listing_id, url, sort_order)
-           VALUES ${values.join(",")}`,
-          params
-        );
+      invalidateListingMeta(listingId);
+      res.json(result.rows[0]);
+    } catch (err) {
+      if (transactionStarted) {
+        await db.query("ROLLBACK");
       }
+
+      console.error("Failed to update listing", err);
+      const statusCode = err.statusCode || err.status || 500;
+      res.status(statusCode).json({ message: err.message || "Erreur serveur" });
     }
-
-    await db.query("COMMIT");
-    transactionStarted = false;
-
-    invalidateListingMeta(listingId);
-    res.json(result.rows[0]);
-  } catch (err) {
-    if (transactionStarted) {
-      await db.query("ROLLBACK");
-    }
-
-    console.error("Failed to update listing", err);
-    const statusCode = err.statusCode || err.status || 500;
-    res.status(statusCode).json({ message: err.message || "Erreur serveur" });
   }
-});
+);
 
 router.delete("/:id", authRequired, requireRole("seller"), async (req, res) => {
   const check = await db.query("SELECT seller_id FROM listings WHERE id = $1", [req.params.id]);
