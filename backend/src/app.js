@@ -1,7 +1,6 @@
 // src/app.js
 const express = require("express");
 const cors = require("cors");
-const path = require("path");
 const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
 
@@ -20,6 +19,7 @@ const sizeRoutes = require("./routes/sizeRoutes");
 const colorRoutes = require("./routes/colorRoutes");
 const adRoutes = require("./routes/adRoutes");
 const sellerRoutes = require("./routes/sellerRoutes");
+const { uploadsDir } = require("./config/storage");
 
 const app = express();
 app.disable("x-powered-by");
@@ -65,8 +65,15 @@ app.use((err, req, res, next) => {
   return next(err);
 });
 
-const uploadsDir = path.join(__dirname, "..", "uploads");
-app.use("/uploads", express.static(uploadsDir));
+app.use(
+  "/uploads",
+  express.static(uploadsDir, {
+    fallthrough: false,
+    immutable: true,
+    maxAge: "7d",
+    redirect: false,
+  }),
+);
 
 app.get("/", (req, res) => {
   res.json({ name: "TuniMode API", status: "OK" });
