@@ -2,6 +2,9 @@
 // Service utilitaire pour récupérer les catégories descendantes et filtrer les produits.
 
 const db = require("../db");
+const cache = require("../utils/cache");
+
+const CATEGORY_TREE_TTL_MS = 10 * 60 * 1000;
 
 /**
  * Retourne un tableau contenant l'identifiant fourni ainsi que tous ses
@@ -14,6 +17,12 @@ const db = require("../db");
 const getCategoryWithChildren = async (categoryId) => {
   if (!categoryId) {
     throw new Error("categoryId est requis");
+  }
+
+  const cacheKey = `category_tree:${categoryId}`;
+  const cached = cache.get(cacheKey);
+  if (cached) {
+    return cached;
   }
 
   const { rows } = await db.query(
@@ -32,7 +41,9 @@ const getCategoryWithChildren = async (categoryId) => {
     [categoryId]
   );
 
-  return rows.map((row) => row.id);
+  const ids = rows.map((row) => row.id);
+  cache.set(cacheKey, ids, CATEGORY_TREE_TTL_MS);
+  return ids;
 };
 
 /**
