@@ -7,6 +7,7 @@ const session = require("express-session");
 const RedisStore = require("connect-redis").default;
 const { createClient: createRedisClient } = require("redis");
 const csurf = require("csurf");
+const cookieParser = require("cookie-parser");
 const morgan = require("morgan");
 
 const config = require("./config");
@@ -95,22 +96,29 @@ if (config.security.session.redisUrl) {
   console.warn("Using in-memory session store. Configure REDIS_URL for production.");
 }
 
+// DEV vs PROD session cookie examples:
+// - DEV (localhost/http):   secure: false, sameSite: "lax", domain undefined
+// - PROD (HTTPS + domain):  secure: true, sameSite: "none", domain from SESSION_COOKIE_DOMAIN
+const sessionSameSite = config.isProduction ? "none" : "lax";
+
+const sessionCookie = {
+  httpOnly: true,
+  secure: config.isProduction,
+  sameSite: sessionSameSite,
+  maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+  domain: config.isProduction ? config.security.session.domain : undefined,
+};
+
 const sessionMiddleware = session({
   store: sessionStore,
   name: config.security.session.name,
   secret: config.security.session.secret,
   resave: false,
   saveUninitialized: false,
-  cookie: {
-    httpOnly: true,
-    secure: config.isProduction, // DEV: false for localhost, PROD: true behind HTTPS
-    sameSite: config.isProduction
-      ? "strict" // Switch to "lax" if strict blocks legitimate cross-site flows
-      : "lax",
-    maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
-  },
+  cookie: sessionCookie,
 });
 
+app.use(cookieParser(config.security.session.secret));
 app.use(sessionMiddleware);
 
 const jsonLimit = config.security.jsonLimit || "1mb";
@@ -121,7 +129,14 @@ const csrfProtection = csurf({
   cookie: false, // Tokens stored in session; session cookie stays HttpOnly
 });
 
-app.use(csrfProtection);
+const csrfIfMutative = (req, res, next) => {
+  const method = req.method?.toUpperCase();
+  const isMutative = ["POST", "PUT", "PATCH", "DELETE"].includes(method);
+  if (!isMutative) return next();
+  return csrfProtection(req, res, next);
+};
+
+app.use(csrfIfMutative);
 
 app.use(
   "/uploads",
@@ -137,7 +152,7 @@ app.get("/", (req, res) => {
   res.json({ name: "TuniMode API", status: "OK" });
 });
 
-app.get("/csrf", (req, res) => {
+app.get("/api/csrf-token", csrfProtection, (req, res) => {
   res.json({ csrfToken: req.csrfToken() });
 });
 
@@ -182,7 +197,9 @@ app.use((err, req, res, next) => {
     return res.status(403).json({ message: "Origin not allowed by CORS policy" });
   }
   if (err && err.code === "EBADCSRFTOKEN") {
-    return res.status(403).json({ message: "Échec de vérification CSRF" });
+    return res
+      .status(403)
+      .json({ message: "Échec de vérification CSRF : token manquant ou invalide." });
   }
   return next(err);
 });
