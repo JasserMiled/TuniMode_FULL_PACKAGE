@@ -86,6 +86,8 @@ export default function SellerStatsPage() {
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [listingsPage, setListingsPage] = useState(1);
   const [clientsPage, setClientsPage] = useState(1);
+  
+  const isSeller = (user?.role ?? "").toLowerCase() === "seller";
   const statsQuery = useQuery({
     ...sellerStatsQueryOptions(period),
     enabled: isSeller,
@@ -96,7 +98,6 @@ export default function SellerStatsPage() {
   const error =
     statsQuery.error instanceof Error ? statsQuery.error.message : null;
 
-  const isSeller = (user?.role ?? "").toLowerCase() === "seller";
 
   const sortedListings = useMemo(() => {
     if (!stats) return [];

@@ -119,19 +119,19 @@ export default function ProfilePage() {
     }
   }, [user]);
 
-  useEffect(() => {
-    if (!userId || Number.isNaN(userId)) {
-      setError("Identifiant utilisateur invalide");
-      return;
-    }
+useEffect(() => {
+  if (!userId || Number.isNaN(userId)) {
+    setError("Identifiant utilisateur invalide");
+    return;
+  }
 
-    authClient.fetchUserProfile(userId)
-      .then((profile) => {
-        setUser(profile);
-        setError(null);
-      })
-      .catch((e) => setError(e.message));
-  }, [userId]);
+  authClient.fetchUserProfile(userId)
+    .then((profile) => {
+      setUser(profile);
+      setError(null);
+    })
+    .catch((e) => setError(e.message));
+}, [userId]);
   
   useEffect(() => {
   if (!user) return;
