@@ -4,29 +4,11 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const { z } = require("zod");
 const userModel = require("../models/userModel");
+const { authRequired } = require("../middleware/auth");
 const { validate } = require("../middleware/validation");
 const config = require("../config");
 
 const router = express.Router();
-
-// Middleware pour vérifier et décoder un token JWT
-function verifyToken(req, res, next) {
-  const authHeader = req.headers.authorization || "";
-  const [scheme, token] = authHeader.split(" ");
-
-  if (scheme !== "Bearer" || !token) {
-    return res.status(401).json({ message: "Token manquant ou invalide" });
-  }
-
-  try {
-    const decoded = jwt.verify(token, config.jwt.secret);
-    req.user = decoded;
-    next();
-  } catch (err) {
-    console.error("JWT verification failed", err);
-    return res.status(401).json({ message: "Token invalide" });
-  }
-}
 
 function resolveUniqueConstraintMessage(err) {
   if (err.constraint === "users_email_key") {
@@ -277,7 +259,7 @@ router.post("/login", validate(loginSchema), async (req, res) => {
 
 // PUT /api/auth/me
 // Permet à l'utilisateur connecté de mettre à jour ses informations de compte
-router.put("/me", verifyToken, validate(updateMeSchema), async (req, res) => {
+router.put("/me", authRequired, validate(updateMeSchema), async (req, res) => {
   try {
     const {
       first_name,
@@ -358,7 +340,7 @@ router.get("/user/:id", (req, res) => {
 
 // DELETE /api/auth/me
 // Permet à l'utilisateur connecté de supprimer définitivement son compte
-router.delete("/me", verifyToken, async (req, res) => {
+router.delete("/me", authRequired, async (req, res) => {
   try {
     await userModel.deleteUserById(req.user.id);
     return res.json({ message: "Compte supprimé" });
@@ -368,5 +350,4 @@ router.delete("/me", verifyToken, async (req, res) => {
   }
 });
 
-router.verifyToken = verifyToken;
 module.exports = router;
