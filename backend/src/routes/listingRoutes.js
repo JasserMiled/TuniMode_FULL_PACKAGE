@@ -34,18 +34,18 @@ const genderByRootSlug = {
   enfants: "enfant",
 };
 
-async function getSellerForUser(userId) {
-  const { rows } = await db.query(
+async function getSellerForUser(userId, executor = db) {
+  const { rows } = await executor.query(
     "SELECT shop_name, created_at FROM sellers WHERE user_id = $1",
     [userId]
   );
   return rows[0] || {}; // ⚠️ optionnel
 }
 
-async function deriveGenderFromCategory(categoryId) {
+async function deriveGenderFromCategory(categoryId, executor = db) {
   if (!categoryId) return null;
 
-  const result = await db.query(
+  const result = await executor.query(
     `
     WITH RECURSIVE tree AS (
       SELECT id, slug, parent_id FROM categories WHERE id = $1
@@ -275,91 +275,100 @@ router.get("/:id", async (req, res) => {
 
 /* -------------------- POST /api/listings -------------------- */
 
-router.post("/", authRequired, requireRole("seller"), validate(listingCreateSchema), async (req, res) => {
-  try {
-    const {
-      title,
-      description,
-      price,
-      sizes,
-      colors,
-      condition,
-      category_id,
-      city,
-      delivery_available,
-      images,
-    } = req.body;
-
-    const seller = await getSellerForUser(req.user.id);
-    const parsedSizes = normalizeStringArray(sizes);
-    const parsedColors = await normalizeColors(normalizeStringArray(colors));
-    const gender = await deriveGenderFromCategory(category_id);
-
-    const countRes = await db.query(
-      "SELECT COUNT(*) FROM listings WHERE seller_id = $1",
-      [req.user.id]
-    );
-
-    const referenceCode = generateListingReference(
-      seller.shop_name || "",
-      req.user.id,
-      seller.created_at || new Date(),
-      Number(countRes.rows[0].count)
-    );
-
-    const listingRes = await db.query(
-      `
-      INSERT INTO listings
-      (seller_id, title, description, price, sizes, colors, gender, condition,
-       category_id, city, delivery_available, reference_code)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
-      RETURNING *
-      `,
-      [
-        req.user.id,
+router.post(
+  "/",
+  authRequired,
+  requireRole("seller"),
+  validate(listingCreateSchema),
+  async (req, res) => {
+    try {
+      const {
         title,
         description,
         price,
-        parsedSizes,
-        parsedColors,
-        gender,
+        sizes,
+        colors,
         condition,
-        category_id || null,
-        city || null,
-        Boolean(delivery_available),
-        referenceCode,
-      ]
-    );
+        category_id,
+        city,
+        delivery_available,
+        images,
+      } = req.body;
 
-    const listing = listingRes.rows[0];
+      const result = await db.withTransaction(async (client) => {
+        const seller = await getSellerForUser(req.user.id, client);
+        const parsedSizes = normalizeStringArray(sizes);
+        const parsedColors = await normalizeColors(normalizeStringArray(colors));
+        const gender = await deriveGenderFromCategory(category_id, client);
 
-    // ✅ FIX FINAL ICI
-    if (Array.isArray(images) && images.length > 0) {
-      const values = images.map(
-        (_, i) => `($1,$${i * 2 + 2},$${i * 2 + 3})`
-      );
+        const countRes = await client.query(
+          "SELECT COUNT(*) FROM listings WHERE seller_id = $1",
+          [req.user.id]
+        );
 
-      const params = [
-        listing.id,
-        ...images.flatMap((url, i) => [url, i]),
-      ];
+        const referenceCode = generateListingReference(
+          seller.shop_name || "",
+          req.user.id,
+          seller.created_at || new Date(),
+          Number(countRes.rows[0].count)
+        );
 
-      await db.query(
-        `
-        INSERT INTO listing_images (listing_id, url, sort_order)
-        VALUES ${values.join(",")}
-        `,
-        params
-      );
+        const listingRes = await client.query(
+          `
+          INSERT INTO listings
+          (seller_id, title, description, price, sizes, colors, gender, condition,
+           category_id, city, delivery_available, reference_code)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+          RETURNING *
+          `,
+          [
+            req.user.id,
+            title,
+            description,
+            price,
+            parsedSizes,
+            parsedColors,
+            gender,
+            condition,
+            category_id || null,
+            city || null,
+            Boolean(delivery_available),
+            referenceCode,
+          ]
+        );
+
+        const listing = listingRes.rows[0];
+
+        if (Array.isArray(images) && images.length > 0) {
+          const values = images.map(
+            (_, i) => `($1,$${i * 2 + 2},$${i * 2 + 3})`
+          );
+
+          const params = [
+            listing.id,
+            ...images.flatMap((url, i) => [url, i]),
+          ];
+
+          await client.query(
+            `
+            INSERT INTO listing_images (listing_id, url, sort_order)
+            VALUES ${values.join(",")}
+            `,
+            params
+          );
+        }
+
+        return listing;
+      });
+
+      invalidateListingMeta(result.id);
+      res.status(201).json(result);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Erreur serveur" });
     }
-
-    invalidateListingMeta(listing.id);
-    res.status(201).json(listing);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Erreur serveur" });
   }
-});
+);
 
 
 /* -------------------- PUT / DELETE -------------------- */
