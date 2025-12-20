@@ -49,6 +49,7 @@ const config = {
       secret: process.env.SESSION_SECRET,
       name: process.env.SESSION_NAME || "sid",
       redisUrl: process.env.REDIS_URL,
+      domain: process.env.SESSION_COOKIE_DOMAIN,
     },
     frontendOrigin: resolvedFrontendOrigin,
   },
