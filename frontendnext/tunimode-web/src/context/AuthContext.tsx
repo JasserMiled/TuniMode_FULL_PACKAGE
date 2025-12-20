@@ -3,10 +3,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { User } from "@/src/models/User";
 import { authClient } from "@/src/services/authClient";
+import { API_BASE_URL, fetchCsrfToken } from "@/src/services/httpClient";
+import { normalizeUser } from "@/src/services/normalizers";
 
 type AuthState = {
   user: User | null;
-  token: string | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<boolean>;
   register: (payload: {
@@ -22,7 +23,7 @@ type AuthState = {
     businessName?: string;
     dateOfBirth?: string;
   }) => Promise<{ ok: boolean; message?: string }>;
-  logout: () => void;
+  logout: () => Promise<void>;
   refreshUser: (user: User | null) => void;
 };
 
@@ -30,14 +31,12 @@ const AuthContext = createContext<AuthState | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(authClient.user ?? null);
-  const [token, setToken] = useState<string | null>(authClient.token ?? null);
   const [loading, setLoading] = useState(false);
 
   const login = useCallback(async (email: string, password: string) => {
     setLoading(true);
     const ok = await authClient.login({ email, password });
     setUser(authClient.user ?? null);
-    setToken(authClient.token ?? null);
     setLoading(false);
     return ok;
   }, []);
@@ -61,10 +60,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     return result;
   }, []);
 
-  const logout = useCallback(() => {
-    authClient.logout();
+  const logout = useCallback(async () => {
+    await authClient.logout();
     setUser(null);
-    setToken(null);
   }, []);
 
   const refreshUser = useCallback((updated: User | null) => {
@@ -72,15 +70,41 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   const value = useMemo(
-    () => ({ user, token, loading, login, logout, register, refreshUser }),
-    [user, token, loading, login, logout, register, refreshUser]
+    () => ({ user, loading, login, logout, register, refreshUser }),
+    [user, loading, login, logout, register, refreshUser]
   );
 
   useEffect(() => {
-    if (token && user) {
-      authClient.setAuth(token, user);
-    }
-  }, [token, user]);
+    const bootstrap = async () => {
+      setLoading(true);
+      try {
+        await fetchCsrfToken();
+      } catch (err) {
+        console.warn("CSRF bootstrap failed", err);
+      }
+
+      try {
+        const res = await fetch(`${API_BASE_URL}/auth/me`, { credentials: "include" });
+        if (res.ok) {
+          const payload = (await res.json()) as { user?: User };
+          if (payload.user) {
+            const normalized = normalizeUser(payload.user);
+            authClient.setAuth(normalized);
+            setUser(normalized);
+          }
+        } else {
+          setUser(null);
+        }
+      } catch (err) {
+        console.warn("Session bootstrap failed", err);
+        setUser(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    void bootstrap();
+  }, []);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

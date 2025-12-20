@@ -5,7 +5,7 @@ import {
   API_BASE_URL,
   PaginatedPayload,
   extractPagination,
-  getAuthToken,
+  ensureCsrfToken,
   getCurrentUser,
   handleResponse,
   jsonHeaders,
@@ -50,7 +50,7 @@ export const listingsClient = {
     const url = queryParams.toString()
       ? `${API_BASE_URL}/api/listings?${queryParams.toString()}`
       : `${API_BASE_URL}/api/listings`;
-    const res = await fetch(url, { headers: jsonHeaders() });
+    const res = await fetch(url, { headers: jsonHeaders(), credentials: "include" });
     const data = await handleResponse<Listing[] | PaginatedPayload<ListingLike>>(
       res,
       "Erreur lors du chargement des annonces"
@@ -60,7 +60,8 @@ export const listingsClient = {
 
   async fetchListingDetail(id: number): Promise<Listing> {
     const res = await fetch(`${API_BASE_URL}/api/listings/${id}`, {
-      headers: jsonHeaders(!!getAuthToken()),
+      headers: jsonHeaders(),
+      credentials: "include",
     });
     const data = await handleResponse<Listing>(res, "Annonce introuvable");
     return normalizeListing(data);
@@ -94,6 +95,7 @@ export const listingsClient = {
 
     const res = await fetch(url, {
       headers: jsonHeaders(),
+      credentials: "include",
     });
 
     const data = await handleResponse<Listing[] | PaginatedPayload<ListingLike>>(
@@ -125,9 +127,11 @@ export const listingsClient = {
     status?: string;
     images?: string[];
   }): Promise<boolean> {
+    await ensureCsrfToken();
     const res = await fetch(`${API_BASE_URL}/api/listings/${payload.id}`, {
       method: "PUT",
       headers: jsonHeaders(true),
+      credentials: "include",
       body: JSON.stringify({
         title: payload.title,
         description: payload.description,
@@ -146,17 +150,21 @@ export const listingsClient = {
   },
 
   async deleteListing(id: number): Promise<boolean> {
+    await ensureCsrfToken();
     const res = await fetch(`${API_BASE_URL}/api/listings/${id}`, {
       method: "DELETE",
       headers: jsonHeaders(true),
+      credentials: "include",
     });
     return res.status === 200;
   },
 
   async deleteListingPermanently(id: number): Promise<boolean> {
+    await ensureCsrfToken();
     const res = await fetch(`${API_BASE_URL}/api/listings/${id}/permanent`, {
       method: "DELETE",
       headers: jsonHeaders(true),
+      credentials: "include",
     });
     return res.status === 200;
   },
@@ -173,9 +181,11 @@ export const listingsClient = {
     images?: string[];
     deliveryAvailable?: boolean;
   }): Promise<boolean> {
+    await ensureCsrfToken();
     const res = await fetch(`${API_BASE_URL}/api/listings`, {
       method: "POST",
       headers: jsonHeaders(true),
+      credentials: "include",
       body: JSON.stringify({
         title: payload.title,
         description: payload.description,
@@ -195,6 +205,7 @@ export const listingsClient = {
   async fetchCategoryTree(): Promise<Category[]> {
     const res = await fetch(`${API_BASE_URL}/api/categories/tree`, {
       headers: jsonHeaders(),
+      credentials: "include",
     });
     return handleResponse<Category[]>(res, "Impossible de charger les catégories");
   },
@@ -202,6 +213,7 @@ export const listingsClient = {
   async fetchSizesForCategory(categoryId: number): Promise<string[]> {
     const res = await fetch(`${API_BASE_URL}/api/sizes?category_id=${categoryId}`, {
       headers: jsonHeaders(),
+      credentials: "include",
     });
     const data = await handleResponse<Array<{ label?: string }>>(
       res,
@@ -215,6 +227,7 @@ export const listingsClient = {
   async fetchColors(): Promise<ColorOption[]> {
     const res = await fetch(`${API_BASE_URL}/api/colors`, {
       headers: jsonHeaders(),
+      credentials: "include",
     });
     const data = await handleResponse<
       Array<{ id?: number; name?: string; hex_code?: string | null; hex?: string | null }>
@@ -246,6 +259,7 @@ export const listingsClient = {
 
     const res = await fetch(url, {
       headers: jsonHeaders(true),
+      credentials: "include",
     });
     const data = await handleResponse<FavoriteCollections>(
       res,
@@ -273,33 +287,41 @@ export const listingsClient = {
   },
 
   async addFavoriteListing(listingId: number): Promise<boolean> {
+    await ensureCsrfToken();
     const res = await fetch(`${API_BASE_URL}/api/favorites/listings/${listingId}`, {
       method: "POST",
       headers: jsonHeaders(true),
+      credentials: "include",
     });
     return res.ok;
   },
 
   async removeFavoriteListing(listingId: number): Promise<boolean> {
+    await ensureCsrfToken();
     const res = await fetch(`${API_BASE_URL}/api/favorites/listings/${listingId}`, {
       method: "DELETE",
       headers: jsonHeaders(true),
+      credentials: "include",
     });
     return res.ok;
   },
 
   async addFavoriteSeller(sellerId: number): Promise<boolean> {
+    await ensureCsrfToken();
     const res = await fetch(`${API_BASE_URL}/api/favorites/sellers/${sellerId}`, {
       method: "POST",
       headers: jsonHeaders(true),
+      credentials: "include",
     });
     return res.ok;
   },
 
   async removeFavoriteSeller(sellerId: number): Promise<boolean> {
+    await ensureCsrfToken();
     const res = await fetch(`${API_BASE_URL}/api/favorites/sellers/${sellerId}`, {
       method: "DELETE",
       headers: jsonHeaders(true),
+      credentials: "include",
     });
     return res.ok;
   },

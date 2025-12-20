@@ -3,6 +3,11 @@ const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
+const session = require("express-session");
+const RedisStore = require("connect-redis").default;
+const { createClient: createRedisClient } = require("redis");
+const csurf = require("csurf");
+const morgan = require("morgan");
 
 const config = require("./config");
 const authRoutes = require("./routes/authRoutes");
@@ -19,10 +24,16 @@ const sizeRoutes = require("./routes/sizeRoutes");
 const colorRoutes = require("./routes/colorRoutes");
 const adRoutes = require("./routes/adRoutes");
 const sellerRoutes = require("./routes/sellerRoutes");
+const { authRequired } = require("./middleware/auth");
 const { uploadsDir } = require("./config/storage");
 
 const app = express();
 app.disable("x-powered-by");
+if (config.isProduction) {
+  // Needed so secure cookies + proxy (e.g. Render/Heroku) work correctly
+  app.set("trust proxy", 1);
+}
+
 const allowedOrigins = config.security.corsOrigins;
 const hasCorsWhitelist = Array.isArray(allowedOrigins) && allowedOrigins.length > 0;
 const corsOptions = {
@@ -33,6 +44,7 @@ const corsOptions = {
     return callback(new Error("Not allowed by CORS"));
   },
   credentials: true,
+  allowedHeaders: ["Content-Type", "X-CSRF-Token"],
   optionsSuccessStatus: 204,
 };
 
@@ -54,16 +66,62 @@ const messagesLimiter = rateLimit({
 
 app.use(helmet());
 app.use(cors(corsOptions));
+app.use(morgan("combined"));
+
+const memoryStore = new session.MemoryStore();
+let sessionStore = memoryStore;
+let redisClient;
+if (config.security.session.redisUrl) {
+  redisClient = createRedisClient({ url: config.security.session.redisUrl });
+  redisClient.on("error", (err) => console.error("Redis error", err));
+
+  const candidateStore = new RedisStore({
+    client: redisClient,
+    prefix: "sess:",
+  });
+
+  redisClient
+    .connect()
+    .then(() => {
+      sessionStore = candidateStore;
+      sessionMiddleware.store = candidateStore;
+      console.info("Redis session store connected");
+    })
+    .catch((err) => {
+      console.error("Redis connection failed, using in-memory sessions instead", err);
+    });
+} else {
+  // ⚠️ Only for local development. Does not scale or persist.
+  console.warn("Using in-memory session store. Configure REDIS_URL for production.");
+}
+
+const sessionMiddleware = session({
+  store: sessionStore,
+  name: config.security.session.name,
+  secret: config.security.session.secret,
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    secure: config.isProduction, // DEV: false for localhost, PROD: true behind HTTPS
+    sameSite: config.isProduction
+      ? "strict" // Switch to "lax" if strict blocks legitimate cross-site flows
+      : "lax",
+    maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+  },
+});
+
+app.use(sessionMiddleware);
+
 const jsonLimit = config.security.jsonLimit || "1mb";
 app.use(express.json({ limit: jsonLimit }));
 app.use(express.urlencoded({ extended: true, limit: jsonLimit }));
 
-app.use((err, req, res, next) => {
-  if (err && err.message === "Not allowed by CORS") {
-    return res.status(403).json({ message: "Origin not allowed by CORS policy" });
-  }
-  return next(err);
+const csrfProtection = csurf({
+  cookie: false, // Tokens stored in session; session cookie stays HttpOnly
 });
+
+app.use(csrfProtection);
 
 app.use(
   "/uploads",
@@ -79,7 +137,30 @@ app.get("/", (req, res) => {
   res.json({ name: "TuniMode API", status: "OK" });
 });
 
+app.get("/csrf", (req, res) => {
+  res.json({ csrfToken: req.csrfToken() });
+});
+
+app.get("/me", (req, res) => {
+  if (!req.session?.user) {
+    return res.status(401).json({ message: "Non authentifié" });
+  }
+  return res.json({ user: req.session.user });
+});
+
+app.post("/api/update-profile", authRequired, (req, res) => {
+  // This is a minimal demo endpoint showing session + CSRF enforcement
+  return res.json({
+    message: "Profile update accepted",
+    changes: req.body,
+    user: req.session.user,
+  });
+});
+
+app.use("/auth/login", loginLimiter);
 app.use("/api/auth/login", loginLimiter);
+
+app.use("/auth", authRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api", profileRoutes);
 app.use("/api/listings", listingRoutes);
@@ -95,5 +176,15 @@ app.use("/api/sizes", sizeRoutes);
 app.use("/api/colors", colorRoutes);
 app.use("/api/ads", adRoutes);
 app.use("/api/sellers", sellerRoutes);
+
+app.use((err, req, res, next) => {
+  if (err && err.message === "Not allowed by CORS") {
+    return res.status(403).json({ message: "Origin not allowed by CORS policy" });
+  }
+  if (err && err.code === "EBADCSRFTOKEN") {
+    return res.status(403).json({ message: "Échec de vérification CSRF" });
+  }
+  return next(err);
+});
 
 module.exports = app;

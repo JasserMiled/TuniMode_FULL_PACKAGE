@@ -1,30 +1,46 @@
 import { User } from "@/src/models/User";
 
 export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:4000";
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
 
-let authToken: string | null = null;
+let csrfToken: string | null = null;
 let currentUser: User | null = null;
 
-export const getAuthToken = () => authToken;
 export const getCurrentUser = () => currentUser;
 
-export const setAuthContext = (token: string | null, user?: User | null) => {
-  authToken = token;
-  if (user !== undefined) {
-    currentUser = user;
-  }
+export const setAuthContext = (user: User | null) => {
+  currentUser = user;
 };
 
 export const clearAuthContext = () => {
-  authToken = null;
   currentUser = null;
 };
 
-export const jsonHeaders = (withAuth = false) => {
+export const setCsrfToken = (token: string | null) => {
+  csrfToken = token;
+};
+
+export const fetchCsrfToken = async (): Promise<string> => {
+  const res = await fetch(`${API_BASE_URL}/csrf`, {
+    credentials: "include",
+  });
+  if (!res.ok) {
+    throw new Error("Impossible de récupérer le token CSRF");
+  }
+  const data = (await res.json()) as { csrfToken?: string };
+  if (!data.csrfToken) {
+    throw new Error("Réponse CSRF invalide");
+  }
+  csrfToken = data.csrfToken;
+  return csrfToken;
+};
+
+export const ensureCsrfToken = async () => csrfToken ?? fetchCsrfToken();
+
+export const jsonHeaders = (csrfRequired = false) => {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (withAuth && authToken) {
-    headers["Authorization"] = `Bearer ${authToken}`;
+  if (csrfRequired && csrfToken) {
+    headers["X-CSRF-Token"] = csrfToken;
   }
   return headers;
 };

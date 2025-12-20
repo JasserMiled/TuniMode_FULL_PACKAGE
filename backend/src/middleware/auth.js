@@ -1,26 +1,16 @@
 // src/middleware/auth.js
-const jwt = require("jsonwebtoken");
-const config = require("../config");
-
-// Authenticate requests by validating JWT tokens sent via the Authorization header.
 function authRequired(req, res, next) {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return res.status(401).json({ message: "Token manquant" });
+  if (!req.session || !req.session.user) {
+    return res.status(401).json({ message: "Authentification requise" });
   }
-  const token = authHeader.substring(7);
 
-  try {
-    const payload = jwt.verify(token, config.jwt.secret);
-    const allowedRoles = ["seller", "client", "admin"];
-    if (!allowedRoles.includes(payload.role)) {
-      return res.status(403).json({ message: "Accès refusé" });
-    }
-    req.user = payload; // { id, role }
-    next();
-  } catch (err) {
-    return res.status(401).json({ message: "Token invalide" });
+  const allowedRoles = ["seller", "client", "admin"];
+  if (!allowedRoles.includes(req.session.user.role)) {
+    return res.status(403).json({ message: "Accès refusé" });
   }
+
+  req.user = req.session.user;
+  next();
 }
 
 function requireRole(...roles) {

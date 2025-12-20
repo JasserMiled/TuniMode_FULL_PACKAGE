@@ -5,11 +5,11 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/uploads/:path*",
-        destination: "http://localhost:4000/uploads/:path*",
+        destination: "http://localhost:8080/uploads/:path*",
       },
       {
         source: "/api/:path*",
-        destination: "http://localhost:4000/:path*",
+        destination: "http://localhost:8080/:path*",
       },
     ];
   },

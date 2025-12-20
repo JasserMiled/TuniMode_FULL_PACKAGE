@@ -1,4 +1,4 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL;
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
 
 export async function fetchListings(params = {}) {
   const query = new URLSearchParams(
@@ -10,7 +10,9 @@ export async function fetchListings(params = {}) {
     }, {})
   );
 
-  const res = await fetch(`${API_BASE}/api/listings?${query.toString()}`); // ✅ SANS credentials
+  const res = await fetch(`${API_BASE}/api/listings?${query.toString()}`, {
+    credentials: "include",
+  });
 
   if (!res.ok) {
     throw new Error("Failed to fetch listings");
@@ -18,4 +20,3 @@ export async function fetchListings(params = {}) {
 
   return res.json();
 }
-

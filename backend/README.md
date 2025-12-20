@@ -6,8 +6,15 @@ Backend Node.js/Express + PostgreSQL pour la marketplace TuniMode.
 
 npm install
 
-Copier .env.example en .env et ajuster DATABASE_URL + JWT_SECRET.
-Définir CORS_ORIGINS (URLs autorisées, séparées par des virgules) et JSON_BODY_LIMIT (par exemple 1mb) si nécessaire.
+Copier .env.example en .env et configurer au minimum :
+
+- DATABASE_URL
+- SESSION_SECRET (clé forte pour signer les cookies de session)
+- FRONTEND_ORIGIN (URL complète du front en production)
+- CORS_ORIGINS (liste des origines autorisées, séparées par des virgules)
+- REDIS_URL (recommandé en production pour stocker les sessions ; sans cela, un MemoryStore non persistant est utilisé en dev)
+- SESSION_NAME (optionnel, nom du cookie de session)
+- JSON_BODY_LIMIT (optionnel, ex: 1mb)
 
 Créer la base PostgreSQL puis exécuter :
 
@@ -21,4 +28,4 @@ psql -d tunimode -f sql/create_reviews_table.sql
 
 npm run dev
 
-API sur http://localhost:4000
+API sur http://localhost:8080 (configurable via PORT)
