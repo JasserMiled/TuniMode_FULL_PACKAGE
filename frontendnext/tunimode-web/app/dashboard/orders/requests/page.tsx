@@ -1,22 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ApiService } from "@/src/services/api";
 import { Order } from "@/src/models/Order";
 import { Protected } from "@/src/components/app/Protected";
+import { ordersClient } from "@/src/services/ordersClient";
 
 export default function OrderRequestsPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    ApiService.fetchSellerOrders()
+    ordersClient.fetchSellerOrders()
       .then(setOrders)
       .catch((e) => setError(e.message));
   }, []);
 
   const updateStatus = (id: number, status: string) => {
-    ApiService.updateSellerOrderStatus(id, status)
+    ordersClient.updateSellerOrderStatus(id, status)
       .then((updated) => setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o))))
       .catch((e) => setError(e.message));
   };

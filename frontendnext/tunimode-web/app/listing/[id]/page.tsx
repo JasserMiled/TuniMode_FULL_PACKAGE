@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ApiService } from "@/src/services/api";
 import { Listing } from "@/src/models/Listing";
 import { User } from "@/src/models/User";
 import { useAuth } from "@/src/context/AuthContext";
+import { authClient } from "@/src/services/authClient";
+import { listingsClient } from "@/src/services/listingsClient";
+import { ordersClient } from "@/src/services/ordersClient";
 import AppHeader from "@/src/components/AppHeader";
 import ListingsGrid from "@/src/components/ListingsGrid";
 import OrderModal from "@/src/components/OrderModal";
@@ -52,12 +54,12 @@ const [seller, setSeller] = useState<User | null>(null);
 
     try {
       setError(null);
-      const data = await ApiService.fetchListingDetail(id);
+      const data = await listingsClient.fetchListingDetail(id);
       setListing(data);
       setSelectedImage(data.imageUrls?.[0] ?? data.imageUrl ?? null);
 
 if (data.sellerId) {
-  const res = await ApiService.fetchUserListings(data.sellerId);
+  const res = await listingsClient.fetchUserListings(data.sellerId);
   setSellerListings(res.filter((x) => x.id !== id));
 }
     } catch (e: any) {
@@ -73,7 +75,7 @@ if (data.sellerId) {
 useEffect(() => {
   if (!listing?.userId) return;
 
-  ApiService.fetchUserProfile(listing.userId).then(setSeller);
+  authClient.fetchUserProfile(listing.userId).then(setSeller);
 }, [listing?.userId]);
   useEffect(() => {
     if (listing?.sizes?.length) {
@@ -90,7 +92,7 @@ useEffect(() => {
     }
 
     try {
-      const favorites = await ApiService.fetchFavorites();
+      const favorites = await listingsClient.fetchFavorites();
 
       setIsFavoriteListing(
         favorites.listings.some((fav) => fav.id === listing.id)
@@ -156,8 +158,8 @@ useEffect(() => {
 
     try {
       const ok = nextState
-        ? await ApiService.addFavoriteListing(listing.id)
-        : await ApiService.removeFavoriteListing(listing.id);
+        ? await listingsClient.addFavoriteListing(listing.id)
+        : await listingsClient.removeFavoriteListing(listing.id);
 
       if (!ok) {
         throw new Error("Impossible de mettre à jour les favoris.");
@@ -185,8 +187,8 @@ useEffect(() => {
 
   try {
     const ok = nextState
-      ? await ApiService.addFavoriteSeller(seller.sellerId)   // ✅ sellers.id
-      : await ApiService.removeFavoriteSeller(seller.sellerId);
+      ? await listingsClient.addFavoriteSeller(seller.sellerId)   // ✅ sellers.id
+      : await listingsClient.removeFavoriteSeller(seller.sellerId);
 
     if (!ok) {
       throw new Error("Impossible de mettre à jour les favoris vendeur.");
@@ -217,7 +219,7 @@ useEffect(() => {
     setIsOrdering(true);
 
     try {
-      await ApiService.createOrder({
+      await ordersClient.createOrder({
         listingId: listing.id,
         quantity: orderQuantity,
         receptionMode: deliveryMode,
@@ -245,7 +247,7 @@ useEffect(() => {
     setIsDeleting(true);
     setActionError(null);
     try {
-      const ok = await ApiService.deleteListing(listing.id);
+      const ok = await listingsClient.deleteListing(listing.id);
       if (ok) {
         router.push("/dashboard/listings");
       } else {
@@ -269,7 +271,7 @@ useEffect(() => {
     setActionError(null);
 
     try {
-      const ok = await ApiService.deleteListingPermanently(listing.id);
+      const ok = await listingsClient.deleteListingPermanently(listing.id);
 
       if (ok) {
         router.push("/dashboard/listings");

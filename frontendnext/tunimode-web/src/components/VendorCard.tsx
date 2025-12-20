@@ -2,9 +2,9 @@
 
 import { KeyboardEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ApiService } from "@/src/services/api";
 import Button from "@/src/components/Button";
 import RatingStars from "@/src/components/RatingStars";
+import { authClient } from "@/src/services/authClient";
 
 type Props = {
   userId: number;
@@ -40,7 +40,7 @@ export default function VendorCard({
 
   // Fetch basic profile + avatar
   useEffect(() => {
-    ApiService.fetchUserProfile(userId).then((profile) => {
+    authClient.fetchUserProfile(userId).then((profile) => {
       setSellerName(profile.name);
       setSellerAddress(profile.address ?? null);
       setAvatar(profile.avatarUrl ?? null);

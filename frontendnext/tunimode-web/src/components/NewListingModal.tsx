@@ -6,9 +6,9 @@ import { useRouter } from "next/navigation";
 
 import ImageUploader from "@/src/components/ImageUploader";
 import { useAuth } from "@/src/context/AuthContext";
-import { ApiService, type ColorOption } from "@/src/services/api";
 import { uploadImage } from "@/src/services/uploadService";
 import { Listing } from "@/src/models/Listing";
+import { listingsClient, type ColorOption } from "@/src/services/listingsClient";
 
 type Category = {
   id: number;
@@ -89,7 +89,7 @@ export default function NewListingModal({
     if (!user || !isSeller || !open) return;
 
     setCategoryLoading(true);
-    ApiService.fetchCategoryTree()
+    listingsClient.fetchCategoryTree()
       .then((data) => {
         setCategories(data);
         setCategoryError(null);
@@ -105,7 +105,7 @@ export default function NewListingModal({
     setColorsLoading(true);
     setColorsError(null);
 
-    ApiService.fetchColors()
+    listingsClient.fetchColors()
       .then((data) => {
         setColorOptions(data);
         setColors((prev) => prev.filter((color) => data.some((c) => c.name === color)));
@@ -124,7 +124,7 @@ export default function NewListingModal({
     setSizesLoading(true);
     setSizesError(null);
 
-    ApiService.fetchSizesForCategory(categoryId)
+    listingsClient.fetchSizesForCategory(categoryId)
       .then((list) => {
         setSizeOptions(list);
         setSizes((prev) => prev.filter((size) => list.includes(size)));
@@ -222,12 +222,12 @@ export default function NewListingModal({
     };
 
     const ok = isEditMode && listing
-      ? await ApiService.updateListing({
+      ? await listingsClient.updateListing({
           id: listing.id,
           ...payload,
           ...(listing.isDeleted ? { status: "active" as const } : {}),
         })
-      : await ApiService.createListing(payload);
+      : await listingsClient.createListing(payload);
 
     if (!ok) {
       setError(

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { ColorOption } from "@/src/services/api";
+import type { ColorOption } from "@/src/services/listingsClient";
 
 type Props = {
   options: ColorOption[];

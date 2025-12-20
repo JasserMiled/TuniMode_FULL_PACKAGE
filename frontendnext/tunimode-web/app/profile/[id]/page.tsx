@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { ApiService } from "@/src/services/api";
 import { User } from "@/src/models/User";
 import { Listing } from "@/src/models/Listing";
 import ListingsGrid from "@/src/components/ListingsGrid";
@@ -14,6 +13,9 @@ import TabMenu from "@/src/components/TabMenu";
 import RatingStars from "@/src/components/RatingStars";
 import { Review } from "@/src/models/Review";
 import Link from "next/link";
+import { authClient } from "@/src/services/authClient";
+import { listingsClient } from "@/src/services/listingsClient";
+import { reviewsClient } from "@/src/services/reviewsClient";
 
 
 export default function ProfilePage() {
@@ -45,7 +47,7 @@ export default function ProfilePage() {
       return;
     }
 
-    ApiService.fetchUserProfile(userId)
+    authClient.fetchUserProfile(userId)
       .then((profile) => {
         setUser(profile);
         setError(null);
@@ -71,7 +73,7 @@ export default function ProfilePage() {
       setListingsLoading(true);
 
       try {
-        const data = await ApiService.fetchUserListings(userId, {
+        const data = await listingsClient.fetchUserListings(userId, {
           limit: LISTINGS_PAGE_SIZE,
           offset: pageToLoad * LISTINGS_PAGE_SIZE,
         });
@@ -98,7 +100,7 @@ export default function ProfilePage() {
       setReviewsLoading(true);
 
       try {
-        const data = await ApiService.fetchUserReviews(userId, {
+        const data = await reviewsClient.fetchUserReviews(userId, {
           limit: REVIEWS_PAGE_SIZE,
           offset: pageToLoad * REVIEWS_PAGE_SIZE,
         });

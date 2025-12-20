@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Protected } from "@/src/components/app/Protected";
 import { useAuth } from "@/src/context/AuthContext";
-import { ApiService } from "@/src/services/api";
 import AppHeader from "@/src/components/AppHeader";
 import TabMenu from "@/src/components/TabMenu";
+import { authClient } from "@/src/services/authClient";
+import { resolveImageUrl } from "@/src/services/normalizers";
 
 const MAX_IMAGE_SIZE = 2 * 1024 * 1024; // 2MB
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -46,7 +47,7 @@ const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const avatarUrl = useMemo(
     () =>
       user?.avatarUrl
-        ? ApiService.resolveImageUrl(user.avatarUrl) ?? user.avatarUrl
+        ? resolveImageUrl(user.avatarUrl) ?? user.avatarUrl
         : null,
     [user?.avatarUrl]
   );
@@ -104,11 +105,11 @@ const hasSecurityChanges =
       let avatarUrlToSend: string | undefined;
 
       if (avatarFile) {
-        const url = await ApiService.uploadProfileImage(avatarFile);
-        avatarUrlToSend = ApiService.resolveImageUrl(url) ?? url;
+        const url = await authClient.uploadProfileImage(avatarFile);
+        avatarUrlToSend = resolveImageUrl(url) ?? url;
       }
 
-      const updated = await ApiService.updateProfile({
+      const updated = await authClient.updateProfile({
         name,
         address,
         description: user?.role === "seller" ? description : undefined,
@@ -140,7 +141,7 @@ const hasSecurityChanges =
     setError(null);
     setMessage(null);
 
-    const updated = await ApiService.updateProfile({
+    const updated = await authClient.updateProfile({
       email,
       phone,
       currentPassword: hasValidPasswordChange ? currentPassword : undefined,
@@ -165,7 +166,7 @@ const hasSecurityChanges =
     if (!confirm("Voulez-vous vraiment supprimer votre compte ?")) return;
 
     try {
-      await ApiService.deleteAccount();
+      await authClient.deleteAccount();
       logout();
     } catch (e) {
       setError((e as Error).message);

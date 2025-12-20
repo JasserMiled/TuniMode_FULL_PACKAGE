@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { SearchFilters } from "@/src/context/SearchContext";
-import { ApiService } from "@/src/services/api";
 import { Category } from "@/src/models/Category";
+import { listingsClient } from "@/src/services/listingsClient";
 
 const findCategoryName = (tree: Category[], targetId: number): string | null => {
   for (const category of tree) {
@@ -65,7 +65,7 @@ export default function ActiveFiltersSummary({ filters, onRemove }: ActiveFilter
       setCategoryError(null);
 
       try {
-        const categories = await ApiService.fetchCategoryTree();
+        const categories = await listingsClient.fetchCategoryTree();
         if (ignore) return;
         const name = findCategoryName(categories, categoryId);
         setCategoryName(name ?? `Catégorie #${categoryId}`);

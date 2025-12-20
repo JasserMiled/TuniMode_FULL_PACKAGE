@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Listing } from "@/src/models/Listing";
-import { ApiService } from "@/src/services/api";
 import { SearchFilters, useSearch } from "@/src/context/SearchContext";
 import AppHeader from "@/src/components/AppHeader";
 import ListingsGrid from "@/src/components/ListingsGrid";
@@ -18,6 +17,7 @@ import {
   filtersFromParams,
   toApiFilterParams,
 } from "@/src/utils/searchFilters";
+import { listingsClient } from "@/src/services/listingsClient";
 
 export default function SearchResultsPage() {
   const params = useSearchParams();
@@ -55,7 +55,7 @@ export default function SearchResultsPage() {
     setLoading(true);
     setError(null);
 
-    ApiService.fetchListings(requestFilters)
+    listingsClient.fetchListings(requestFilters)
       .then(setResults)
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));

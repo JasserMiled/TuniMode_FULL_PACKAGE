@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ApiService } from "@/src/services/api";
 import { Listing } from "@/src/models/Listing";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSearch } from "@/src/context/SearchContext";
@@ -10,6 +9,7 @@ import { useAuth } from "@/src/context/AuthContext";
 import AppHeader from "@/src/components/AppHeader";
 import ListingCard from "@/src/components/ListingCard";
 import ListingsGrid from "@/src/components/ListingsGrid";
+import { listingsClient } from "@/src/services/listingsClient";
 
 export default function HomePage() {
   const router = useRouter();
@@ -50,7 +50,7 @@ export default function HomePage() {
     try {
       const limit = Math.min(PAGE_SIZE, remaining);
 
-      const data = await ApiService.fetchListings({
+      const data = await listingsClient.fetchListings({
 		  
         query: query || undefined,
         limit,

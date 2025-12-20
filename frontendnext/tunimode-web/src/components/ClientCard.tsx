@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ApiService } from "@/src/services/api";
 import Button from "@/src/components/Button";
 import RatingStars from "@/src/components/RatingStars";
+import { authClient } from "@/src/services/authClient";
 
 type Props = {
   clientId: number;
@@ -35,7 +35,7 @@ export default function ClientCard({
   const [clientReviews, setClientReviews] = useState<number>(reviewsCount ?? 0);
 
   useEffect(() => {
-    ApiService.fetchUserProfile(clientId).then((profile) => {
+    authClient.fetchUserProfile(clientId).then((profile) => {
       setClientName(profile.name);
       setClientAvatar(profile.avatarUrl ?? null);
       setClientRating(profile.rating ?? null);
