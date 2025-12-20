@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { Protected } from "@/src/components/app/Protected";
 import AppHeader from "@/src/components/AppHeader";
@@ -12,84 +12,78 @@ import { User } from "@/src/models/User";
 import { listingsClient } from "@/src/services/listingsClient";
 
 import { FaHeart } from "react-icons/fa";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { favoritesQueryOptions } from "@/src/services/queries";
+import { queryKeys } from "@/src/services/queryKeys";
 
 const PAGE_SIZE = 15;
 const MAX_LISTINGS = 60;
 
 export default function FavoritesPage() {
-  const [listings, setListings] = useState<Listing[]>([]);
-  const [sellers, setSellers] = useState<User[]>([]);
-  const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] =
     useState<"listings" | "sellers">("listings");
-  const [listingsLoading, setListingsLoading] = useState(false);
-  const [hasMoreListings, setHasMoreListings] = useState(false);
-  const [page, setPage] = useState(0);
+  const queryClient = useQueryClient();
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  const loadFavoriteListingsPage = useCallback(
-    async (pageToLoad: number) => {
-      setListingsLoading(true);
-
-      try {
-        const data = await listingsClient.fetchFavorites({
-          limit: PAGE_SIZE,
-          offset: pageToLoad * PAGE_SIZE,
-        });
-
-        setListings((prev) =>
-          pageToLoad === 0 ? data.listings : [...prev, ...data.listings]
-        );
-
-        if (pageToLoad === 0) {
-          setSellers(data.sellers);
-        }
-
-        const reachedMax = (pageToLoad + 1) * PAGE_SIZE >= MAX_LISTINGS;
-
-        setHasMoreListings(
-          data.listings.length === PAGE_SIZE && !reachedMax
-        );
-        setError(null);
-      } catch (error) {
-        if (pageToLoad === 0) {
-          setListings([]);
-          setSellers([]);
-        }
-
-        setHasMoreListings(false);
-        setError(
-          error instanceof Error
-            ? error.message
-            : "Impossible de charger vos favoris"
-        );
-      } finally {
-        setListingsLoading(false);
-      }
+  const favoritesQuery = useInfiniteQuery({
+    ...favoritesQueryOptions({ limit: PAGE_SIZE, offset: 0 }),
+    queryKey: queryKeys.favorites({ scope: "listings" }),
+    getNextPageParam: (lastPage, pages) => {
+      const loaded = pages.reduce((sum, page) => sum + page.listings.length, 0);
+      const reachedMax = loaded >= MAX_LISTINGS;
+      if (reachedMax || lastPage.listings.length < PAGE_SIZE) return undefined;
+      return loaded;
     },
-    []
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      listingsClient.fetchFavorites({
+        limit: PAGE_SIZE,
+        offset: Number(pageParam) || 0,
+      }),
+  });
+
+  const listings = useMemo(
+    () => (favoritesQuery.data?.pages ?? []).flatMap((page) => page.listings),
+    [favoritesQuery.data?.pages]
   );
 
-  useEffect(() => {
-    setPage(0);
-    void loadFavoriteListingsPage(0);
-  }, [loadFavoriteListingsPage]);
+  const sellers = useMemo(() => {
+    const map = new Map<number, User>();
+    favoritesQuery.data?.pages.forEach((page) => {
+      page.sellers.forEach((seller) => {
+        if (!map.has(seller.id)) {
+          map.set(seller.id, seller);
+        }
+      });
+    });
+    return Array.from(map.values());
+  }, [favoritesQuery.data?.pages]);
+
+  const listingsLoading = favoritesQuery.isLoading;
+  const loadMoreLoading = favoritesQuery.isFetchingNextPage;
+  const hasMoreListings =
+    (favoritesQuery.hasNextPage ?? false) && listings.length < MAX_LISTINGS;
+  const error =
+    favoritesQuery.error instanceof Error
+      ? favoritesQuery.error.message
+      : null;
+  const errorMessage = actionError ?? error;
 
   const handleLoadMoreListings = () => {
-    if (listingsLoading || !hasMoreListings) return;
-
-    const nextPage = page + 1;
-    setPage(nextPage);
-    void loadFavoriteListingsPage(nextPage);
+    if (loadMoreLoading || !hasMoreListings) return;
+    void favoritesQuery.fetchNextPage();
   };
 
   // REMOVE LISTING
   const removeListing = async (id: number) => {
     try {
       await listingsClient.removeFavoriteListing(id);
-      setPage(0);
-      await loadFavoriteListingsPage(0);
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.favorites({ scope: "listings" }),
+      });
+      setActionError(null);
     } catch (error) {
-      setError(
+      setActionError(
         error instanceof Error
           ? error.message
           : "Impossible de mettre à jour vos favoris"
@@ -101,9 +95,12 @@ export default function FavoritesPage() {
   const removeSeller = async (id: number) => {
     try {
       await listingsClient.removeFavoriteSeller(id);
-      setSellers((prev) => prev.filter((seller) => seller.id !== id));
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.favorites({ scope: "listings" }),
+      });
+      setActionError(null);
     } catch (error) {
-      setError(
+      setActionError(
         error instanceof Error
           ? error.message
           : "Impossible de mettre à jour vos vendeurs favoris"
@@ -119,7 +116,7 @@ export default function FavoritesPage() {
         <div className="max-w-6xl mx-auto px-4 py-8">
           <h1 className="text-2xl font-semibold mb-6">Mes favoris</h1>
 
-          {error && <p className="text-red-600 mb-4">{error}</p>}
+          {errorMessage && <p className="text-red-600 mb-4">{errorMessage}</p>}
 
           <TabMenu
             className="mb-6"
@@ -164,14 +161,14 @@ export default function FavoritesPage() {
                     }
                   />
 
-                  {(hasMoreListings || listingsLoading) && (
+                  {(hasMoreListings || loadMoreLoading) && (
                     <div className="flex justify-center mt-8">
                       <button
                         onClick={handleLoadMoreListings}
-                        disabled={listingsLoading}
+                        disabled={loadMoreLoading || listingsLoading}
                         className="px-6 py-3 rounded-full border border-neutral-900 text-neutral-900 font-medium hover:bg-neutral-900 hover:text-white transition disabled:opacity-50"
                       >
-                        {listingsLoading ? "Chargement..." : "Voir plus"}
+                        {loadMoreLoading ? "Chargement..." : "Voir plus"}
                       </button>
                     </div>
                   )}

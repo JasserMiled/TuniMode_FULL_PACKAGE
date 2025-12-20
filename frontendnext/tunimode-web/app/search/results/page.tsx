@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Listing } from "@/src/models/Listing";
 import { SearchFilters, useSearch } from "@/src/context/SearchContext";
 import AppHeader from "@/src/components/AppHeader";
 import ListingsGrid from "@/src/components/ListingsGrid";
@@ -18,6 +17,9 @@ import {
   toApiFilterParams,
 } from "@/src/utils/searchFilters";
 import { listingsClient } from "@/src/services/listingsClient";
+import { useQuery } from "@tanstack/react-query";
+import { listingsQueryOptions } from "@/src/services/queries";
+import { queryKeys } from "@/src/services/queryKeys";
 
 export default function SearchResultsPage() {
   const params = useSearchParams();
@@ -35,10 +37,6 @@ export default function SearchResultsPage() {
   const [queryInput, setQueryInput] = useState(filters.query ?? "");
   const [filtersDialogOpen, setFiltersDialogOpen] = useState(false);
 
-  const [results, setResults] = useState<Listing[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
   useEffect(() => {
     const nextFilters = buildFilters();
     setFilters((prev) => {
@@ -49,17 +47,22 @@ export default function SearchResultsPage() {
   }, [buildFilters]);
 
   useEffect(() => {
-    const requestFilters = toApiFilterParams(filters);
     setSearch(filters);
-
-    setLoading(true);
-    setError(null);
-
-    listingsClient.fetchListings(requestFilters)
-      .then(setResults)
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
   }, [filters, setSearch]);
+
+  const requestFilters = useMemo(() => toApiFilterParams(filters), [filters]);
+
+  const {
+    data: results = [],
+    isLoading: loading,
+    error,
+    refetch,
+  } = useQuery({
+    ...listingsQueryOptions(requestFilters),
+    queryKey: queryKeys.listings({ scope: "search", requestFilters }),
+  });
+
+  const fetchError = error instanceof Error ? error.message : null;
 
   const handleQuerySubmit = () => {
     const trimmedQuery = queryInput.trim();
@@ -248,9 +251,9 @@ export default function SearchResultsPage() {
         />
 
         {loading && <div className="py-6 text-neutral-600">Chargement...</div>}
-        {error && <div className="py-6 text-red-600">{error}</div>}
+        {fetchError && <div className="py-6 text-red-600">{fetchError}</div>}
 
-        {!loading && !error && (
+        {!loading && !fetchError && (
           <>
             {results.length === 0 ? (
               <p className="text-neutral-500 py-6">Aucun résultat trouvé.</p>

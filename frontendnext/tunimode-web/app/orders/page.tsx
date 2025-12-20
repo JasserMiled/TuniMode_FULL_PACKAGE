@@ -12,19 +12,18 @@ import ListingCard from "@/src/components/ListingCard";
 import { Listing } from "@/src/models/Listing";
 import UserRatingLink from "@/src/components/UserRatingLink";
 import { ordersClient } from "@/src/services/ordersClient";
-import { listingsClient } from "@/src/services/listingsClient";
+import { useQuery, useQueries } from "@tanstack/react-query";
+import {
+  clientOrdersQueryOptions,
+  listingDetailQueryOptions,
+  sellerOrdersQueryOptions,
+} from "@/src/services/queries";
+import { queryKeys } from "@/src/services/queryKeys";
 
 export default function OrdersPage() {
   const PAGE_SIZE = 5;
   const { user } = useAuth();
-  const [clientOrders, setClientOrders] = useState<Order[]>([]);
-  const [sellerOrders, setSellerOrders] = useState<Order[]>([]);
   const [activeTab, setActiveTab] = useState<"seller" | "client">("seller");
-  const [error, setError] = useState<string | null>(null);
-  const [listingsMap, setListingsMap] = useState<Record<number, Listing | null>>(
-    {}
-  );
-  const [listingErrors, setListingErrors] = useState<Record<number, string>>({});
 
   const [sellerStatusFilter, setSellerStatusFilter] = useState<string | null>(null);
   const [sellerReferenceFilter, setSellerReferenceFilter] = useState<string>("");
@@ -39,32 +38,38 @@ export default function OrdersPage() {
   const isSeller = user?.role === "seller";
   const isClient = user?.role === "client";
 
+  const sellerOrdersQuery = useQuery({
+    ...sellerOrdersQueryOptions,
+    enabled: isSeller,
+  });
+
+  const clientOrdersQuery = useQuery({
+    ...clientOrdersQueryOptions,
+    enabled: isClient,
+  });
+
+  const sellerOrders = sellerOrdersQuery.data ?? [];
+  const clientOrders = clientOrdersQuery.data ?? [];
+
+  const fetchError =
+    (sellerOrdersQuery.error as Error | undefined) ??
+    (clientOrdersQuery.error as Error | undefined) ??
+    null;
+  const error = fetchError?.message ?? null;
+  const loadingOrders = sellerOrdersQuery.isLoading || clientOrdersQuery.isLoading;
+
   const extractErrorMessage = (e: unknown) =>
     e instanceof Error ? e.message : "Une erreur est survenue";
 
-  // ✅ LOAD DATA
-  const loadOrders = async () => {
-    try {
-      const [seller, client] = await Promise.all<[
-        Order[] | undefined,
-        Order[] | undefined
-      ]>([
-        isSeller ? ordersClient.fetchSellerOrders() : Promise.resolve(undefined),
-        isClient ? ordersClient.fetchClientOrders() : Promise.resolve(undefined),
-      ]);
-
-      setSellerOrders(seller ?? []);
-      setClientOrders(client ?? []);
-    } catch (e) {
-      setError(extractErrorMessage(e));
-    }
-  };
+  const refetchOrders = () =>
+    Promise.all([
+      isSeller ? sellerOrdersQuery.refetch() : Promise.resolve({}),
+      isClient ? clientOrdersQuery.refetch() : Promise.resolve({}),
+    ]);
 
   useEffect(() => {
     if (isSeller) setActiveTab("seller");
     if (isClient && !isSeller) setActiveTab("client");
-    loadOrders();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSeller, isClient]);
 
   const resolveListingErrorMessage = (message: string) => {
@@ -79,39 +84,52 @@ export default function OrdersPage() {
     return "Impossible de charger l’annonce";
   };
 
-  useEffect(() => {
-    const orders = [...sellerOrders, ...clientOrders];
-    const uniqueListingIds = Array.from(
-      new Set(orders.map((o) => o.listingId).filter((id) => !!id))
-    );
+  const listingIds = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          [...sellerOrders, ...clientOrders]
+            .map((o) => o.listingId)
+            .filter((id): id is number => Boolean(id))
+        )
+      ),
+    [clientOrders, sellerOrders]
+  );
 
-    const missing = uniqueListingIds.filter(
-      (id) => listingsMap[id] === undefined && listingErrors[id] === undefined
-    );
+  const listingQueries = useQueries({
+    queries: listingIds.map((id) => ({
+      ...listingDetailQueryOptions(id),
+      queryKey: queryKeys.listing(id),
+    })),
+  });
 
-    if (missing.length === 0) return;
-
-    missing.forEach((listingId) => {
-      listingsClient.fetchListingDetail(listingId)
-        .then((listing) => {
-          setListingsMap((prev) => ({ ...prev, [listingId]: listing }));
-          setListingErrors((prev) => {
-            const next = { ...prev };
-            delete next[listingId];
-            return next;
-          });
-        })
-        .catch((e) => {
-          const message =
-            e instanceof Error ? e.message : "Impossible de charger l’annonce";
-          setListingsMap((prev) => ({ ...prev, [listingId]: null }));
-          setListingErrors((prev) => ({
-            ...prev,
-            [listingId]: message,
-          }));
-        });
+  const listingsMap = useMemo(() => {
+    const map: Record<number, Listing | null> = {};
+    listingQueries.forEach((query, index) => {
+      const listingId = listingIds[index];
+      if (!listingId) return;
+      if (query.data) {
+        map[listingId] = query.data as Listing;
+      } else if (query.error) {
+        map[listingId] = null;
+      }
     });
-  }, [clientOrders, sellerOrders, listingErrors, listingsMap]);
+    return map;
+  }, [listingQueries, listingIds]);
+
+  const listingErrors = useMemo(() => {
+    const errors: Record<number, string> = {};
+    listingQueries.forEach((query, index) => {
+      const listingId = listingIds[index];
+      if (!listingId) return;
+      if (query.error) {
+        errors[listingId] = resolveListingErrorMessage(
+          extractErrorMessage(query.error)
+        );
+      }
+    });
+    return errors;
+  }, [extractErrorMessage, listingQueries, listingIds]);
 
   // ✅ STATUS LABEL
   const statusLabel = (status: string) => {
@@ -447,7 +465,7 @@ export default function OrdersPage() {
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            ordersClient.cancelOrder(order.id).then(loadOrders);
+                            ordersClient.cancelOrder(order.id).then(() => void refetchOrders());
                           }}
                           className="mt-2 border border-red-500 text-red-600 px-3 py-1 rounded-lg"
                         >
@@ -463,7 +481,7 @@ export default function OrdersPage() {
                               e.stopPropagation();
                               ordersClient
                                 .updateSellerOrderStatus(order.id, "confirmed")
-                                .then(loadOrders);
+                                .then(() => void refetchOrders());
                             }}
                             className="bg-blue-600 text-white px-3 py-1 rounded-lg"
                           >
@@ -474,7 +492,7 @@ export default function OrdersPage() {
                               e.stopPropagation();
                               ordersClient
                                 .updateSellerOrderStatus(order.id, "cancelled")
-                                .then(loadOrders);
+                                .then(() => void refetchOrders());
                             }}
                             className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
                           >
@@ -495,7 +513,7 @@ export default function OrdersPage() {
                               e.stopPropagation();
                               ordersClient
                                 .updateSellerOrderStatus(order.id, "cancelled")
-                                .then(loadOrders);
+                                .then(() => void refetchOrders());
                             }}
                             className="mt-2 border border-red-500 text-red-600 px-3 py-1 rounded-lg"
                           >

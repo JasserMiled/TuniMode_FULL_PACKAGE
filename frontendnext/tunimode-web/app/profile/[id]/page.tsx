@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { User } from "@/src/models/User";
 import { Listing } from "@/src/models/Listing";
@@ -16,6 +16,13 @@ import Link from "next/link";
 import { authClient } from "@/src/services/authClient";
 import { listingsClient } from "@/src/services/listingsClient";
 import { reviewsClient } from "@/src/services/reviewsClient";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { queryKeys } from "@/src/services/queryKeys";
+import {
+  userListingsQueryOptions,
+  userProfileQueryOptions,
+  userReviewsQueryOptions,
+} from "@/src/services/queries";
 
 
 export default function ProfilePage() {
@@ -24,22 +31,93 @@ export default function ProfilePage() {
 
   const userId = Number(params?.id);
 
-  const [user, setUser] = useState<User | null>(null);
-  const [listings, setListings] = useState<Listing[]>([]);
-  const [reviews, setReviews] = useState<Review[]>([]);
   const [activeTab, setActiveTab] = useState<"annonces" | "avis">("avis");
-  const [error, setError] = useState<string | null>(null);
-  const [listingsLoading, setListingsLoading] = useState(false);
-  const [hasMoreListings, setHasMoreListings] = useState(false);
-  const [listingsPage, setListingsPage] = useState(0);
-  const [reviewsPage, setReviewsPage] = useState(0);
-  const [reviewsLoading, setReviewsLoading] = useState(false);
-  const [hasMoreReviews, setHasMoreReviews] = useState(false);
   const LISTINGS_PAGE_SIZE = 15;
   const REVIEWS_PAGE_SIZE = 10;
 
+  const {
+    data: user,
+    error: profileError,
+    isLoading: profileLoading,
+  } = useQuery(userProfileQueryOptions(Number.isNaN(userId) ? null : userId));
+
+  const profileErrorMessage =
+    profileError instanceof Error ? profileError.message : null;
+
   const isSellerProfile = user?.role === "seller";
   const isCurrentUser = currentUser?.id === userId;
+
+  const listingsQuery = useInfiniteQuery({
+    ...userListingsQueryOptions(userId, {
+      limit: LISTINGS_PAGE_SIZE,
+      offset: 0,
+    }),
+    queryKey: queryKeys.userListings(userId, { limit: LISTINGS_PAGE_SIZE }),
+    enabled: Boolean(userId) && isSellerProfile,
+    getNextPageParam: (lastPage, pages) =>
+      lastPage.length === LISTINGS_PAGE_SIZE
+        ? pages.length * LISTINGS_PAGE_SIZE
+        : undefined,
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      listingsClient.fetchUserListings(userId, {
+        limit: LISTINGS_PAGE_SIZE,
+        offset: Number(pageParam) || 0,
+      }),
+  });
+
+  const listings = useMemo(
+    () => (listingsQuery.data?.pages ?? []).flat(),
+    [listingsQuery.data?.pages]
+  );
+
+  const listingsLoading = listingsQuery.isLoading;
+  const hasMoreListings = listingsQuery.hasNextPage ?? false;
+  const loadMoreListings = () => {
+    if (!hasMoreListings || listingsQuery.isFetchingNextPage) return;
+    void listingsQuery.fetchNextPage();
+  };
+
+  const reviewsQuery = useInfiniteQuery({
+    ...userReviewsQueryOptions(userId, {
+      limit: REVIEWS_PAGE_SIZE,
+      offset: 0,
+    }),
+    queryKey: queryKeys.userReviews(userId, { limit: REVIEWS_PAGE_SIZE }),
+    enabled: Boolean(userId),
+    getNextPageParam: (lastPage, pages) =>
+      lastPage.length === REVIEWS_PAGE_SIZE
+        ? pages.length * REVIEWS_PAGE_SIZE
+        : undefined,
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      reviewsClient.fetchUserReviews(userId, {
+        limit: REVIEWS_PAGE_SIZE,
+        offset: Number(pageParam) || 0,
+      }),
+  });
+
+  const reviews = useMemo(
+    () => (reviewsQuery.data?.pages ?? []).flat(),
+    [reviewsQuery.data?.pages]
+  );
+
+  const reviewsLoading = reviewsQuery.isLoading;
+  const hasMoreReviews = reviewsQuery.hasNextPage ?? false;
+  const loadMoreReviews = () => {
+    if (!hasMoreReviews || reviewsQuery.isFetchingNextPage) return;
+    void reviewsQuery.fetchNextPage();
+  };
+
+  useEffect(() => {
+    if (!user) return;
+
+    if (user.role === "seller") {
+      setActiveTab("annonces");
+    } else {
+      setActiveTab("avis");
+    }
+  }, [user]);
 
   useEffect(() => {
     if (!userId || Number.isNaN(userId)) {
@@ -66,101 +144,6 @@ export default function ProfilePage() {
 }, [user]);
 
 
-  const loadListingsPage = useCallback(
-    async (pageToLoad: number) => {
-      if (!userId || !user || user.role !== "seller") return;
-
-      setListingsLoading(true);
-
-      try {
-        const data = await listingsClient.fetchUserListings(userId, {
-          limit: LISTINGS_PAGE_SIZE,
-          offset: pageToLoad * LISTINGS_PAGE_SIZE,
-        });
-
-        setListings((prev) => (pageToLoad === 0 ? data : [...prev, ...data]));
-        setHasMoreListings(data.length === LISTINGS_PAGE_SIZE);
-      } catch (err) {
-        if (pageToLoad === 0) {
-          setListings([]);
-        }
-        setHasMoreListings(false);
-        console.error("Failed to load seller listings", err);
-      } finally {
-        setListingsLoading(false);
-      }
-    },
-    [LISTINGS_PAGE_SIZE, user, userId]
-  );
-
-  const loadReviewsPage = useCallback(
-    async (pageToLoad: number) => {
-      if (!userId || !user) return;
-
-      setReviewsLoading(true);
-
-      try {
-        const data = await reviewsClient.fetchUserReviews(userId, {
-          limit: REVIEWS_PAGE_SIZE,
-          offset: pageToLoad * REVIEWS_PAGE_SIZE,
-        });
-
-        setReviews((prev) => (pageToLoad === 0 ? data : [...prev, ...data]));
-        setHasMoreReviews(data.length === REVIEWS_PAGE_SIZE);
-      } catch (err) {
-        if (pageToLoad === 0) {
-          setReviews([]);
-        }
-        setHasMoreReviews(false);
-        console.error("Failed to load user reviews", err);
-      } finally {
-        setReviewsLoading(false);
-      }
-    },
-    [REVIEWS_PAGE_SIZE, user, userId]
-  );
-
-  useEffect(() => {
-    if (!userId || !user) return;
-
-    setReviews([]);
-    setReviewsPage(0);
-    setHasMoreReviews(false);
-    void loadReviewsPage(0);
-  }, [userId, user, loadReviewsPage]);
-
-  useEffect(() => {
-    if (!userId || !user) return;
-
-    if (user.role !== "seller") {
-      setListings([]);
-      setHasMoreListings(false);
-      setListingsPage(0);
-      return;
-    }
-
-    setListings([]);
-    setListingsPage(0);
-    setHasMoreListings(false);
-    void loadListingsPage(0);
-  }, [user, userId, loadListingsPage]);
-
-  const handleLoadMoreListings = () => {
-    if (listingsLoading || !hasMoreListings) return;
-
-    const nextPage = listingsPage + 1;
-    setListingsPage(nextPage);
-    void loadListingsPage(nextPage);
-  };
-
-  const handleLoadMoreReviews = () => {
-    if (reviewsLoading || !hasMoreReviews) return;
-
-    const nextPage = reviewsPage + 1;
-    setReviewsPage(nextPage);
-    void loadReviewsPage(nextPage);
-  };
-
   const getInitials = (name?: string | null) => {
     if (!name) return "?";
 
@@ -178,7 +161,8 @@ export default function ProfilePage() {
       <AppHeader />
 
       <div className="max-w-6xl mx-auto px-4 py-6 space-y-6">
-        {error && <p className="text-red-600">{error}</p>}
+        {profileErrorMessage && <p className="text-red-600">{profileErrorMessage}</p>}
+        {profileLoading && <p className="text-neutral-600">Chargement...</p>}
 
         {user &&
           (isSellerProfile ? (
@@ -241,14 +225,14 @@ export default function ProfilePage() {
                   columns={{ base: 2, sm: 3, md: 4, lg: 5 }}
                 />
 
-                {(hasMoreListings || listingsLoading) && (
+                {(hasMoreListings || listingsQuery.isFetchingNextPage) && (
                   <div className="flex justify-center mt-8">
                     <button
-                      onClick={handleLoadMoreListings}
-                      disabled={listingsLoading}
+                      onClick={loadMoreListings}
+                      disabled={listingsLoading || listingsQuery.isFetchingNextPage}
                       className="px-6 py-3 rounded-full border border-neutral-900 text-neutral-900 font-medium hover:bg-neutral-900 hover:text-white transition disabled:opacity-50"
                     >
-                      {listingsLoading ? "Chargement..." : "Voir plus"}
+                      {listingsQuery.isFetchingNextPage ? "Chargement..." : "Voir plus"}
                     </button>
                   </div>
                 )}
@@ -342,14 +326,14 @@ export default function ProfilePage() {
                   </div>
                 ))}
 
-                {(hasMoreReviews || reviewsLoading) && (
+                {(hasMoreReviews || reviewsQuery.isFetchingNextPage) && (
                   <div className="flex justify-center mt-4">
                     <button
-                      onClick={handleLoadMoreReviews}
-                      disabled={reviewsLoading}
+                      onClick={loadMoreReviews}
+                      disabled={reviewsLoading || reviewsQuery.isFetchingNextPage}
                       className="px-6 py-3 rounded-full border border-neutral-900 text-neutral-900 font-medium hover:bg-neutral-900 hover:text-white transition disabled:opacity-50"
                     >
-                      {reviewsLoading ? "Chargement..." : "Voir plus"}
+                      {reviewsQuery.isFetchingNextPage ? "Chargement..." : "Voir plus"}
                     </button>
                   </div>
                 )}
