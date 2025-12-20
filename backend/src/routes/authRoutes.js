@@ -2,7 +2,9 @@
 const express = require("express");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
+const { z } = require("zod");
 const userModel = require("../models/userModel");
+const { validate } = require("../middleware/validation");
 const config = require("../config");
 
 const router = express.Router();
@@ -39,10 +41,136 @@ function resolveUniqueConstraintMessage(err) {
   return "Conflit avec des données existantes";
 }
 
+const optionalTrimmedString = z.preprocess((val) => {
+  if (val === undefined || val === null) return val;
+  return String(val).trim();
+}, z.string().optional().nullable());
+
+const requiredTrimmedString = z.preprocess((val) => {
+  if (val === undefined || val === null) return val;
+  return String(val).trim();
+}, z.string().min(1));
+
+const emailSchema = z.preprocess((val) => {
+  if (val === undefined || val === null) return val;
+  return String(val).trim().toLowerCase();
+}, z.string().email());
+
+const registerSchema = z
+  .object({
+    first_name: optionalTrimmedString,
+    last_name: optionalTrimmedString,
+    name: optionalTrimmedString,
+    fullName: optionalTrimmedString,
+    email: emailSchema,
+    password: z.string().min(6),
+    confirm_password: optionalTrimmedString,
+    confirmPassword: optionalTrimmedString,
+    password_confirmation: optionalTrimmedString,
+    role: z.preprocess((val) => (val ? String(val).toLowerCase() : val), z.enum(["seller", "client"])),
+    phone: requiredTrimmedString,
+    address: optionalTrimmedString,
+    businessName: optionalTrimmedString,
+    shop_name: optionalTrimmedString,
+    description: optionalTrimmedString,
+    dateOfBirth: z.preprocess((val) => {
+      if (val === undefined || val === null || val === "") return undefined;
+      const asDate = new Date(val);
+      return Number.isNaN(asDate.getTime()) ? val : asDate;
+    }, z.date().optional()),
+    profileName: optionalTrimmedString,
+    profile_name: optionalTrimmedString,
+  })
+  .superRefine((data, ctx) => {
+    const resolvedName = (data.fullName ?? data.name ?? "").trim();
+    if (!resolvedName) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["name"],
+        message: "Nom complet requis",
+      });
+    }
+
+    const confirmation =
+      data.confirmPassword ?? data.confirm_password ?? data.password_confirmation;
+    if (confirmation === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["password_confirmation"],
+        message: "Confirmation du mot de passe requise",
+      });
+    } else if (confirmation !== data.password) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["password_confirmation"],
+        message: "Les mots de passe doivent être identiques",
+      });
+    }
+
+    if (data.role === "seller") {
+      const shop = (data.businessName ?? data.shop_name ?? "").trim();
+      if (!shop) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["shop_name"],
+          message: "Le nom de la boutique est requis",
+        });
+      }
+    }
+
+    if (data.role === "client") {
+      const profile = (data.profileName ?? data.profile_name ?? "").trim();
+      if (!profile) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["profile_name"],
+          message: "Le nom de profil est requis",
+        });
+      }
+      if (!data.dateOfBirth) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["dateOfBirth"],
+          message: "La date de naissance est requise",
+        });
+      }
+    }
+  });
+
+const loginSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1),
+});
+
+const updateMeSchema = z
+  .object({
+    first_name: optionalTrimmedString,
+    last_name: optionalTrimmedString,
+    name: optionalTrimmedString,
+    address: optionalTrimmedString,
+    email: emailSchema.optional().nullable(),
+    phone: optionalTrimmedString,
+    current_password: z.string().optional(),
+    new_password: z.string().min(6).optional(),
+    avatar_url: optionalTrimmedString,
+    business_name: optionalTrimmedString,
+    description: optionalTrimmedString,
+  })
+  .superRefine((data, ctx) => {
+    if (data.new_password && !data.current_password) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["current_password"],
+        message: "Le mot de passe actuel est requis pour la modification.",
+      });
+    }
+  });
+
+
 // POST /api/auth/register
 // Inscription d'un utilisateur avec hash du mot de passe, réponse compatible Flutter Web
 // POST /api/auth/register
-router.post("/register", async (req, res) => {
+router.post("/register", validate(registerSchema), async (req, res) => {
   const {
     first_name,
     last_name,
@@ -69,37 +197,6 @@ router.post("/register", async (req, res) => {
   const resolvedShopName = (businessName ?? shop_name ?? "").trim();
   const normalizedEmail = email ? String(email).trim().toLowerCase() : "";
   const normalizedPhone = phone ? String(phone).trim() : "";
-  const passwordConfirmation = confirmPassword ?? confirm_password ?? password_confirmation;
-
-  // ✅ Vérifications obligatoires communes
-  if (!resolvedName || !normalizedEmail || !password || !role || !normalizedPhone) {
-    return res.status(400).json({
-      message: "Nom complet, email, téléphone, mot de passe et rôle sont requis",
-    });
-  }
-
-  if (passwordConfirmation === undefined || password !== passwordConfirmation) {
-    return res.status(400).json({ message: "Les mots de passe doivent être identiques" });
-  }
-
-  // ✅ Règles spécifiques au rôle
-  if (role === "seller" && !resolvedShopName) {
-    return res.status(400).json({ message: "Le nom de la boutique est requis" });
-  }
-
-  if (role === "client" && !resolvedProfileName) {
-    return res.status(400).json({ message: "Le nom de profil est requis" });
-  }
-
-  if (role === "client" && !dateOfBirth) {
-    return res.status(400).json({ message: "La date de naissance est requise" });
-  }
-
-  // ✅ Sécurité sur les rôles autorisés
-  const allowedRoles = ["seller", "client"];
-  if (!allowedRoles.includes(role)) {
-    return res.status(400).json({ message: "Rôle invalide" });
-  }
 
   try {
     const existingUser = await userModel.getUserByEmail(normalizedEmail);
@@ -152,12 +249,8 @@ router.post("/register", async (req, res) => {
 
 // POST /api/auth/login
 // Authentifie l'utilisateur et génère un token JWT valable 1h
-router.post("/login", async (req, res) => {
+router.post("/login", validate(loginSchema), async (req, res) => {
   const { email, password } = req.body;
-
-  if (!email || !password) {
-    return res.status(400).json({ message: "Email et mot de passe requis" });
-  }
 
   try {
     const user = await userModel.getUserByEmail(email, { includePassword: true });
@@ -184,7 +277,7 @@ router.post("/login", async (req, res) => {
 
 // PUT /api/auth/me
 // Permet à l'utilisateur connecté de mettre à jour ses informations de compte
-router.put("/me", verifyToken, async (req, res) => {
+router.put("/me", verifyToken, validate(updateMeSchema), async (req, res) => {
   try {
     const {
       first_name,

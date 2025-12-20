@@ -1,6 +1,8 @@
 const express = require("express");
+const { z } = require("zod");
 const db = require("../db");
 const { authRequired, requireRole } = require("../middleware/auth");
+const { validate } = require("../middleware/validation");
 const { notifyBuyer, notifySeller } = require("../services/emailService");
 const { generateOrderReference } = require("../services/orderReferenceService");
 const { updateOrderStatus } = require("../services/orderService");
@@ -15,11 +17,63 @@ const router = express.Router();
 // compat frontend (client_id attendu)
 const addClientAlias = (order) => ({ ...order, client_id: order.buyer_id });
 
+const toPositiveInt = z.preprocess((val) => {
+  const num = Number(val);
+  return Number.isNaN(num) ? val : num;
+}, z.number().int().positive());
+
+const toOptionalString = z.preprocess((val) => {
+  if (val === undefined || val === null) return val;
+  const trimmed = String(val).trim();
+  return trimmed;
+}, z.string().optional().nullable());
+
+const orderCreateSchema = z
+  .object({
+    listing_id: toPositiveInt,
+    quantity: z
+      .preprocess((val) => {
+        if (val === undefined || val === null || val === "") return 1;
+        const num = Number(val);
+        return Number.isNaN(num) ? val : num;
+      }, z.number().int().min(1))
+      .default(1),
+    reception_mode: z
+      .preprocess((val) => (val ? String(val).toLowerCase() : "retrait"), z.enum(["livraison", "retrait"]))
+      .default("retrait"),
+    buyer_note: toOptionalString,
+    color: toOptionalString,
+    size: toOptionalString,
+    shipping_address: toOptionalString,
+    phone: toOptionalString,
+  })
+  .superRefine((data, ctx) => {
+    if (data.reception_mode === "livraison") {
+      if (!data.shipping_address) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["shipping_address"],
+          message: "Adresse requise pour la livraison",
+        });
+      }
+      if (!data.phone) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["phone"],
+          message: "Téléphone requis pour la livraison",
+        });
+      }
+    } else {
+      data.shipping_address = null;
+      data.phone = null;
+    }
+  });
+
 /* ============================================================
    POST /api/orders
    Client crée une commande
 ============================================================ */
-router.post("/", authRequired, requireRole("client"), async (req, res) => {
+router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema), async (req, res) => {
   let transactionStarted = false;
   try {
     const {
@@ -33,10 +87,6 @@ router.post("/", authRequired, requireRole("client"), async (req, res) => {
       phone,
     } = req.body;
 
-    if (!listing_id) {
-      return res.status(400).json({ message: "listing_id requis" });
-    }
-
     const listingRes = await db.query(
       "SELECT id, seller_id, price, title, colors, sizes, reference_code FROM listings WHERE id = $1",
       [listing_id]
@@ -47,19 +97,8 @@ router.post("/", authRequired, requireRole("client"), async (req, res) => {
       return res.status(404).json({ message: "Annonce introuvable" });
     }
 
-    const normalizedQuantity = Math.max(1, Number(quantity) || 1);
-    const normalizedMode =
-      String(reception_mode).toLowerCase() === "livraison"
-        ? "livraison"
-        : "retrait";
-
-    if (normalizedMode === "livraison") {
-      if (!shipping_address || !phone) {
-        return res
-          .status(400)
-          .json({ message: "Adresse et téléphone requis pour la livraison" });
-      }
-    }
+    const normalizedQuantity = quantity;
+    const normalizedMode = reception_mode;
 
     if (color && Array.isArray(listing.colors)) {
       const allowed = listing.colors.map((c) => c.toLowerCase());
