@@ -9,7 +9,7 @@ import { useAuth } from "@/src/context/AuthContext";
 import ClientCard from "@/src/components/ClientCard";
 import ListingCard from "@/src/components/ListingCard";
 import { ListingStats, SellerClientStat } from "@/src/models/SellerStats";
-import { ApiService } from "@/src/services/api";
+import { ordersClient } from "@/src/services/ordersClient";
 
 type TabKey = "listings" | "orders" | "clients";
 type PeriodKey = "day" | "month" | "year";
@@ -103,7 +103,7 @@ export default function SellerStatsPage() {
       setLoading(true);
       setError(null);
       try {
-        const data = await ApiService.fetchSellerStats(period);
+        const data = await ordersClient.fetchSellerStats(period);
         setStats(data);
       } catch (error) {
         setError(

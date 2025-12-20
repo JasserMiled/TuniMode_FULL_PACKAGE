@@ -3,8 +3,8 @@
 import { useEffect, useState, MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 
-import { ApiService } from "@/src/services/api";
 import RatingStars from "@/src/components/RatingStars";
+import { authClient } from "@/src/services/authClient";
 
 type Props = {
   userId: number;
@@ -20,7 +20,7 @@ export default function UserRatingLink({ userId, fallbackName, className }: Prop
   const [reviewsCount, setReviewsCount] = useState<number>(0);
 
   useEffect(() => {
-    ApiService.fetchUserProfile(userId).then((profile) => {
+    authClient.fetchUserProfile(userId).then((profile) => {
       setName(profile.name);
       setRating(profile.rating ?? null);
       setReviewsCount(profile.reviewsCount ?? 0);

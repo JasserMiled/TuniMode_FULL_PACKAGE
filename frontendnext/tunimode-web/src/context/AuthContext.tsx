@@ -1,8 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { ApiService } from "@/src/services/api";
 import { User } from "@/src/models/User";
+import { authClient } from "@/src/services/authClient";
 
 type AuthState = {
   user: User | null;
@@ -29,15 +29,15 @@ type AuthState = {
 const AuthContext = createContext<AuthState | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [user, setUser] = useState<User | null>(ApiService.user ?? null);
-  const [token, setToken] = useState<string | null>(ApiService.token ?? null);
+  const [user, setUser] = useState<User | null>(authClient.user ?? null);
+  const [token, setToken] = useState<string | null>(authClient.token ?? null);
   const [loading, setLoading] = useState(false);
 
   const login = useCallback(async (email: string, password: string) => {
     setLoading(true);
-    const ok = await ApiService.login({ email, password });
-    setUser(ApiService.user ?? null);
-    setToken(ApiService.token ?? null);
+    const ok = await authClient.login({ email, password });
+    setUser(authClient.user ?? null);
+    setToken(authClient.token ?? null);
     setLoading(false);
     return ok;
   }, []);
@@ -56,13 +56,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     dateOfBirth?: string;
   }) => {
     setLoading(true);
-    const result = await ApiService.register(payload);
+    const result = await authClient.register(payload);
     setLoading(false);
     return result;
   }, []);
 
   const logout = useCallback(() => {
-    ApiService.logout();
+    authClient.logout();
     setUser(null);
     setToken(null);
   }, []);
@@ -78,7 +78,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     if (token && user) {
-      ApiService.setAuth(token, user);
+      authClient.setAuth(token, user);
     }
   }, [token, user]);
 

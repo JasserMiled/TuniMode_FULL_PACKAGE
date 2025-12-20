@@ -1,0 +1,268 @@
+import { Listing } from "@/src/models/Listing";
+import { Order } from "@/src/models/Order";
+import { Review } from "@/src/models/Review";
+import { User } from "@/src/models/User";
+import { API_BASE_URL } from "@/src/services/httpClient";
+
+export const normalizeImageUrl = (url?: string | null) => {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+
+  const isAbsoluteHttp = /^https?:\/\//i.test(trimmed);
+  const base = new URL(API_BASE_URL);
+
+  if (trimmed.startsWith("/uploads")) {
+    return trimmed;
+  }
+
+  if (isAbsoluteHttp) {
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.origin === base.origin && parsed.pathname.startsWith("/uploads")) {
+        return parsed.pathname + parsed.search;
+      }
+      return trimmed;
+    } catch {
+      return trimmed;
+    }
+  }
+
+  try {
+    const resolved = new URL(trimmed, base);
+    if (resolved.origin === base.origin && resolved.pathname.startsWith("/uploads")) {
+      return resolved.pathname + resolved.search;
+    }
+  } catch {
+    // ignore and fallback
+  }
+
+  return trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+};
+
+export const resolveImageUrl = (url?: string | null) => normalizeImageUrl(url);
+
+type ImageLike = { url?: string | null } | string;
+
+export type UserLike = Partial<User> & {
+  avatar_url?: string | null;
+  seller_id?: number | null;
+  client_id?: number | null;
+  sellerId?: number | null;
+  clientId?: number | null;
+  user_id?: number | null;
+  seller_description?: string | null;
+  business_name?: string | null;
+  seller_description_html?: string | null;
+};
+
+export const normalizeUser = (user: UserLike): User => ({
+  id: user.id ?? 0,
+  name: user.name ?? "",
+  email: user.email ?? "",
+  role: user.role ?? "client",
+  sellerId: user.sellerId ?? user.seller_id ?? null,
+  clientId: user.clientId ?? user.client_id ?? null,
+  phone: user.phone ?? null,
+  rating: user.rating ?? null,
+  reviewsCount: user.reviewsCount ?? user.reviews_count ?? 0,
+  avatarUrl: resolveImageUrl(user.avatarUrl ?? user.avatar_url ?? null),
+  address: user.address ?? null,
+  businessName:
+    user.businessName ??
+    (user as { business_name?: string | null }).business_name ??
+    null,
+  description:
+    user.description ??
+    (user as { seller_description?: string | null }).seller_description ??
+    (user as { seller_description_html?: string | null }).seller_description_html ??
+    null,
+  dateOfBirth:
+    user.dateOfBirth ??
+    (user as { date_of_birth?: string | null }).date_of_birth ??
+    null,
+});
+
+export type ListingLike = Partial<Listing> & {
+  image_urls?: string[];
+  images?: ImageLike[];
+  image?: string | null;
+  image_url?: string | null;
+  mainImage?: string | null;
+  thumbnailUrl?: string | null;
+  delivery_available?: boolean;
+  category_name?: string | null;
+  seller_name?: string | null;
+  seller_id?: number;
+  user_id?: number;
+  is_deleted?: boolean;
+  status?: string | null;
+  reference_code?: string | null;
+  category_id?: number | null;
+};
+
+export type ColorOption = {
+  id: number;
+  name: string;
+  hex?: string | null;
+};
+
+const extractImageUrls = (listing: ListingLike) => {
+  if (Array.isArray(listing.imageUrls) && listing.imageUrls.length > 0) {
+    return listing.imageUrls;
+  }
+
+  if (Array.isArray(listing.image_urls) && listing.image_urls.length > 0) {
+    return listing.image_urls;
+  }
+
+  if (Array.isArray(listing.images) && listing.images.length > 0) {
+    return listing.images
+      .map((img) => (typeof img === "string" ? img : img?.url ?? null))
+      .filter((url): url is string => Boolean(url));
+  }
+
+  return [] as string[];
+};
+
+export const extractListingImage = (listing: ListingLike): string | null => {
+  const raw =
+    listing.imageUrl ||
+    listing.image_url ||
+    listing.image ||
+    listing.mainImage ||
+    listing.thumbnailUrl ||
+    (listing.images?.length
+      ? typeof listing.images[0] === "string"
+        ? listing.images[0]
+        : listing.images[0]?.url ?? null
+      : null) ||
+    (listing.imageUrls?.length
+      ? typeof listing.imageUrls[0] === "string"
+        ? listing.imageUrls[0]
+        : (listing.imageUrls[0] as { url?: string | null })?.url ?? null
+      : null) ||
+    (listing.image_urls?.length ? listing.image_urls[0] : null);
+
+  return resolveImageUrl(raw);
+};
+
+export const normalizeListing = (listing: ListingLike): Listing => {
+  const primaryImage = extractListingImage(listing);
+  const resolvedImages = extractImageUrls(listing)
+    .map(resolveImageUrl)
+    .filter((url): url is string => Boolean(url));
+
+  const imageUrls = Array.from(
+    new Set(
+      (primaryImage ? [primaryImage, ...resolvedImages] : resolvedImages).filter(
+        (url): url is string => Boolean(url)
+      )
+    )
+  );
+
+  const sellerId =
+    listing.sellerId ??
+    listing.seller_id ??
+    listing.userId ??
+    listing.user_id ??
+    0;
+
+  return {
+    ...listing,
+    sellerId,
+    userId: sellerId,
+    title: listing.title ?? "",
+    createdAt:
+      listing.createdAt ??
+      (listing as { created_at?: string | null }).created_at ??
+      null,
+    price: listing.price ?? 0,
+    sizes: listing.sizes ?? [],
+    colors: listing.colors ?? [],
+    categoryId:
+      listing.categoryId ??
+      (listing as { category_id?: number | null })?.category_id ??
+      null,
+    deliveryAvailable:
+      listing.deliveryAvailable ?? listing.delivery_available ?? false,
+    categoryName: listing.categoryName ?? listing.category_name ?? null,
+    sellerName: listing.sellerName ?? listing.seller_name ?? null,
+    status: listing.status ?? null,
+    isDeleted:
+      listing.isDeleted ??
+      listing.is_deleted ??
+      (listing.status ? listing.status === "deleted" : false),
+    referenceCode:
+      listing.referenceCode ??
+      (listing as { reference_code?: string | null }).reference_code ??
+      null,
+    imageUrl: primaryImage ?? imageUrls[0] ?? "",
+    imageUrls,
+  };
+};
+
+export type OrderLike = Partial<Order> & {
+  listing_id?: number;
+  listing_title?: string | null;
+  listing_reference_code?: string | null;
+  reference?: string | null;
+  order_reference?: string | null;
+  total_amount?: number;
+  reception_mode?: string | null;
+  created_at?: string;
+  seller_id?: number | null;
+  client_id?: number | null;
+  client_note?: string | null;
+  shipping_address?: string | null;
+};
+
+export const normalizeOrder = (order: OrderLike): Order => ({
+  id: order.id ?? 0,
+  listingId: order.listingId ?? order.listing_id ?? 0,
+  listingTitle: order.listingTitle ?? order.listing_title ?? "Annonce supprimée",
+  quantity: order.quantity ?? 0,
+  totalAmount: order.totalAmount ?? order.total_amount ?? 0,
+  status: order.status ?? "pending",
+  receptionMode: order.receptionMode ?? order.reception_mode ?? "retrait",
+  createdAt: order.createdAt ?? order.created_at ?? new Date().toISOString(),
+  orderReference:
+    order.orderReference ??
+    order.reference ??
+    order.order_reference ??
+    null,
+  listingReferenceCode:
+    order.listingReferenceCode ?? order.listing_reference_code ?? null,
+  sellerId: order.sellerId ?? order.seller_id ?? null,
+  clientId: order.clientId ?? order.client_id ?? null,
+  color: order.color ?? null,
+  size: order.size ?? null,
+  shippingAddress: order.shippingAddress ?? order.shipping_address ?? null,
+  phone: order.phone ?? null,
+  clientNote: order.clientNote ?? order.client_note ?? null,
+});
+
+export type ReviewLike = Partial<Review> & {
+  order_id?: number;
+  reviewer_id?: number;
+  reviewee_id?: number;
+  created_at?: string;
+  reviewer_name?: string | null;
+  order_reference?: string | null;
+  reviewer_avatar_url?: string | null;
+};
+
+export const normalizeReview = (review: ReviewLike): Review => ({
+  id: review.id ?? 0,
+  orderId: review.orderId ?? review.order_id ?? null,
+  orderReference: review.orderReference ?? review.order_reference ?? null,
+  reviewerId: review.reviewerId ?? review.reviewer_id ?? 0,
+  revieweeId: review.revieweeId ?? review.reviewee_id ?? 0,
+  rating: review.rating ?? 0,
+  comment: review.comment ?? null,
+  createdAt: review.createdAt ?? review.created_at ?? new Date().toISOString(),
+  reviewerName: review.reviewerName ?? review.reviewer_name ?? null,
+  reviewerAvatarUrl: resolveImageUrl(
+    review.reviewerAvatarUrl ?? review.reviewer_avatar_url ?? null
+  ),
+});

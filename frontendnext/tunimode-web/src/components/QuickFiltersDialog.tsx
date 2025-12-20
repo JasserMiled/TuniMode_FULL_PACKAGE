@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ApiService, type ColorOption } from "@/src/services/api";
+import { listingsClient, type ColorOption } from "@/src/services/listingsClient";
 import ColorMultiSelect from "@/src/components/ColorMultiSelect";
 import SizeMultiSelect from "@/src/components/SizeMultiSelect";
 
@@ -72,7 +72,7 @@ export default function QuickFiltersDialog({
     if (categories.length > 0) return;
 
     setCatLoading(true);
-    ApiService.fetchCategoryTree()
+    listingsClient.fetchCategoryTree()
       .then((data: Category[]) => {
         setCategories(data);
         setCatError(null);
@@ -89,7 +89,7 @@ export default function QuickFiltersDialog({
     setColorsLoading(true);
     setColorsError(null);
 
-    ApiService.fetchColors()
+    listingsClient.fetchColors()
       .then((data: ColorOption[]) => {
         setColorOptions(data);
         setColors((prev) => prev.filter((c) => data.some((color) => color.name === c)));
@@ -110,7 +110,7 @@ export default function QuickFiltersDialog({
     setSizesLoading(true);
     setSizesError(null);
 
-    ApiService.fetchSizesForCategory(categoryId)
+    listingsClient.fetchSizesForCategory(categoryId)
       .then((list: string[]) => {
         setSizeOptions(list);
         // garder uniquement les tailles encore valides

@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { ApiService } from "@/src/services/api";
 import { Protected } from "@/src/components/app/Protected";
 import AppHeader from "@/src/components/AppHeader";
 import ListingsGrid from "@/src/components/ListingsGrid";
@@ -10,6 +9,7 @@ import TabMenu from "@/src/components/TabMenu";
 import VendorCard from "@/src/components/VendorCard";
 import { Listing } from "@/src/models/Listing";
 import { User } from "@/src/models/User";
+import { listingsClient } from "@/src/services/listingsClient";
 
 import { FaHeart } from "react-icons/fa";
 
@@ -31,7 +31,7 @@ export default function FavoritesPage() {
       setListingsLoading(true);
 
       try {
-        const data = await ApiService.fetchFavorites({
+        const data = await listingsClient.fetchFavorites({
           limit: PAGE_SIZE,
           offset: pageToLoad * PAGE_SIZE,
         });
@@ -85,7 +85,7 @@ export default function FavoritesPage() {
   // REMOVE LISTING
   const removeListing = async (id: number) => {
     try {
-      await ApiService.removeFavoriteListing(id);
+      await listingsClient.removeFavoriteListing(id);
       setPage(0);
       await loadFavoriteListingsPage(0);
     } catch (error) {
@@ -100,7 +100,7 @@ export default function FavoritesPage() {
   // REMOVE SELLER
   const removeSeller = async (id: number) => {
     try {
-      await ApiService.removeFavoriteSeller(id);
+      await listingsClient.removeFavoriteSeller(id);
       setSellers((prev) => prev.filter((seller) => seller.id !== id));
     } catch (error) {
       setError(

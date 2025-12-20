@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ApiService } from "@/src/services/api";
 import { Order } from "@/src/models/Order";
 import { Protected } from "@/src/components/app/Protected";
 import { useAuth } from "@/src/context/AuthContext";
@@ -13,6 +12,9 @@ import AppHeader from "@/src/components/AppHeader";
 import { Review } from "@/src/models/Review";
 import UserRatingLink from "@/src/components/UserRatingLink";
 import RatingStars from "@/src/components/RatingStars";
+import { ordersClient } from "@/src/services/ordersClient";
+import { listingsClient } from "@/src/services/listingsClient";
+import { reviewsClient } from "@/src/services/reviewsClient";
 
 export default function OrderDetailPage() {
   const params = useParams<{ id: string }>();
@@ -85,9 +87,9 @@ export default function OrderDetailPage() {
     const isSeller = user.role === "seller";
 
     const list = isClient
-      ? await ApiService.fetchClientOrders()
+      ? await ordersClient.fetchClientOrders()
       : isSeller
-        ? await ApiService.fetchSellerOrders()
+        ? await ordersClient.fetchSellerOrders()
         : [];
 
     const found = list.find((o) => o.id === id);
@@ -115,12 +117,12 @@ useEffect(() => {
       return;
     }
 
-    try {
-      setListingError(null);
-      setIsListingLoading(true);
-      const listingDetail = await ApiService.fetchListingDetail(order.listingId);
-      setListing(listingDetail);
-      setListingError(null);
+      try {
+        setListingError(null);
+        setIsListingLoading(true);
+        const listingDetail = await listingsClient.fetchListingDetail(order.listingId);
+        setListing(listingDetail);
+        setListingError(null);
     } catch (e) {
       const message = extractError(e);
       setListing(null);
@@ -139,7 +141,7 @@ useEffect(() => {
     const loadReviews = async () => {
       if (!order?.id) return;
       try {
-        const fetched = await ApiService.fetchOrderReviews(order.id);
+        const fetched = await reviewsClient.fetchOrderReviews(order.id);
         setReviews(fetched);
         setReviewsError(null);
       } catch (e) {
@@ -153,7 +155,7 @@ useEffect(() => {
   const updateSellerStatus = async (status: string) => {
     if (!order) return;
     try {
-      await ApiService.updateSellerOrderStatus(order.id, status);
+      await ordersClient.updateSellerOrderStatus(order.id, status);
       await loadOrder();
     } catch (e) {
       setError(extractError(e));
@@ -163,7 +165,7 @@ useEffect(() => {
   const cancelClientOrder = async () => {
     if (!order) return;
     try {
-      await ApiService.cancelOrder(order.id);
+      await ordersClient.cancelOrder(order.id);
       await loadOrder();
     } catch (e) {
       setError(extractError(e));
@@ -174,9 +176,9 @@ useEffect(() => {
     if (!order) return;
     try {
       if (action === "receive") {
-        await ApiService.confirmOrderReception(order.id);
+        await ordersClient.confirmOrderReception(order.id);
       } else {
-        await ApiService.refuseOrderReception(order.id);
+        await ordersClient.refuseOrderReception(order.id);
       }
       await loadOrder();
     } catch (e) {
@@ -425,7 +427,7 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
   setIsSubmittingReview(true);
 
   try {
-    await ApiService.submitReview({
+    await reviewsClient.submitReview({
       orderId: order.id,
       rating: normalizedRating,
       comment: reviewComment.trim() || undefined,
@@ -433,7 +435,7 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
       targetId,
     });
 
-    const refreshed = await ApiService.fetchOrderReviews(order.id);
+    const refreshed = await reviewsClient.fetchOrderReviews(order.id);
     setReviews(refreshed);
     setShowReviewForm(false);
     setReviewComment("");

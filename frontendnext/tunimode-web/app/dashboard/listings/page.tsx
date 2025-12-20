@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { ApiService } from "@/src/services/api";
 import { Listing } from "@/src/models/Listing";
 import { Protected } from "@/src/components/app/Protected";
 import AppHeader from "@/src/components/AppHeader";
 import ListingsGrid from "@/src/components/ListingsGrid";
 import TabMenu from "@/src/components/TabMenu";
+import { listingsClient } from "@/src/services/listingsClient";
 
 const PAGE_SIZE = 15;
 const MAX_LISTINGS = 60;
@@ -25,7 +25,7 @@ export default function MyListingsPage() {
     setListingsLoading(true);
 
     try {
-      const data = await ApiService.fetchMyListings({
+      const data = await listingsClient.fetchMyListings({
         limit: PAGE_SIZE,
         offset: pageToLoad * PAGE_SIZE,
       });

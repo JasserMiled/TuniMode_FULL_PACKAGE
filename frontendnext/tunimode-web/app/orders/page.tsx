@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { ApiService } from "@/src/services/api";
 import { Order } from "@/src/models/Order";
 import { Protected } from "@/src/components/app/Protected";
 import AppHeader from "@/src/components/AppHeader";
@@ -12,6 +11,8 @@ import TabMenu from "@/src/components/TabMenu";
 import ListingCard from "@/src/components/ListingCard";
 import { Listing } from "@/src/models/Listing";
 import UserRatingLink from "@/src/components/UserRatingLink";
+import { ordersClient } from "@/src/services/ordersClient";
+import { listingsClient } from "@/src/services/listingsClient";
 
 export default function OrdersPage() {
   const PAGE_SIZE = 5;
@@ -48,8 +49,8 @@ export default function OrdersPage() {
         Order[] | undefined,
         Order[] | undefined
       ]>([
-        isSeller ? ApiService.fetchSellerOrders() : Promise.resolve(undefined),
-        isClient ? ApiService.fetchClientOrders() : Promise.resolve(undefined),
+        isSeller ? ordersClient.fetchSellerOrders() : Promise.resolve(undefined),
+        isClient ? ordersClient.fetchClientOrders() : Promise.resolve(undefined),
       ]);
 
       setSellerOrders(seller ?? []);
@@ -91,7 +92,7 @@ export default function OrdersPage() {
     if (missing.length === 0) return;
 
     missing.forEach((listingId) => {
-      ApiService.fetchListingDetail(listingId)
+      listingsClient.fetchListingDetail(listingId)
         .then((listing) => {
           setListingsMap((prev) => ({ ...prev, [listingId]: listing }));
           setListingErrors((prev) => {
@@ -446,7 +447,7 @@ export default function OrdersPage() {
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            ApiService.cancelOrder(order.id).then(loadOrders);
+                            ordersClient.cancelOrder(order.id).then(loadOrders);
                           }}
                           className="mt-2 border border-red-500 text-red-600 px-3 py-1 rounded-lg"
                         >
@@ -460,7 +461,8 @@ export default function OrdersPage() {
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              ApiService.updateSellerOrderStatus(order.id, "confirmed")
+                              ordersClient
+                                .updateSellerOrderStatus(order.id, "confirmed")
                                 .then(loadOrders);
                             }}
                             className="bg-blue-600 text-white px-3 py-1 rounded-lg"
@@ -470,7 +472,8 @@ export default function OrdersPage() {
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              ApiService.updateSellerOrderStatus(order.id, "cancelled")
+                              ordersClient
+                                .updateSellerOrderStatus(order.id, "cancelled")
                                 .then(loadOrders);
                             }}
                             className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
@@ -490,10 +493,9 @@ export default function OrdersPage() {
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              ApiService.updateSellerOrderStatus(
-                                order.id,
-                                "cancelled"
-                              ).then(loadOrders);
+                              ordersClient
+                                .updateSellerOrderStatus(order.id, "cancelled")
+                                .then(loadOrders);
                             }}
                             className="mt-2 border border-red-500 text-red-600 px-3 py-1 rounded-lg"
                           >

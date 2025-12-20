@@ -1,4 +1,5 @@
-import { ApiService } from "@/src/services/api";
+import { authClient } from "@/src/services/authClient";
+import { resolveImageUrl } from "@/src/services/normalizers";
 
 const API_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -14,8 +15,8 @@ export async function uploadImage(file: File, type: UploadType): Promise<string>
   formData.append("type", type);
 
   const headers: HeadersInit = {};
-  if (ApiService.token) {
-    headers["Authorization"] = `Bearer ${ApiService.token}`;
+  if (authClient.token) {
+    headers["Authorization"] = `Bearer ${authClient.token}`;
   }
 
   const response = await fetch(`${API_URL}/api/upload/image`, {
@@ -40,5 +41,5 @@ export async function uploadImage(file: File, type: UploadType): Promise<string>
     throw new Error("Aucune URL d'image renvoyée par le serveur.");
   }
 
-  return ApiService.resolveImageUrl(payload.url) ?? payload.url;
+  return resolveImageUrl(payload.url) ?? payload.url;
 }
