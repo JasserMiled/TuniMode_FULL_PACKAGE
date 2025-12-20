@@ -1,6 +1,5 @@
 // src/routes/listingRoutes.js
 const express = require("express");
-const jwt = require("jsonwebtoken");
 const { z } = require("zod");
 const db = require("../db");
 const { authRequired, requireRole } = require("../middleware/auth");
@@ -9,7 +8,6 @@ const { getCategoryWithChildren } = require("../services/categoryService");
 const { normalizeColors } = require("../services/colorService");
 const { generateListingReference } = require("../services/listingReferenceService");
 const { mergeListingsWithMeta, invalidateListingMeta } = require("../services/listingCacheService");
-const config = require("../config");
 const {
   parsePaginationParams,
   parseFieldsParam,
@@ -248,14 +246,7 @@ router.get("/:id", async (req, res) => {
     const listing = listingRes.rows[0];
     if (!listing) return res.status(404).json({ message: "Annonce introuvable" });
 
-    let isOwner = false;
-    const auth = req.headers.authorization;
-    if (auth?.startsWith("Bearer ")) {
-      try {
-        const payload = jwt.verify(auth.substring(7), config.jwt.secret);
-        isOwner = payload?.id === listing.seller_id;
-      } catch {}
-    }
+    const isOwner = req.session?.user?.id === listing.seller_id;
 
     if (listing.status === "deleted" && !isOwner) {
       return res.status(404).json({ message: "Annonce supprimée" });

@@ -15,10 +15,6 @@ const { mergeListingsWithMeta } = require("../services/listingCacheService");
 
 const router = express.Router();
 
-// NB: Keep imports scoped here to avoid circular dependencies in other routes.
-const jwt = require("jsonwebtoken");
-const config = require("../config");
-
 /* -------------------- HELPERS -------------------- */
 
 function parseId(param) {
@@ -68,17 +64,7 @@ router.get("/users/:id", async (req, res) => {
       return res.status(404).json({ message: "Utilisateur introuvable" });
     }
 
-    let isAuthenticated = false;
-    const authHeader = req.headers.authorization;
-    if (authHeader?.startsWith("Bearer ")) {
-      try {
-        jwt.verify(authHeader.substring(7), config.jwt.secret);
-        isAuthenticated = true;
-      } catch (err) {
-        // Invalid token should not break public profile access; treat as unauthenticated.
-        console.warn("Invalid token on public profile lookup", err?.message);
-      }
-    }
+    const isAuthenticated = Boolean(req.session?.user);
 
     const userProfile = { ...rows[0] };
     if (!isAuthenticated) {

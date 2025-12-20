@@ -1,7 +1,6 @@
 // src/routes/authRoutes.js
 const express = require("express");
 const bcrypt = require("bcrypt");
-const jwt = require("jsonwebtoken");
 const { z } = require("zod");
 const userModel = require("../models/userModel");
 const { authRequired } = require("../middleware/auth");
@@ -230,7 +229,7 @@ router.post("/register", validate(registerSchema), async (req, res) => {
 
 
 // POST /api/auth/login
-// Authentifie l'utilisateur et génère un token JWT valable 1h
+// Authentifie l'utilisateur et démarre une session sécurisée
 router.post("/login", validate(loginSchema), async (req, res) => {
   const { email, password } = req.body;
 
@@ -246,15 +245,51 @@ router.post("/login", validate(loginSchema), async (req, res) => {
       return res.status(401).json({ message: "Identifiants invalides" });
     }
 
-    const tokenPayload = { id: user.id, email: user.email, role: user.role };
-    const token = jwt.sign(tokenPayload, config.jwt.secret, { expiresIn: config.jwt.expiresIn });
-
     const { password_hash: _passwordHash, ...safeUser } = user;
-    return res.json({ user: safeUser, token });
+    await new Promise((resolve, reject) => {
+      req.session.regenerate((err) => {
+        if (err) return reject(err);
+        req.session.user = {
+          id: safeUser.id,
+          email: safeUser.email,
+          role: safeUser.role,
+        };
+        req.session.save((saveErr) => {
+          if (saveErr) return reject(saveErr);
+          return resolve();
+        });
+      });
+    });
+
+    console.info("Auth login success", { userId: safeUser.id, email: safeUser.email });
+    return res.json({ user: safeUser });
   } catch (err) {
     console.error("Error during login", err);
     return res.status(500).json({ message: "Erreur serveur" });
   }
+});
+
+// POST /api/auth/logout
+router.post("/logout", authRequired, (req, res) => {
+  const userId = req.session?.user?.id;
+  req.session.destroy((err) => {
+    if (err) {
+      console.error("Error during logout", err);
+      return res.status(500).json({ message: "Impossible de se déconnecter" });
+    }
+    res.clearCookie(config.security.session.name, {
+      httpOnly: true,
+      sameSite: config.isProduction ? "strict" : "lax",
+      secure: config.isProduction,
+    });
+    console.info("Auth logout", { userId });
+    return res.json({ message: "Déconnecté" });
+  });
+});
+
+// GET /api/auth/me
+router.get("/me", authRequired, (req, res) => {
+  return res.json({ user: req.session.user });
 });
 
 // PUT /api/auth/me
@@ -314,6 +349,14 @@ router.put("/me", authRequired, validate(updateMeSchema), async (req, res) => {
       profile_name: name,
     });
 
+    if (req.session?.user) {
+      req.session.user = {
+        ...req.session.user,
+        email: updatedUser.email ?? req.session.user.email,
+        role: updatedUser.role ?? req.session.user.role,
+      };
+    }
+
     return res.json({ user: updatedUser });
   } catch (err) {
     console.error(err);
@@ -343,6 +386,12 @@ router.get("/user/:id", (req, res) => {
 router.delete("/me", authRequired, async (req, res) => {
   try {
     await userModel.deleteUserById(req.user.id);
+    req.session.destroy(() => {});
+    res.clearCookie(config.security.session.name, {
+      httpOnly: true,
+      sameSite: config.isProduction ? "strict" : "lax",
+      secure: config.isProduction,
+    });
     return res.json({ message: "Compte supprimé" });
   } catch (err) {
     console.error("Erreur lors de la suppression du compte", err);

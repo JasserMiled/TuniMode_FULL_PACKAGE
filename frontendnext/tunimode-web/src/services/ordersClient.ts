@@ -4,6 +4,7 @@ import {
   API_BASE_URL,
   PaginatedPayload,
   extractPagination,
+  ensureCsrfToken,
   handleResponse,
   jsonHeaders,
 } from "@/src/services/httpClient";
@@ -25,9 +26,11 @@ export const ordersClient = {
     phone?: string;
     clientNote?: string;
   }): Promise<Record<string, unknown>> {
+    await ensureCsrfToken();
     const res = await fetch(`${API_BASE_URL}/api/orders`, {
       method: "POST",
       headers: jsonHeaders(true),
+      credentials: "include",
       body: JSON.stringify({
         listing_id: payload.listingId,
         quantity: payload.quantity,
@@ -45,6 +48,7 @@ export const ordersClient = {
   async fetchClientOrders(): Promise<Order[]> {
     const res = await fetch(`${API_BASE_URL}/api/orders/buyer`, {
       headers: jsonHeaders(true),
+      credentials: "include",
     });
     const orders = await handleResponse<OrderLike[] | PaginatedPayload<OrderLike>>(
       res,
@@ -56,6 +60,7 @@ export const ordersClient = {
   async fetchSellerOrders(): Promise<Order[]> {
     const res = await fetch(`${API_BASE_URL}/api/orders/me/seller`, {
       headers: jsonHeaders(true),
+      credentials: "include",
     });
 
     const orders = await handleResponse<OrderLike[] | PaginatedPayload<OrderLike>>(
@@ -67,36 +72,44 @@ export const ordersClient = {
   },
 
   async updateSellerOrderStatus(orderId: number, status: string): Promise<Order> {
+    await ensureCsrfToken();
     const res = await fetch(`${API_BASE_URL}/api/orders/${orderId}/status`, {
       method: "PATCH",
       headers: jsonHeaders(true),
+      credentials: "include",
       body: JSON.stringify({ status }),
     });
     return handleResponse<Order>(res, "Mise à jour impossible");
   },
 
   async cancelOrder(orderId: number): Promise<Order> {
+    await ensureCsrfToken();
     const res = await fetch(`${API_BASE_URL}/api/orders/${orderId}/status`, {
       method: "PATCH",
       headers: jsonHeaders(true),
+      credentials: "include",
       body: JSON.stringify({ status: "cancelled" }),
     });
     return handleResponse<Order>(res, "Impossible d'annuler la commande");
   },
 
   async confirmOrderReception(orderId: number): Promise<Order> {
+    await ensureCsrfToken();
     const res = await fetch(`${API_BASE_URL}/api/orders/${orderId}/status`, {
       method: "PATCH",
       headers: jsonHeaders(true),
+      credentials: "include",
       body: JSON.stringify({ status: "received" }),
     });
     return handleResponse<Order>(res, "Impossible de confirmer la réception");
   },
 
   async refuseOrderReception(orderId: number): Promise<Order> {
+    await ensureCsrfToken();
     const res = await fetch(`${API_BASE_URL}/api/orders/${orderId}/status`, {
       method: "PATCH",
       headers: jsonHeaders(true),
+      credentials: "include",
       body: JSON.stringify({ status: "reception_refused" }),
     });
     return handleResponse<Order>(res, "Impossible de refuser la réception");
@@ -109,6 +122,7 @@ export const ordersClient = {
 
     const res = await fetch(`${API_BASE_URL}/api/sellers/me/stats${search}`, {
       headers: jsonHeaders(true),
+      credentials: "include",
     });
 
     const data = await handleResponse<Record<string, unknown>>(
