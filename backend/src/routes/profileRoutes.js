@@ -15,6 +15,10 @@ const { mergeListingsWithMeta } = require("../services/listingCacheService");
 
 const router = express.Router();
 
+// NB: Keep imports scoped here to avoid circular dependencies in other routes.
+const jwt = require("jsonwebtoken");
+const config = require("../config");
+
 /* -------------------- HELPERS -------------------- */
 
 function parseId(param) {
@@ -34,39 +38,56 @@ router.get("/users/:id", async (req, res) => {
   }
 
   try {
-const { rows } = await db.query(
-  `
-  SELECT
-    u.id,
-    COALESCE(
-      s.shop_name,
-      c.profile_name
-    ) AS name,
-    u.email,
-    u.role,
-	  -- 👇 AJOUT ICI
-  s.id AS seller_id,
-  c.id AS client_id,
-    s.description,
-	  u.rating,
-  u.reviews_count,
-    u.phone,
-    u.address,
-    u.avatar_url
-  FROM users u
-  LEFT JOIN sellers s ON s.user_id = u.id
-  LEFT JOIN clients c ON c.user_id = u.id
-  WHERE u.id = $1
-  `,
-  [userId]
-);
+    const { rows } = await db.query(
+      `
+      SELECT
+        u.id,
+        COALESCE(
+          s.shop_name,
+          c.profile_name
+        ) AS name,
+        u.email,
+        u.role,
+        s.id AS seller_id,
+        c.id AS client_id,
+        s.description,
+        u.rating,
+        u.reviews_count,
+        u.phone,
+        u.address,
+        u.avatar_url
+      FROM users u
+      LEFT JOIN sellers s ON s.user_id = u.id
+      LEFT JOIN clients c ON c.user_id = u.id
+      WHERE u.id = $1
+      `,
+      [userId]
+    );
 
     if (!rows[0]) {
       return res.status(404).json({ message: "Utilisateur introuvable" });
     }
-console.log("USER ROW =", rows[0]);
 
-    res.json(rows[0]);
+    let isAuthenticated = false;
+    const authHeader = req.headers.authorization;
+    if (authHeader?.startsWith("Bearer ")) {
+      try {
+        jwt.verify(authHeader.substring(7), config.jwt.secret);
+        isAuthenticated = true;
+      } catch (err) {
+        // Invalid token should not break public profile access; treat as unauthenticated.
+        console.warn("Invalid token on public profile lookup", err?.message);
+      }
+    }
+
+    const userProfile = { ...rows[0] };
+    if (!isAuthenticated) {
+      userProfile.email = null;
+      userProfile.phone = null;
+      userProfile.address = null;
+    }
+
+    res.json(userProfile);
   } catch (err) {
     console.error("PROFILE ERROR:", err);
     res.status(500).json({ message: "Impossible de charger le profil utilisateur1" });
