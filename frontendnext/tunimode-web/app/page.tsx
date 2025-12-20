@@ -2,14 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Listing } from "@/src/models/Listing";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSearch } from "@/src/context/SearchContext";
 import { useAuth } from "@/src/context/AuthContext";
 import AppHeader from "@/src/components/AppHeader";
-import ListingCard from "@/src/components/ListingCard";
 import ListingsGrid from "@/src/components/ListingsGrid";
-import { listingsClient } from "@/src/services/listingsClient";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { queryKeys } from "@/src/services/queryKeys";
+import { listingsQueryOptions } from "@/src/services/queries";
 
 export default function HomePage() {
   const router = useRouter();
@@ -27,78 +27,37 @@ export default function HomePage() {
 
   const [query, setQuery] = useState(initialQuery);
   const HOME_MAX = 60;
-  const [listings, setListings] = useState<Listing[]>([]);
-  const [hasMore, setHasMore] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
   const PAGE_SIZE = 16;
-  const [page, setPage] = useState(0);
 
+  const {
+    data,
+    error,
+    isFetching,
+    isFetchingNextPage,
+    fetchNextPage,
+    hasNextPage,
+    refetch,
+  } = useInfiniteQuery({
+    ...listingsQueryOptions({ query: query || undefined, limit: PAGE_SIZE }),
+    getNextPageParam: (lastPage, pages) => {
+      const loaded = pages.reduce((sum, page) => sum + page.length, 0);
+      const reachedCap = loaded >= HOME_MAX;
+      const hasMoreFromApi = lastPage.length === PAGE_SIZE;
+      if (reachedCap || !hasMoreFromApi) return undefined;
+      return loaded;
+    },
+    queryKey: queryKeys.listings({ query: query || undefined }),
+  });
 
-
-  const fetchPage = async (pageToLoad: number, currentCount: number) => {
-    const remaining = HOME_MAX - currentCount;
-    if (remaining <= 0) {
-      setHasMore(false);
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-
-    try {
-      const limit = Math.min(PAGE_SIZE, remaining);
-
-      const data = await listingsClient.fetchListings({
-		  
-        query: query || undefined,
-        limit,
-        offset: pageToLoad * PAGE_SIZE,
-      });
-
-      setListings((prev) => (pageToLoad === 0 ? data : [...prev, ...data]));
-
-      const newCount = currentCount + data.length;
-      const reachedHomeCap = newCount >= HOME_MAX;
-      const moreFromApi = data.length === limit;
-      setHasMore(moreFromApi && !reachedHomeCap);
-    } catch (e: any) {
-      console.error("API ERROR:", e);
-      setError(e.message ?? "Erreur");
-      setHasMore(false);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  const listings = (data?.pages ?? []).flat();
+  const hasMore = (hasNextPage ?? false) && listings.length < HOME_MAX;
+  const loading = isFetching && !isFetchingNextPage;
+  const fetchError = error instanceof Error ? error.message : null;
 
   const handleLoadMore = async () => {
-    if (loading || !hasMore) return;
-
-    const next = page + 1;
-    setPage(next);
-    await fetchPage(next, listings.length);
+    if (!hasMore || isFetchingNextPage) return;
+    await fetchNextPage();
   };
- 
-
-  // ✅ FIXED: Proper dependency handling (no more cascading renders)
-  useEffect(() => {
-    let isMounted = true;
-
-    // reset pagination when query changes
-    setListings([]);
-    setPage(0);
-    setHasMore(false);
-    (async () => {
-      if (!isMounted) return;
-      await fetchPage(0, 0);
-    })();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [query]);
 
 
   // ✅ Safe outside-click handler
@@ -174,9 +133,9 @@ export default function HomePage() {
       </div>
     )}
 
-    {error && (
+    {fetchError && (
       <div className="py-6 text-red-600">
-        {error}
+        {fetchError}
       </div>
     )}
 <ListingsGrid
@@ -191,7 +150,7 @@ export default function HomePage() {
 />
 
 
-{hasMore && !error && (
+{hasMore && !fetchError && (
   <div className="flex justify-center mt-10">
     <button
       onClick={handleLoadMore}

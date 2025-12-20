@@ -9,7 +9,9 @@ import { useAuth } from "@/src/context/AuthContext";
 import ClientCard from "@/src/components/ClientCard";
 import ListingCard from "@/src/components/ListingCard";
 import { ListingStats, SellerClientStat } from "@/src/models/SellerStats";
-import { ordersClient } from "@/src/services/ordersClient";
+import { useQuery } from "@tanstack/react-query";
+import { queryKeys } from "@/src/services/queryKeys";
+import { sellerStatsQueryOptions } from "@/src/services/queries";
 
 type TabKey = "listings" | "orders" | "clients";
 type PeriodKey = "day" | "month" | "year";
@@ -84,40 +86,17 @@ export default function SellerStatsPage() {
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [listingsPage, setListingsPage] = useState(1);
   const [clientsPage, setClientsPage] = useState(1);
-  const [stats, setStats] = useState<{
-    listings: ListingStats[];
-    orders: {
-      period: PeriodKey;
-      buckets: Array<{ label: string; counts: Record<string, number> }>;
-    };
-    clients: SellerClientStat[];
-  } | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const statsQuery = useQuery({
+    ...sellerStatsQueryOptions(period),
+    enabled: isSeller,
+    queryKey: queryKeys.sellerStats(period),
+  });
+  const stats = statsQuery.data ?? null;
+  const loading = statsQuery.isLoading;
+  const error =
+    statsQuery.error instanceof Error ? statsQuery.error.message : null;
 
   const isSeller = (user?.role ?? "").toLowerCase() === "seller";
-
-  useEffect(() => {
-    if (!isSeller) return;
-    const load = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await ordersClient.fetchSellerStats(period);
-        setStats(data);
-      } catch (error) {
-        setError(
-          error instanceof Error
-            ? error.message
-            : "Impossible de charger vos statistiques"
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    load();
-  }, [period, isSeller]);
 
   const sortedListings = useMemo(() => {
     if (!stats) return [];

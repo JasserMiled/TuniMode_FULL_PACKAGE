@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Order } from "@/src/models/Order";
@@ -13,23 +13,27 @@ import { Review } from "@/src/models/Review";
 import UserRatingLink from "@/src/components/UserRatingLink";
 import RatingStars from "@/src/components/RatingStars";
 import { ordersClient } from "@/src/services/ordersClient";
-import { listingsClient } from "@/src/services/listingsClient";
 import { reviewsClient } from "@/src/services/reviewsClient";
+import { useQuery } from "@tanstack/react-query";
+import {
+  clientOrdersQueryOptions,
+  listingDetailQueryOptions,
+  orderReviewsQueryOptions,
+  sellerOrdersQueryOptions,
+} from "@/src/services/queries";
+import { queryKeys } from "@/src/services/queryKeys";
 
 export default function OrderDetailPage() {
   const params = useParams<{ id: string }>();
   const { user } = useAuth();
-  const [order, setOrder] = useState<Order | null>(null);
-  const [listing, setListing] = useState<Listing | null>(null);
-  const [listingError, setListingError] = useState<string | null>(null);
-  const [isListingLoading, setIsListingLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [reviews, setReviews] = useState<Review[]>([]);
-  const [reviewsError, setReviewsError] = useState<string | null>(null);
+  const [reviewsErrorMessage, setReviewsErrorMessage] = useState<string | null>(null);
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState("");
+
+  const orderId = Number(params?.id);
 
   const extractError = (e: unknown) =>
     e instanceof Error ? e.message : "Une erreur est survenue";
@@ -44,6 +48,62 @@ export default function OrderDetailPage() {
     }
     return "Impossible de charger l’annonce";
   };
+
+  const sellerOrdersQuery = useQuery({
+    ...sellerOrdersQueryOptions,
+    enabled: user?.role === "seller",
+  });
+
+  const clientOrdersQuery = useQuery({
+    ...clientOrdersQueryOptions,
+    enabled: user?.role === "client",
+  });
+
+  const ordersList = useMemo(
+    () => [...(clientOrdersQuery.data ?? []), ...(sellerOrdersQuery.data ?? [])],
+    [clientOrdersQuery.data, sellerOrdersQuery.data]
+  );
+
+  const ordersError =
+    (clientOrdersQuery.error as Error | undefined) ??
+    (sellerOrdersQuery.error as Error | undefined) ??
+    null;
+  const loadingOrders = sellerOrdersQuery.isLoading || clientOrdersQuery.isLoading;
+  const fetchError = ordersError ? extractError(ordersError) : null;
+  const combinedError = error ?? fetchError;
+  const orderNotFound = !order && !loadingOrders && !combinedError;
+
+  const order = useMemo(
+    () => ordersList.find((o) => o.id === orderId) ?? null,
+    [ordersList, orderId]
+  );
+
+  const refetchOrders = () =>
+    Promise.all([
+      sellerOrdersQuery.refetch(),
+      clientOrdersQuery.refetch(),
+    ]);
+
+  const listingQuery = useQuery({
+    ...listingDetailQueryOptions(order?.listingId ?? null),
+    queryKey: queryKeys.listing(order?.listingId ?? null),
+    enabled: Boolean(order?.listingId),
+  });
+
+  const listing = listingQuery.data ?? null;
+  const isListingLoading = listingQuery.isFetching;
+  const listingError = listingQuery.error
+    ? resolveListingErrorMessage(extractError(listingQuery.error))
+    : null;
+
+  const reviewsQuery = useQuery({
+    ...orderReviewsQueryOptions(order?.id ?? null),
+    enabled: Boolean(order?.id),
+  });
+  const reviews = reviewsQuery.data ?? [];
+  const reviewsError =
+    reviewsErrorMessage ??
+    (reviewsQuery.error ? extractError(reviewsQuery.error) : null);
 
   const statusLabel = (status: string) => {
     switch (status) {
@@ -78,85 +138,11 @@ export default function OrderDetailPage() {
     }
   };
 
-  const loadOrder = async () => {
-  const id = Number(params?.id);
-  if (!id || !user?.role) return;
-
-  try {
-    const isClient = user.role === "client";
-    const isSeller = user.role === "seller";
-
-    const list = isClient
-      ? await ordersClient.fetchClientOrders()
-      : isSeller
-        ? await ordersClient.fetchSellerOrders()
-        : [];
-
-    const found = list.find((o) => o.id === id);
-    if (!found) throw new Error("Commande introuvable");
-
-    setOrder(found);
-    setError(null);
-  } catch (e) {
-    setError(extractError(e));
-  }
-};
-
-
-  useEffect(() => {
-    loadOrder();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params?.id, user?.role]);
-
-useEffect(() => {
-  const fetchListing = async () => {
-    if (!order?.listingId) {
-      setListing(null);
-      setListingError("Annonce supprimée");
-      setIsListingLoading(false);
-      return;
-    }
-
-      try {
-        setListingError(null);
-        setIsListingLoading(true);
-        const listingDetail = await listingsClient.fetchListingDetail(order.listingId);
-        setListing(listingDetail);
-        setListingError(null);
-    } catch (e) {
-      const message = extractError(e);
-      setListing(null);
-      setListingError(resolveListingErrorMessage(message));
-      setError(message);
-    } finally {
-      setIsListingLoading(false);
-    }
-  };
-
-  fetchListing();
-}, [order?.listingId]);
-
-
-  useEffect(() => {
-    const loadReviews = async () => {
-      if (!order?.id) return;
-      try {
-        const fetched = await reviewsClient.fetchOrderReviews(order.id);
-        setReviews(fetched);
-        setReviewsError(null);
-      } catch (e) {
-        setReviewsError(extractError(e));
-      }
-    };
-
-    loadReviews();
-  }, [order?.id]);
-
   const updateSellerStatus = async (status: string) => {
     if (!order) return;
     try {
       await ordersClient.updateSellerOrderStatus(order.id, status);
-      await loadOrder();
+      await refetchOrders();
     } catch (e) {
       setError(extractError(e));
     }
@@ -166,7 +152,7 @@ useEffect(() => {
     if (!order) return;
     try {
       await ordersClient.cancelOrder(order.id);
-      await loadOrder();
+      await refetchOrders();
     } catch (e) {
       setError(extractError(e));
     }
@@ -180,7 +166,7 @@ useEffect(() => {
       } else {
         await ordersClient.refuseOrderReception(order.id);
       }
-      await loadOrder();
+      await refetchOrders();
     } catch (e) {
       setError(extractError(e));
     }
@@ -420,7 +406,7 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
   const targetId = isClient ? order.sellerId : order.clientId;
 
   if (!targetId) {
-    setReviewsError("Impossible de déterminer la cible de l’évaluation");
+    setReviewsErrorMessage("Impossible de déterminer la cible de l’évaluation");
     return;
   }
 
@@ -435,14 +421,13 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
       targetId,
     });
 
-    const refreshed = await reviewsClient.fetchOrderReviews(order.id);
-    setReviews(refreshed);
+    await reviewsQuery.refetch();
     setShowReviewForm(false);
     setReviewComment("");
     setReviewRating(5);
-    setReviewsError(null);
+    setReviewsErrorMessage(null);
   } catch (e) {
-    setReviewsError(extractError(e));
+    setReviewsErrorMessage(extractError(e));
   } finally {
     setIsSubmittingReview(false);
   }
@@ -454,8 +439,9 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
       <AppHeader />
 
       <div className="max-w-5xl mx-auto px-4 py-8 space-y-4">
-        {error && <p className="text-red-600">{error}</p>}
-        {!order && !error && <p>Chargement...</p>}
+        {combinedError && <p className="text-red-600">{combinedError}</p>}
+        {loadingOrders && <p>Chargement...</p>}
+        {orderNotFound && <p className="text-red-600">Commande introuvable</p>}
 
         {order && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

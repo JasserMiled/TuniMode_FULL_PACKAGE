@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { Listing } from "@/src/models/Listing";
 import { Protected } from "@/src/components/app/Protected";
@@ -8,63 +8,48 @@ import AppHeader from "@/src/components/AppHeader";
 import ListingsGrid from "@/src/components/ListingsGrid";
 import TabMenu from "@/src/components/TabMenu";
 import { listingsClient } from "@/src/services/listingsClient";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { queryKeys } from "@/src/services/queryKeys";
 
 const PAGE_SIZE = 15;
 const MAX_LISTINGS = 60;
 
 export default function MyListingsPage() {
-  const [listings, setListings] = useState<Listing[]>([]);
-  const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] =
     useState<"online" | "deleted">("online");
-  const [listingsLoading, setListingsLoading] = useState(false);
-  const [hasMoreListings, setHasMoreListings] = useState(false);
-  const [page, setPage] = useState(0);
-
-  const loadMyListingsPage = useCallback(async (pageToLoad: number) => {
-    setListingsLoading(true);
-
-    try {
-      const data = await listingsClient.fetchMyListings({
+  const myListingsQuery = useInfiniteQuery({
+    queryKey: queryKeys.listings({ scope: "my-listings" }),
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      listingsClient.fetchMyListings({
         limit: PAGE_SIZE,
-        offset: pageToLoad * PAGE_SIZE,
-      });
+        offset: Number(pageParam) || 0,
+      }),
+    getNextPageParam: (lastPage, pages) => {
+      const loaded = pages.reduce((sum, page) => sum + page.length, 0);
+      const reachedMax = loaded >= MAX_LISTINGS;
+      if (reachedMax || lastPage.length < PAGE_SIZE) return undefined;
+      return loaded;
+    },
+  });
 
-      setListings((prev) =>
-        pageToLoad === 0 ? data : [...prev, ...data]
-      );
+  const listings = useMemo(
+    () => (myListingsQuery.data?.pages ?? []).flat(),
+    [myListingsQuery.data?.pages]
+  );
 
-      const reachedMax = (pageToLoad + 1) * PAGE_SIZE >= MAX_LISTINGS;
-
-      setHasMoreListings(data.length === PAGE_SIZE && !reachedMax);
-      setError(null);
-    } catch (error) {
-      if (pageToLoad === 0) {
-        setListings([]);
-      }
-
-      setHasMoreListings(false);
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Impossible de charger vos annonces"
-      );
-    } finally {
-      setListingsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    setPage(0);
-    void loadMyListingsPage(0);
-  }, [loadMyListingsPage]);
+  const listingsLoading = myListingsQuery.isLoading;
+  const hasMoreListings =
+    (myListingsQuery.hasNextPage ?? false) && listings.length < MAX_LISTINGS;
+  const loadMoreLoading = myListingsQuery.isFetchingNextPage;
+  const error =
+    myListingsQuery.error instanceof Error
+      ? myListingsQuery.error.message
+      : null;
 
   const handleLoadMoreListings = () => {
-    if (listingsLoading || !hasMoreListings) return;
-
-    const nextPage = page + 1;
-    setPage(nextPage);
-    void loadMyListingsPage(nextPage);
+    if (loadMoreLoading || !hasMoreListings) return;
+    void myListingsQuery.fetchNextPage();
   };
 
   const onlineListings = listings.filter(
@@ -122,14 +107,14 @@ export default function MyListingsPage() {
                     rows={{ base: 2, sm: 2, md: 2, lg: 2 }}
                   />
 
-                  {(hasMoreListings || listingsLoading) && (
+                  {(hasMoreListings || loadMoreLoading) && (
                     <div className="flex justify-center mt-8">
                       <button
                         onClick={handleLoadMoreListings}
-                        disabled={listingsLoading}
+                        disabled={listingsLoading || loadMoreLoading}
                         className="px-6 py-3 rounded-full border border-neutral-900 text-neutral-900 font-medium hover:bg-neutral-900 hover:text-white transition disabled:opacity-50"
                       >
-                        {listingsLoading ? "Chargement..." : "Voir plus"}
+                        {loadMoreLoading ? "Chargement..." : "Voir plus"}
                       </button>
                     </div>
                   )}
@@ -157,14 +142,14 @@ export default function MyListingsPage() {
                     rows={{ base: 2, sm: 2, md: 2, lg: 2 }}
                   />
 
-                  {(hasMoreListings || listingsLoading) && (
+                  {(hasMoreListings || loadMoreLoading) && (
                     <div className="flex justify-center mt-8">
                       <button
                         onClick={handleLoadMoreListings}
-                        disabled={listingsLoading}
+                        disabled={listingsLoading || loadMoreLoading}
                         className="px-6 py-3 rounded-full border border-neutral-900 text-neutral-900 font-medium hover:bg-neutral-900 hover:text-white transition disabled:opacity-50"
                       >
-                        {listingsLoading ? "Chargement..." : "Voir plus"}
+                        {loadMoreLoading ? "Chargement..." : "Voir plus"}
                       </button>
                     </div>
                   )}

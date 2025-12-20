@@ -1,31 +1,30 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Order } from "@/src/models/Order";
 import { Protected } from "@/src/components/app/Protected";
 import { ordersClient } from "@/src/services/ordersClient";
+import { useQuery } from "@tanstack/react-query";
+import { sellerOrdersQueryOptions } from "@/src/services/queries";
 
 export default function OrderRequestsPage() {
-  const [orders, setOrders] = useState<Order[]>([]);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    ordersClient.fetchSellerOrders()
-      .then(setOrders)
-      .catch((e) => setError(e.message));
-  }, []);
+  const ordersQuery = useQuery(sellerOrdersQueryOptions);
+  const orders = ordersQuery.data ?? [];
+  const fetchError =
+    ordersQuery.error instanceof Error ? ordersQuery.error.message : null;
 
   const updateStatus = (id: number, status: string) => {
     ordersClient.updateSellerOrderStatus(id, status)
-      .then((updated) => setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o))))
-      .catch((e) => setError(e.message));
+      .then(() => ordersQuery.refetch())
+      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
   };
 
   return (
     <Protected>
       <div className="max-w-5xl mx-auto px-4 py-8 space-y-4">
         <h1 className="text-2xl font-semibold">Demandes de commandes</h1>
-        {error && <p className="text-red-600">{error}</p>}
+        {(error ?? fetchError) && <p className="text-red-600">{error ?? fetchError}</p>}
         <div className="space-y-3">
           {orders.map((order) => (
             <div key={order.id} className="border rounded-lg p-3 flex items-center justify-between">

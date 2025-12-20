@@ -11,6 +11,7 @@ export {
   setCsrfToken,
   setAuthContext,
 } from "@/src/services/httpClient";
+export { queryKeys } from "@/src/services/queryKeys";
 
 export {
   normalizeImageUrl,

@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Listing } from "@/src/models/Listing";
 import { User } from "@/src/models/User";
+import { FavoriteCollections } from "@/src/models/Favorite";
 import { useAuth } from "@/src/context/AuthContext";
-import { authClient } from "@/src/services/authClient";
 import { listingsClient } from "@/src/services/listingsClient";
 import { ordersClient } from "@/src/services/ordersClient";
 import AppHeader from "@/src/components/AppHeader";
@@ -15,20 +15,24 @@ import { FaHeart } from "react-icons/fa";
 import VendorCard from "@/src/components/VendorCard";
 import NewListingModal from "@/src/components/NewListingModal";
 import Button from "@/src/components/Button";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  favoritesQueryOptions,
+  listingDetailQueryOptions,
+  userListingsQueryOptions,
+  userProfileQueryOptions,
+} from "@/src/services/queries";
+import { queryKeys } from "@/src/services/queryKeys";
 export default function ListingDetailPage() {
   const params = useParams<{ id: string }>();
   const { user } = useAuth();
   const router = useRouter();
+  const queryClient = useQueryClient();
 
-  const [listing, setListing] = useState<Listing | null>(null);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
-  const [sellerListings, setSellerListings] = useState<Listing[]>([]);
-  const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isPermanentDeleting, setIsPermanentDeleting] = useState(false);
-  const [isFavoriteListing, setIsFavoriteListing] = useState(false);
-  const [isFavoriteSeller, setIsFavoriteSeller] = useState(false);
   // Popup state
   const [isOpen, setIsOpen] = useState(false);
   const [popupImage, setPopupImage] = useState<string | null>(null);
@@ -47,71 +51,70 @@ const [showFullDescription, setShowFullDescription] = useState(false);
 
   const isClient = user?.role === "client";
   const isSeller = user?.role === "seller";
-const [seller, setSeller] = useState<User | null>(null);
-  const loadListing = async () => {
-    const id = Number(params?.id);
-    if (!id) return;
+const listingId = Number(params?.id);
 
-    try {
-      setError(null);
-      const data = await listingsClient.fetchListingDetail(id);
-      setListing(data);
-      setSelectedImage(data.imageUrls?.[0] ?? data.imageUrl ?? null);
+  const {
+    data: listing,
+    error: listingError,
+    isLoading: listingLoading,
+  } = useQuery(listingDetailQueryOptions(Number.isNaN(listingId) ? null : listingId));
+  const fetchError = listingError instanceof Error ? listingError.message : null;
 
-if (data.sellerId) {
-  const res = await listingsClient.fetchUserListings(data.sellerId);
-  setSellerListings(res.filter((x) => x.id !== id));
-}
-    } catch (e: any) {
-      setError(e.message);
-    }
+  const {
+    data: sellerListings = [],
+  } = useQuery({
+    ...userListingsQueryOptions(listing?.sellerId ?? null),
+    queryKey: queryKeys.userListings(listing?.sellerId ?? null, { scope: "listing-detail" }),
+    enabled: Boolean(listing?.sellerId),
+    select: (data) => data.filter((item) => item.id !== listingId),
+  });
+
+  const { data: seller } = useQuery({
+    ...userProfileQueryOptions(listing?.userId ?? null),
+    queryKey: queryKeys.userProfile(listing?.userId ?? null),
+  });
+
+  const favoritesQuery = useQuery({
+    ...favoritesQueryOptions(),
+    enabled: Boolean(user),
+  });
+
+  const [favoriteListingOverride, setFavoriteListingOverride] = useState<boolean | null>(null);
+  const [favoriteSellerOverride, setFavoriteSellerOverride] = useState<boolean | null>(null);
+
+  const favoritesData = favoritesQuery.data;
+
+  const derivedIsFavoriteListing = useMemo(() => {
+    if (!listing?.id || !favoritesData) return false;
+    return favoritesData.listings.some((fav) => fav.id === listing.id);
+  }, [favoritesData, listing?.id]);
+
+  const derivedIsFavoriteSeller = useMemo(() => {
+    if (!seller?.sellerId || !favoritesData) return false;
+    return favoritesData.sellers.some((fav) => fav.sellerId === seller.sellerId);
+  }, [favoritesData, seller?.sellerId]);
+
+  const isFavoriteListing = favoriteListingOverride ?? derivedIsFavoriteListing;
+  const isFavoriteSeller = favoriteSellerOverride ?? derivedIsFavoriteSeller;
+
+  const updateFavoritesCache = (updater: (prev: FavoriteCollections) => FavoriteCollections) => {
+    queryClient.setQueryData(
+      queryKeys.favorites(undefined),
+      (prev: FavoriteCollections | undefined) =>
+        updater(prev ?? { listings: [], sellers: [] })
+    );
   };
 
   useEffect(() => {
-    void loadListing();
-  }, [params?.id]);
-
-
-useEffect(() => {
-  if (!listing?.userId) return;
-
-  authClient.fetchUserProfile(listing.userId).then(setSeller);
-}, [listing?.userId]);
+    if (listing) {
+      setSelectedImage(listing.imageUrls?.[0] ?? listing.imageUrl ?? null);
+    }
+  }, [listing]);
   useEffect(() => {
     if (listing?.sizes?.length) {
       setSelectedSize(listing.sizes[0]);
     }
   }, [listing?.sizes]);
-
- useEffect(() => {
-  const loadFavorites = async () => {
-    if (!user || !listing) {
-      setIsFavoriteListing(false);
-      setIsFavoriteSeller(false);
-      return;
-    }
-
-    try {
-      const favorites = await listingsClient.fetchFavorites();
-
-      setIsFavoriteListing(
-        favorites.listings.some((fav) => fav.id === listing.id)
-      );
-
-      if (seller?.sellerId) {
-        setIsFavoriteSeller(
-          favorites.sellers.some((fav) => fav.sellerId === seller.sellerId)
-        );
-      } else {
-        setIsFavoriteSeller(false);
-      }
-    } catch (err) {
-      console.error("Impossible de charger les favoris", err);
-    }
-  };
-
-  void loadFavorites();
-}, [user?.id, listing?.id, seller?.sellerId]);
 
   const hasProfileContact = Boolean(user?.address || user?.phone);
 
@@ -154,7 +157,7 @@ useEffect(() => {
 
     setActionError(null);
     const nextState = !isFavoriteListing;
-    setIsFavoriteListing(nextState);
+    setFavoriteListingOverride(nextState);
 
     try {
       const ok = nextState
@@ -164,8 +167,15 @@ useEffect(() => {
       if (!ok) {
         throw new Error("Impossible de mettre à jour les favoris.");
       }
+      updateFavoritesCache((prev) => ({
+        ...prev,
+        listings: nextState
+          ? [...prev.listings.filter((item) => item.id !== listing.id), listing]
+          : prev.listings.filter((item) => item.id !== listing.id),
+      }));
+      setFavoriteListingOverride(null);
     } catch (err: any) {
-      setIsFavoriteListing(!nextState);
+      setFavoriteListingOverride(null);
       setActionError(err?.message ?? "Impossible de mettre à jour les favoris.");
     }
   };
@@ -183,7 +193,7 @@ useEffect(() => {
 
   setActionError(null);
   const nextState = !isFavoriteSeller;
-  setIsFavoriteSeller(nextState);
+  setFavoriteSellerOverride(nextState);
 
   try {
     const ok = nextState
@@ -193,8 +203,17 @@ useEffect(() => {
     if (!ok) {
       throw new Error("Impossible de mettre à jour les favoris vendeur.");
     }
+    if (seller) {
+      updateFavoritesCache((prev) => ({
+        ...prev,
+        sellers: nextState
+          ? [...prev.sellers.filter((item) => item.sellerId !== seller.sellerId), seller]
+          : prev.sellers.filter((item) => item.sellerId !== seller.sellerId),
+      }));
+    }
+    setFavoriteSellerOverride(null);
   } catch (err: any) {
-    setIsFavoriteSeller(!nextState);
+    setFavoriteSellerOverride(null);
     setActionError(
       err?.message ?? "Impossible de mettre à jour les favoris vendeur."
     );
@@ -249,6 +268,8 @@ useEffect(() => {
     try {
       const ok = await listingsClient.deleteListing(listing.id);
       if (ok) {
+        queryClient.removeQueries({ queryKey: queryKeys.listing(listing.id) });
+        queryClient.invalidateQueries({ queryKey: queryKeys.listings(undefined) });
         router.push("/dashboard/listings");
       } else {
         setActionError("Suppression impossible pour le moment.");
@@ -274,6 +295,8 @@ useEffect(() => {
       const ok = await listingsClient.deleteListingPermanently(listing.id);
 
       if (ok) {
+        queryClient.removeQueries({ queryKey: queryKeys.listing(listing.id) });
+        queryClient.invalidateQueries({ queryKey: queryKeys.listings(undefined) });
         router.push("/dashboard/listings");
       } else {
         setActionError("Suppression définitive impossible pour le moment.");
@@ -290,10 +313,10 @@ useEffect(() => {
   const isOwner = Boolean(user?.id && listing?.sellerId === user.id);
   const isListingUnavailableForUser = Boolean(listing?.isDeleted && !isOwner);
 
-  if (error)
-    return <div className="max-w-6xl mx-auto px-4 py-8 text-red-600">{error}</div>;
+  if (fetchError)
+    return <div className="max-w-6xl mx-auto px-4 py-8 text-red-600">{fetchError}</div>;
 
-  if (!listing)
+  if (!listing || listingLoading)
     return <div className="max-w-6xl mx-auto px-4 py-8">Chargement...</div>;
 
   if (isListingUnavailableForUser) {
