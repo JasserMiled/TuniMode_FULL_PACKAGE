@@ -1,13 +1,12 @@
 import { User } from "@/src/models/User";
 import {
   API_BASE_URL,
+  apiFetch,
   clearAuthContext,
-  ensureCsrfToken,
   getCurrentUser,
   handleResponse,
   setAuthContext,
   setCsrfToken,
-  jsonHeaders,
 } from "@/src/services/httpClient";
 import { normalizeUser, resolveImageUrl } from "@/src/services/normalizers";
 
@@ -33,12 +32,9 @@ export const authClient = {
     dateOfBirth?: string;
   }): Promise<{ ok: boolean; message?: string }> {
     try {
-      const csrfToken = await ensureCsrfToken();
-      const res = await fetch(`${API_BASE_URL}/api/auth/register`, {
+      const res = await apiFetch(`${API_BASE_URL}/api/auth/register`, {
         method: "POST",
-        credentials: "include",
-        headers: jsonHeaders(true),
-        body: JSON.stringify({
+        json: {
           name: payload.fullName ?? payload.name,
           fullName: payload.fullName ?? payload.name,
           profileName: payload.profileName,
@@ -50,8 +46,7 @@ export const authClient = {
           address: payload.address,
           businessName: payload.businessName,
           dateOfBirth: payload.dateOfBirth,
-          _csrf: csrfToken,
-        }),
+        },
       });
 
       if (res.status === 201 || res.status === 200) {
@@ -78,12 +73,9 @@ export const authClient = {
   },
 
   async login(payload: { email: string; password: string }): Promise<boolean> {
-    const csrfToken = await ensureCsrfToken();
-    const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
+    const res = await apiFetch(`${API_BASE_URL}/api/auth/login`, {
       method: "POST",
-      credentials: "include",
-      headers: jsonHeaders(true),
-      body: JSON.stringify(payload),
+      json: payload,
     });
 
     if (!res.ok) return false;
@@ -93,25 +85,18 @@ export const authClient = {
   },
 
   async logout() {
-    const csrfToken = await ensureCsrfToken();
-    await fetch(`${API_BASE_URL}/api/auth/logout`, {
+    await apiFetch(`${API_BASE_URL}/api/auth/logout`, {
       method: "POST",
-      credentials: "include",
-      headers: jsonHeaders(true),
-      body: JSON.stringify({ _csrf: csrfToken }),
     });
     clearAuthContext();
     setCsrfToken(null);
   },
 
   async uploadProfileImage(file: File): Promise<string> {
-    const csrfToken = await ensureCsrfToken();
     const form = new FormData();
     form.append("image", file);
-    form.append("_csrf", csrfToken);
-    const res = await fetch(`${API_BASE_URL}/api/upload/image`, {
+    const res = await apiFetch(`${API_BASE_URL}/api/upload/image`, {
       method: "POST",
-      credentials: "include",
       body: form,
     });
     const data = await handleResponse<{ url: string }>(
@@ -133,12 +118,9 @@ export const authClient = {
     description?: string | null;
     dateOfBirth?: string | null;
   }): Promise<User> {
-    const csrfToken = await ensureCsrfToken();
-    const res = await fetch(`${API_BASE_URL}/api/auth/me`, {
+    const res = await apiFetch(`${API_BASE_URL}/api/auth/me`, {
       method: "PUT",
-      credentials: "include",
-      headers: jsonHeaders(true),
-      body: JSON.stringify({
+      json: {
         name: payload.name,
         address: payload.address,
         email: payload.email,
@@ -149,8 +131,7 @@ export const authClient = {
         business_name: payload.businessName,
         description: payload.description,
         date_of_birth: payload.dateOfBirth,
-        _csrf: csrfToken,
-      }),
+      },
     });
     const data = await handleResponse<{ user?: User } & Record<string, unknown>>(
       res,
@@ -162,12 +143,8 @@ export const authClient = {
   },
 
   async deleteAccount(): Promise<void> {
-    const csrfToken = await ensureCsrfToken();
-    const res = await fetch(`${API_BASE_URL}/api/auth/me`, {
+    const res = await apiFetch(`${API_BASE_URL}/api/auth/me`, {
       method: "DELETE",
-      credentials: "include",
-      headers: jsonHeaders(true),
-      body: JSON.stringify({ _csrf: csrfToken }),
     });
     if (!res.ok) {
       const data = await res.json();
@@ -180,10 +157,7 @@ export const authClient = {
   },
 
   async fetchUserProfile(userId: number): Promise<User> {
-    const res = await fetch(`${API_BASE_URL}/api/users/${userId}`, {
-      credentials: "include",
-      headers: jsonHeaders(),
-    });
+    const res = await apiFetch(`${API_BASE_URL}/api/users/${userId}`);
 
     const data = await handleResponse<User>(
       res,
