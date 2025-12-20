@@ -11,6 +11,7 @@ const {
   parseFieldsParam,
   applyFieldSelection,
 } = require("../utils/pagination");
+const { mergeListingsWithMeta } = require("../services/listingCacheService");
 
 const router = express.Router();
 
@@ -142,25 +143,8 @@ router.get("/users/:id/listings", async (req, res) => {
 
     const { rows } = await db.query(
       `
-      SELECT
-        l.*,
-        COALESCE(s.shop_name, CONCAT_WS(' ', u.first_name, u.last_name)) AS seller_name,
-        c.name AS category_name,
-        COALESCE(
-          (
-            SELECT json_agg(
-              json_build_object('url', li.url, 'sort_order', li.sort_order)
-              ORDER BY li.sort_order
-            )
-            FROM listing_images li
-            WHERE li.listing_id = l.id
-          ),
-          '[]'::json
-        ) AS images
+      SELECT l.*
       FROM listings l
-      JOIN users u ON u.id = l.seller_id
-      LEFT JOIN sellers s ON s.user_id = u.id
-      LEFT JOIN categories c ON c.id = l.category_id
       WHERE l.seller_id = $1
         ${includeDeleted ? "" : "AND l.status != 'deleted'"}
       ORDER BY l.created_at DESC
@@ -170,9 +154,10 @@ router.get("/users/:id/listings", async (req, res) => {
     );
 
     const total = Number(countRes.rows[0]?.count) || 0;
+    const listingsWithMeta = await mergeListingsWithMeta(rows);
 
     res.json({
-      data: applyFieldSelection(rows, fields),
+      data: applyFieldSelection(listingsWithMeta, fields),
       total,
       page,
       pageSize: limit,

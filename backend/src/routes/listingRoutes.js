@@ -5,6 +5,7 @@ const { authRequired, requireRole } = require("../middleware/auth");
 const { getCategoryWithChildren } = require("../services/categoryService");
 const { normalizeColors } = require("../services/colorService");
 const { generateListingReference } = require("../services/listingReferenceService");
+const { mergeListingsWithMeta, invalidateListingMeta } = require("../services/listingCacheService");
 const jwt = require("jsonwebtoken");
 const config = require("../config");
 const {
@@ -155,24 +156,8 @@ router.get("/", async (req, res) => {
 
     const sql = `
       SELECT
-        l.*,
-        COALESCE(s.shop_name, CONCAT_WS(' ', u.first_name, u.last_name)) AS seller_name,
-        c.name AS category_name,
-        COALESCE(
-          (
-            SELECT json_agg(
-              json_build_object('url', li.url, 'sort_order', li.sort_order)
-              ORDER BY li.sort_order
-            )
-            FROM listing_images li
-            WHERE li.listing_id = l.id
-          ),
-          '[]'::json
-        ) AS images
+        l.*
       FROM listings l
-      JOIN users u ON u.id = l.seller_id
-      LEFT JOIN sellers s ON s.user_id = u.id
-      LEFT JOIN categories c ON l.category_id = c.id
       WHERE ${conditions.join(" AND ")}
       ORDER BY l.created_at DESC
       LIMIT $${limitParamIdx} OFFSET $${limitParamIdx + 1}
@@ -180,9 +165,10 @@ router.get("/", async (req, res) => {
 
     const result = await db.query(sql, params);
     const total = Number(countRes.rows[0]?.count) || 0;
+    const enrichedRows = await mergeListingsWithMeta(result.rows);
 
     res.json({
-      data: applyFieldSelection(result.rows, fields),
+      data: applyFieldSelection(enrichedRows, fields),
       total,
       page,
       pageSize: limit,
@@ -201,13 +187,9 @@ router.get("/:id", async (req, res) => {
       `
       SELECT
         l.*,
-        COALESCE(s.shop_name, CONCAT_WS(' ', u.first_name, u.last_name)) AS seller_name,
-        u.phone AS seller_phone,
-        c.name AS category_name
+        u.phone AS seller_phone
       FROM listings l
       JOIN users u ON u.id = l.seller_id
-      LEFT JOIN sellers s ON s.user_id = u.id
-      LEFT JOIN categories c ON l.category_id = c.id
       WHERE l.id = $1
       `,
       [req.params.id]
@@ -229,13 +211,12 @@ router.get("/:id", async (req, res) => {
       return res.status(404).json({ message: "Annonce supprimée" });
     }
 
-    const images = await db.query(
-      "SELECT id, url, sort_order FROM listing_images WHERE listing_id = $1 ORDER BY sort_order",
-      [listing.id]
-    );
+    const [enrichedListing] = await mergeListingsWithMeta([listing]);
 
-    listing.images = images.rows;
-    res.json(listing);
+    res.json({
+      ...enrichedListing,
+      seller_phone: listing.seller_phone,
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Erreur serveur" });
@@ -322,6 +303,7 @@ router.post("/", authRequired, requireRole("seller"), async (req, res) => {
       );
     }
 
+    invalidateListingMeta(listing.id);
     res.status(201).json(listing);
   } catch (err) {
     console.error(err);
@@ -456,6 +438,7 @@ router.put("/:id", authRequired, requireRole("seller"), async (req, res) => {
     await db.query("COMMIT");
     transactionStarted = false;
 
+    invalidateListingMeta(listingId);
     res.json(result.rows[0]);
   } catch (err) {
     if (transactionStarted) {
@@ -479,6 +462,7 @@ router.delete("/:id", authRequired, requireRole("seller"), async (req, res) => {
     [req.params.id]
   );
 
+  invalidateListingMeta(req.params.id);
   res.json({ message: "Annonce supprimée" });
 });
 
@@ -501,6 +485,7 @@ router.delete(
 
     await db.query("DELETE FROM listings WHERE id = $1", [req.params.id]);
 
+    invalidateListingMeta(req.params.id);
     res.json({ message: "Annonce supprimée définitivement" });
   }
 );
