@@ -1,11 +1,10 @@
 import { Review } from "@/src/models/Review";
 import {
   API_BASE_URL,
+  apiFetch,
   PaginatedPayload,
   extractPagination,
-  ensureCsrfToken,
   handleResponse,
-  jsonHeaders,
 } from "@/src/services/httpClient";
 import {
   ReviewLike,
@@ -14,10 +13,7 @@ import {
 
 export const reviewsClient = {
   async fetchSellerReviews(sellerId: number) {
-    const res = await fetch(`${API_BASE_URL}/api/sellers/${sellerId}/reviews`, {
-      headers: jsonHeaders(),
-      credentials: "include",
-    });
+    const res = await apiFetch(`${API_BASE_URL}/api/sellers/${sellerId}/reviews`);
 
     const reviews = await handleResponse<ReviewLike[] | PaginatedPayload<ReviewLike>>(
       res,
@@ -28,10 +24,7 @@ export const reviewsClient = {
   },
 
   async fetchClientReviews(clientId: number) {
-    const res = await fetch(`${API_BASE_URL}/api/clients/${clientId}/reviews`, {
-      headers: jsonHeaders(),
-      credentials: "include",
-    });
+    const res = await apiFetch(`${API_BASE_URL}/api/clients/${clientId}/reviews`);
 
     const reviews = await handleResponse<ReviewLike[] | PaginatedPayload<ReviewLike>>(
       res,
@@ -42,10 +35,7 @@ export const reviewsClient = {
   },
 
   async fetchOrderReviews(orderId: number): Promise<Review[]> {
-    const res = await fetch(`${API_BASE_URL}/api/reviews/order/${orderId}`, {
-      headers: jsonHeaders(true),
-      credentials: "include",
-    });
+    const res = await apiFetch(`${API_BASE_URL}/api/reviews/order/${orderId}`);
     const reviews = await handleResponse<ReviewLike[] | PaginatedPayload<ReviewLike>>(
       res,
       "Impossible de charger les avis de cette commande"
@@ -60,18 +50,15 @@ export const reviewsClient = {
     targetType: "CLIENT" | "SELLER";
     targetId: number;
   }): Promise<Review> {
-    await ensureCsrfToken();
-    const res = await fetch(`${API_BASE_URL}/api/reviews`, {
+    const res = await apiFetch(`${API_BASE_URL}/api/reviews`, {
       method: "POST",
-      headers: jsonHeaders(true),
-      credentials: "include",
-      body: JSON.stringify({
+      json: {
         order_id: payload.orderId,
         rating: payload.rating,
         comment: payload.comment,
         targetType: payload.targetType,
         targetId: payload.targetId,
-      }),
+      },
     });
 
     const review = await handleResponse<ReviewLike>(
@@ -97,12 +84,8 @@ export const reviewsClient = {
     }
 
     const search = params.toString();
-    const res = await fetch(
-      `${API_BASE_URL}/api/reviews/user/${userId}${search ? `?${search}` : ""}`,
-      {
-        headers: jsonHeaders(),
-        credentials: "include",
-      }
+    const res = await apiFetch(
+      `${API_BASE_URL}/api/reviews/user/${userId}${search ? `?${search}` : ""}`
     );
 
     const reviews = await handleResponse<ReviewLike[] | PaginatedPayload<ReviewLike>>(

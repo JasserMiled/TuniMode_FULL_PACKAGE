@@ -1,5 +1,5 @@
 import { resolveImageUrl } from "@/src/services/normalizers";
-import { ensureCsrfToken } from "@/src/services/httpClient";
+import { apiFetch } from "@/src/services/httpClient";
 
 const API_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -10,15 +10,12 @@ export async function uploadImage(file: File, type: UploadType): Promise<string>
     throw new Error("NEXT_PUBLIC_API_BASE_URL is not configured.");
   }
 
-  const csrfToken = await ensureCsrfToken();
   const formData = new FormData();
   formData.append("image", file);
   formData.append("type", type);
-  formData.append("_csrf", csrfToken);
 
-  const response = await fetch(`${API_URL}/api/upload/image`, {
+  const response = await apiFetch(`${API_URL}/api/upload/image`, {
     method: "POST",
-    credentials: "include",
     body: formData,
   });
 
