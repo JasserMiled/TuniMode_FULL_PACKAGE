@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { SearchFilters } from "@/src/context/SearchContext";
 import { Category } from "@/src/models/Category";
 import { listingsClient } from "@/src/services/listingsClient";
+import { sanitizeList, sanitizeText } from "@/src/utils/sanitize";
 
 const findCategoryName = (tree: Category[], targetId: number): string | null => {
   for (const category of tree) {
@@ -104,21 +105,24 @@ export default function ActiveFiltersSummary({ filters, onRemove }: ActiveFilter
     }
 
     if (filters.sizes?.length) {
-      list.push({ key: "sizes", label: "Tailles", value: filters.sizes.join(", ") });
+      list.push({ key: "sizes", label: "Tailles", value: sanitizeList(filters.sizes) });
     }
 
     if (filters.colors?.length) {
-      list.push({ key: "colors", label: "Couleurs", value: filters.colors.join(", ") });
+      list.push({ key: "colors", label: "Couleurs", value: sanitizeList(filters.colors) });
     }
 
     const delivery = formatBoolean(filters.deliveryAvailable);
     if (delivery) list.push({ key: "delivery", label: "Livraison", value: delivery });
 
     if (filters.gender) {
-      list.push({ key: "gender", label: "Genre", value: filters.gender });
+      list.push({ key: "gender", label: "Genre", value: sanitizeText(filters.gender) });
     }
 
-    return list;
+    return list.map((item) => ({
+      ...item,
+      value: sanitizeText(item.value),
+    }));
   }, [
     categoryError,
     categoryLoading,

@@ -22,6 +22,7 @@ import {
   sellerOrdersQueryOptions,
 } from "@/src/services/queries";
 import { queryKeys } from "@/src/services/queryKeys";
+import { sanitizeText } from "@/src/utils/sanitize";
 
 export default function OrderDetailPage() {
   const params = useParams<{ id: string }>();
@@ -382,6 +383,10 @@ const renderActions = () => {
 
   const sellerUserId = listing?.userId ?? order?.sellerId ?? null;
   const sellerName = listing?.sellerName ?? order?.sellerName ?? undefined;
+  const safeOrderReference = sanitizeText(order?.orderReference);
+  const safeListingReference = sanitizeText(listing?.referenceCode ?? order?.listingReferenceCode);
+  const safeSellerName = sanitizeText(sellerName);
+  const safeClientName = sanitizeText(order?.clientName);
   const getInitials = (name?: string | null) => {
     if (!name) return "?";
 
@@ -500,15 +505,13 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
                       <p>
                         Référence commande :{" "}
                         <span className="text-gray-800 font-medium">
-                          {order.orderReference ?? "—"}
+                          {safeOrderReference || "—"}
                         </span>
                       </p>
                       <p>
                         Référence annonce :{" "}
                         <span className="text-gray-800 font-medium">
-                          {listing?.referenceCode ??
-                            order.listingReferenceCode ??
-                            "—"}
+                          {safeListingReference || "—"}
                         </span>
                       </p>
 
@@ -553,7 +556,7 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
                       {order.clientId ? (
                         <UserRatingLink
                           userId={order.clientId}
-                          fallbackName={order.clientName}
+                          fallbackName={safeClientName}
                           className="text-base"
                         />
                       ) : (
@@ -570,7 +573,7 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
                       {sellerUserId ? (
                         <UserRatingLink
                           userId={sellerUserId}
-                          fallbackName={sellerName}
+                          fallbackName={safeSellerName}
                           className="text-base"
                         />
                       ) : (
@@ -676,7 +679,11 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
                       Aucun avis pour le moment.
                     </p>
                   ) : (
-                    reviews.map((review) => (
+                    reviews.map((review) => {
+                      const reviewerName = sanitizeText(review.reviewerName);
+                      const safeComment = sanitizeText(review.comment);
+
+                      return (
                       <div
                         key={review.id}
                         className="border rounded-lg p-3 bg-white"
@@ -701,11 +708,11 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
                                   href={`/profile/${review.reviewerId}`}
                                   className="font-semibold text-base text-[#036BC3] hover:underline"
                                 >
-                                  {review.reviewerName ?? "Utilisateur"}
+                                  {reviewerName || "Utilisateur"}
                                 </Link>
                               ) : (
                                 <p className="font-semibold text-base text-[#036BC3]">
-                                  {review.reviewerName ?? "Utilisateur"}
+                                  {reviewerName || "Utilisateur"}
                                 </p>
                               )}
                             </div>
@@ -714,15 +721,15 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
                               <RatingStars rating={review.rating} size="sm" />
                             </div>
 
-                            {review.comment && (
+                            {safeComment && (
                               <p className="text-sm mt-2 text-neutral-800">
-                                {review.comment}
+                                {safeComment}
                               </p>
                             )}
                           </div>
                         </div>
                       </div>
-                    ))
+                    )})
                   )}
                 </div>
               </div>

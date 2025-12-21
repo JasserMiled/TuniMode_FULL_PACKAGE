@@ -16,6 +16,7 @@ import {
   filtersFromParams,
   toApiFilterParams,
 } from "@/src/utils/searchFilters";
+import { sanitizeText } from "@/src/utils/sanitize";
 import { listingsClient } from "@/src/services/listingsClient";
 import { useQuery } from "@tanstack/react-query";
 import { listingsQueryOptions } from "@/src/services/queries";
@@ -68,6 +69,7 @@ export default function SearchResultsPage() {
   });
 
   const fetchError = error instanceof Error ? error.message : null;
+  const safeQueryLabel = sanitizeText(filters.query);
 
   const handleQuerySubmit = () => {
     const trimmedQuery = queryInput.trim();
@@ -190,7 +192,7 @@ export default function SearchResultsPage() {
             Résultats de recherche
           </h1>
           <p className="text-sm text-neutral-600">
-            Résultats pour : <span className="font-semibold">{filters.query}</span>
+            Résultats pour : <span className="font-semibold">{safeQueryLabel}</span>
           </p>
         </div>
 

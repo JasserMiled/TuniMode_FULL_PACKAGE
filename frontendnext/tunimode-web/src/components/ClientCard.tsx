@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Button from "@/src/components/Button";
 import RatingStars from "@/src/components/RatingStars";
 import { authClient } from "@/src/services/authClient";
+import { sanitizeText } from "@/src/utils/sanitize";
 
 type Props = {
   clientId: number;
@@ -29,14 +30,14 @@ export default function ClientCard({
 }: Props) {
   const router = useRouter();
 
-  const [clientName, setClientName] = useState<string>(name ?? "");
+  const [clientName, setClientName] = useState<string>(sanitizeText(name));
   const [clientAvatar, setClientAvatar] = useState<string | null>(avatarUrl ?? null);
   const [clientRating, setClientRating] = useState<number | null>(rating ?? null);
   const [clientReviews, setClientReviews] = useState<number>(reviewsCount ?? 0);
 
   useEffect(() => {
     authClient.fetchUserProfile(clientId).then((profile) => {
-      setClientName(profile.name);
+      setClientName(sanitizeText(profile.name));
       setClientAvatar(profile.avatarUrl ?? null);
       setClientRating(profile.rating ?? null);
       setClientReviews(profile.reviewsCount ?? 0);
