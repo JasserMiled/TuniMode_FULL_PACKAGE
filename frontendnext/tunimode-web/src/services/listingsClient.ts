@@ -6,7 +6,6 @@ import {
   apiFetch,
   PaginatedPayload,
   extractPagination,
-  getCurrentUser,
   handleResponse,
 } from "@/src/services/httpClient";
 import {
@@ -99,11 +98,13 @@ export const listingsClient = {
     return extractPagination<ListingLike>(data).items.map(normalizeListing);
   },
 
-  async fetchMyListings(params?: { limit?: number; offset?: number }): Promise<Listing[]> {
-    const user = getCurrentUser();
-    if (!user) return [];
+  async fetchMyListings(
+    userId: number | null | undefined,
+    params?: { limit?: number; offset?: number }
+  ): Promise<Listing[]> {
+    if (!userId) return [];
 
-    return listingsClient.fetchUserListings(user.id, { ...params, includeDeleted: true });
+    return listingsClient.fetchUserListings(userId, { ...params, includeDeleted: true });
   },
 
   async updateListing(payload: {

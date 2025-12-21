@@ -2,22 +2,12 @@ import { User } from "@/src/models/User";
 import {
   API_BASE_URL,
   apiFetch,
-  clearAuthContext,
-  getCurrentUser,
   handleResponse,
-  setAuthContext,
   setCsrfToken,
 } from "@/src/services/httpClient";
 import { normalizeUser, resolveImageUrl } from "@/src/services/normalizers";
 
 export const authClient = {
-  get user() {
-    return getCurrentUser();
-  },
-  setAuth(user?: User | null) {
-    setAuthContext(user ? normalizeUser(user) : user ?? null);
-  },
-
   async register(payload: {
     fullName?: string;
     name?: string;
@@ -72,23 +62,24 @@ export const authClient = {
     }
   },
 
-  async login(payload: { email: string; password: string }): Promise<boolean> {
+  async login(payload: {
+    email: string;
+    password: string;
+  }): Promise<{ ok: boolean; user?: User }> {
     const res = await apiFetch(`${API_BASE_URL}/api/auth/login`, {
       method: "POST",
       json: payload,
     });
 
-    if (!res.ok) return false;
+    if (!res.ok) return { ok: false };
     const data = (await res.json()) as { user: User };
-    setAuthContext(normalizeUser(data.user));
-    return true;
+    return { ok: true, user: normalizeUser(data.user) };
   },
 
   async logout() {
     await apiFetch(`${API_BASE_URL}/api/auth/logout`, {
       method: "POST",
     });
-    clearAuthContext();
     setCsrfToken(null);
   },
 
@@ -138,7 +129,6 @@ export const authClient = {
       "Mise à jour impossible"
     );
     const updated = normalizeUser(data.user ?? (data as unknown as User));
-    setAuthContext(updated);
     return updated;
   },
 
@@ -153,7 +143,6 @@ export const authClient = {
           "Suppression impossible"
       );
     }
-    clearAuthContext();
   },
 
   async fetchUserProfile(userId: number): Promise<User> {

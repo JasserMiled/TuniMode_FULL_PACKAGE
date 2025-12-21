@@ -1,5 +1,3 @@
-import { User } from "@/src/models/User";
-
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 
@@ -9,17 +7,6 @@ const CSRF_METHODS: HttpMethod[] = ["POST", "PUT", "PATCH", "DELETE"];
 
 let csrfToken: string | null = null;
 let csrfTokenPromise: Promise<string> | null = null;
-let currentUser: User | null = null;
-
-export const getCurrentUser = () => currentUser;
-
-export const setAuthContext = (user: User | null) => {
-  currentUser = user;
-};
-
-export const clearAuthContext = () => {
-  currentUser = null;
-};
 
 export const setCsrfToken = (token: string | null) => {
   csrfToken = token;

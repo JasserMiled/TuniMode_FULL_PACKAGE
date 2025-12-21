@@ -30,15 +30,15 @@ type AuthState = {
 const AuthContext = createContext<AuthState | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [user, setUser] = useState<User | null>(authClient.user ?? null);
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(false);
 
   const login = useCallback(async (email: string, password: string) => {
     setLoading(true);
-    const ok = await authClient.login({ email, password });
-    setUser(authClient.user ?? null);
+    const result = await authClient.login({ email, password });
+    setUser(result.user ?? null);
     setLoading(false);
-    return ok;
+    return result.ok;
   }, []);
 
   const register = useCallback(async (payload: {
@@ -89,7 +89,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           const payload = (await res.json()) as { user?: User };
           if (payload.user) {
             const normalized = normalizeUser(payload.user);
-            authClient.setAuth(normalized);
             setUser(normalized);
           }
         } else {
