@@ -2,8 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { User } from "@/src/models/User";
-import { Listing } from "@/src/models/Listing";
 import ListingsGrid from "@/src/components/ListingsGrid";
 import AppHeader from "@/src/components/AppHeader";
 import { useAuth } from "@/src/context/AuthContext";
@@ -11,9 +9,7 @@ import VendorCard from "@/src/components/VendorCard";
 import ClientCard from "@/src/components/ClientCard";
 import TabMenu from "@/src/components/TabMenu";
 import RatingStars from "@/src/components/RatingStars";
-import { Review } from "@/src/models/Review";
 import Link from "next/link";
-import { authClient } from "@/src/services/authClient";
 import { listingsClient } from "@/src/services/listingsClient";
 import { reviewsClient } from "@/src/services/reviewsClient";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -119,31 +115,6 @@ export default function ProfilePage() {
       setActiveTab("avis");
     }
   }, [user]);
-
-useEffect(() => {
-  if (!userId || Number.isNaN(userId)) {
-    setError("Identifiant utilisateur invalide");
-    return;
-  }
-
-  authClient.fetchUserProfile(userId)
-    .then((profile) => {
-      setUser(profile);
-      setError(null);
-    })
-    .catch((e) => setError(e.message));
-}, [userId]);
-  
-  useEffect(() => {
-  if (!user) return;
-
-  if (user.role === "seller") {
-    setActiveTab("annonces");
-  } else {
-    setActiveTab("avis");
-  }
-}, [user]);
-
 
   const getInitials = (name?: string | null) => {
     if (!name) return "?";
