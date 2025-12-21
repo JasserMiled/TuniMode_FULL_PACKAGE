@@ -103,6 +103,16 @@ export default function OrdersPage() {
     })),
   });
 
+  const listingLoadingStates = useMemo(() => {
+    const map: Record<number, boolean> = {};
+    listingQueries.forEach((query, index) => {
+      const listingId = listingIds[index];
+      if (!listingId) return;
+      map[listingId] = query.isFetching;
+    });
+    return map;
+  }, [listingQueries, listingIds]);
+
   const listingsMap = useMemo(() => {
     const map: Record<number, Listing | null> = {};
     listingQueries.forEach((query, index) => {
@@ -359,6 +369,7 @@ export default function OrdersPage() {
           {displayedOrders.map((order) => {
             const listing = listingsMap[order.listingId];
             const listingError = listingErrors[order.listingId];
+            const isListingLoading = listingLoadingStates[order.listingId] ?? false;
             const sellerUserId =
               listing?.userId ?? listing?.sellerId ?? order.sellerId ?? null;
             const sellerName = listing?.sellerName ?? order.sellerName ?? null;
@@ -525,15 +536,16 @@ export default function OrdersPage() {
 <div className="w-[340px] flex flex-col gap-3 shrink-0 items-end">
                       <div className="flex flex-col gap-3">
                         <div onClick={(e) => e.stopPropagation()}>
-                          {listing ? (
+                          {listing && !listing.isDeleted ? (
 <div className="w-[100px] shrink-0">
   <ListingCard listing={listing} compact />
 </div>
                           ) : (
                             <div className="bg-white border border-dashed border-gray-300 rounded-lg p-3 text-sm text-gray-600">
-                              {listingError
-                                ? resolveListingErrorMessage(listingError)
-                                : "Chargement de l’annonce..."}
+                              {listingError ??
+                                (isListingLoading
+                                  ? "Chargement de l’annonce…"
+                                  : "Annonce supprimée")}
                             </div>
                           )}
                         </div>
