@@ -60,12 +60,12 @@ const gridClassName = clsx(
 
   return (
     <div className={gridClassName}>
-      {listings.map((listing) => {
+      {listings.map((listing, index) => {
         const cardState = getCardState?.(listing) ?? {};
 
         return (
           <ListingCard
-            key={listing.id}
+            key={`${listing.id}-${index}`}
             listing={listing}
             overlay={renderOverlay?.(listing)}
             disabled={cardState.disabled}
