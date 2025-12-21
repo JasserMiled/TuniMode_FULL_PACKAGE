@@ -32,9 +32,11 @@ export default function OrdersPage() {
   const [clientStatusFilter, setClientStatusFilter] = useState<string | null>(null);
   const [sellerReferenceFilter, setSellerReferenceFilter] = useState("");
   const [clientSearchFilter, setClientSearchFilter] = useState("");
-  const [sellerClientFilter, setSellerClientFilter] = useState("");
-  const [sellerModeFilter, setSellerModeFilter] = useState("");
   const [clientReferenceFilter, setClientReferenceFilter] = useState("");
+  const [sellerModeFilter, setSellerModeFilter] = useState("");
+  const [sortOption, setSortOption] = useState<
+    "date_desc" | "date_asc" | "status_asc" | "status_desc"
+  >("date_desc");
 
   const [sellerPage, setSellerPage] = useState(1);
   const [clientPage, setClientPage] = useState(1);
@@ -157,6 +159,27 @@ export default function OrdersPage() {
     [clientOrders]
   );
 
+  const sortOrders = useCallback(
+    (orders: Order[]) => {
+      const sorted = [...orders];
+      sorted.sort((a, b) => {
+        switch (sortOption) {
+          case "date_asc":
+            return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+          case "status_asc":
+            return a.status.localeCompare(b.status);
+          case "status_desc":
+            return b.status.localeCompare(a.status);
+          case "date_desc":
+          default:
+            return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        }
+      });
+      return sorted;
+    },
+    [sortOption]
+  );
+
   /* ---------------- FILTERS ---------------- */
 
   const matchesSearchTerm = (
@@ -176,13 +199,7 @@ export default function OrdersPage() {
           !matchesSearchTerm(sellerReferenceFilter, [
             o.listingReferenceCode,
             o.orderReference,
-            o.clientName,
           ])
-        )
-          return false;
-        if (
-          sellerClientFilter &&
-          !o.clientName?.toLowerCase().includes(sellerClientFilter.toLowerCase())
         )
           return false;
         if (sellerModeFilter && o.receptionMode !== sellerModeFilter) return false;
@@ -191,7 +208,6 @@ export default function OrdersPage() {
     [
       sellerStatusFilter,
       sellerReferenceFilter,
-      sellerClientFilter,
       sellerModeFilter,
       matchesSearchTerm,
     ]
@@ -200,6 +216,11 @@ export default function OrdersPage() {
   const sellerFiltered = useMemo(
     () => applySellerFilters(sellerOrders),
     [sellerOrders, applySellerFilters]
+  );
+
+  const sellerSorted = useMemo(
+    () => sortOrders(sellerFiltered),
+    [sellerFiltered, sortOrders]
   );
 
   const clientFiltered = useMemo(
@@ -226,14 +247,19 @@ export default function OrdersPage() {
     ]
   );
 
+  const clientSorted = useMemo(
+    () => sortOrders(clientFiltered),
+    [clientFiltered, sortOrders]
+  );
+
   const sellerTotalPages = useMemo(
-    () => Math.max(1, Math.ceil(sellerFiltered.length / PAGE_SIZE)),
-    [sellerFiltered]
+    () => Math.max(1, Math.ceil(sellerSorted.length / PAGE_SIZE)),
+    [sellerSorted]
   );
 
   const clientTotalPages = useMemo(
-    () => Math.max(1, Math.ceil(clientFiltered.length / PAGE_SIZE)),
-    [clientFiltered]
+    () => Math.max(1, Math.ceil(clientSorted.length / PAGE_SIZE)),
+    [clientSorted]
   );
 
   const paginate = (orders: Order[], page: number) =>
@@ -242,7 +268,7 @@ export default function OrdersPage() {
   const safeSellerPage = Math.min(sellerPage, sellerTotalPages);
   const safeClientPage = Math.min(clientPage, clientTotalPages);
   const isSellerTab = activeTab === "seller";
-  const activeFilteredOrders = isSellerTab ? sellerFiltered : clientFiltered;
+  const activeFilteredOrders = isSellerTab ? sellerSorted : clientSorted;
   const totalPages = isSellerTab ? sellerTotalPages : clientTotalPages;
   const currentPage = isSellerTab ? safeSellerPage : safeClientPage;
 
@@ -259,8 +285,8 @@ export default function OrdersPage() {
 
   const displayedOrders =
     activeTab === "seller"
-      ? paginate(sellerFiltered, safeSellerPage)
-      : paginate(clientFiltered, safeClientPage);
+      ? paginate(sellerSorted, safeSellerPage)
+      : paginate(clientSorted, safeClientPage);
 
   /* ======================= UI ======================= */
 
@@ -300,21 +326,8 @@ export default function OrdersPage() {
                         {statusLabel(status)}
                       </option>
                     ))}
-                  </select>
-                </div>
-
-                <div className="flex flex-col gap-2">
-                  <label className="text-sm font-medium text-gray-700">
-                    Client
-                  </label>
-                  <input
-                    type="text"
-                    value={sellerClientFilter}
-                    onChange={(e) => setSellerClientFilter(e.target.value)}
-                    placeholder="Rechercher un client"
-                    className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
+                    </select>
+                  </div>
 
                 <div className="flex flex-col gap-2">
                   <label className="text-sm font-medium text-gray-700">
@@ -327,6 +340,22 @@ export default function OrdersPage() {
                     placeholder="REF-123, annonce..."
                     className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <label className="text-sm font-medium text-gray-700">Trier par</label>
+                  <select
+                    value={sortOption}
+                    onChange={(e) =>
+                      setSortOption(e.target.value as typeof sortOption)
+                    }
+                    className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="date_desc">Date (plus récentes)</option>
+                    <option value="date_asc">Date (plus anciennes)</option>
+                    <option value="status_asc">Statut (A-Z)</option>
+                    <option value="status_desc">Statut (Z-A)</option>
+                  </select>
                 </div>
               </div>
             </div>
@@ -375,6 +404,22 @@ export default function OrdersPage() {
                     placeholder="Nom, pseudo..."
                     className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <label className="text-sm font-medium text-gray-700">Trier par</label>
+                  <select
+                    value={sortOption}
+                    onChange={(e) =>
+                      setSortOption(e.target.value as typeof sortOption)
+                    }
+                    className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="date_desc">Date (plus récentes)</option>
+                    <option value="date_asc">Date (plus anciennes)</option>
+                    <option value="status_asc">Statut (A-Z)</option>
+                    <option value="status_desc">Statut (Z-A)</option>
+                  </select>
                 </div>
               </div>
             </div>
