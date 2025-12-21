@@ -18,6 +18,7 @@ describe("Seller order status flow", () => {
     jest.clearAllMocks();
     mockUseAuth.mockReturnValue({
       user: sellerUser,
+      isAuthLoading: false,
       loading: false,
       login: jest.fn(),
       logout: jest.fn(),

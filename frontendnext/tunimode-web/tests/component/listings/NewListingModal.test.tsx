@@ -19,6 +19,7 @@ describe("NewListingModal", () => {
   beforeEach(() => {
     mockUseAuth.mockReturnValue({
       user: sellerUser,
+      isAuthLoading: false,
       loading: false,
       login: jest.fn(),
       logout: jest.fn(),

@@ -4,7 +4,12 @@ import Link from "next/link";
 import { useAuth } from "@/src/context/AuthContext";
 
 export function Protected({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
+  const { user, isAuthLoading } = useAuth();
+
+  if (isAuthLoading) {
+    return null;
+  }
+
   if (!user) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-10 space-y-3">

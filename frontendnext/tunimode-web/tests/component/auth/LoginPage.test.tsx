@@ -13,6 +13,7 @@ describe("LoginPage component", () => {
     const login = jest.fn().mockResolvedValue(false);
     mockUseAuth.mockReturnValue({
       user: null,
+      isAuthLoading: false,
       loading: false,
       login,
       logout: jest.fn(),
@@ -33,6 +34,7 @@ describe("LoginPage component", () => {
   it("disables the submit button while loading", async () => {
     mockUseAuth.mockReturnValue({
       user: null,
+      isAuthLoading: false,
       loading: true,
       login: jest.fn(),
       logout: jest.fn(),
