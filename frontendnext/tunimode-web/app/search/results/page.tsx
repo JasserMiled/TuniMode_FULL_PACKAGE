@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { SearchFilters, useSearch } from "@/src/context/SearchContext";
 import AppHeader from "@/src/components/AppHeader";
@@ -25,12 +25,17 @@ export default function SearchResultsPage() {
   const params = useSearchParams();
   const router = useRouter();
   const { setSearch, lastSearch } = useSearch();
+  const lastSearchRef = useRef(lastSearch);
 
   const paramsString = params.toString();
 
+  useEffect(() => {
+    lastSearchRef.current = lastSearch;
+  }, [lastSearch]);
+
   const buildFilters = useCallback(
-    () => filtersFromParams(params, lastSearch),
-    [paramsString, lastSearch]
+    () => filtersFromParams(params, lastSearchRef.current),
+    [paramsString]
   );
 
   const [filters, setFilters] = useState<SearchFilters>(buildFilters);
