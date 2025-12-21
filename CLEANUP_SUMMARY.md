@@ -287,8 +287,9 @@
     - frontendnext/tunimode-web/app/favorites/page.tsx
     - frontendnext/tunimode-web/app/profile/[id]/page.tsx
 - **High:** Remove module-level singletons for `authToken`/`currentUser` in `src/services/api.ts` to prevent credential leakage across server requests in Next.js and isolate auth state per session/context.
-  - **Implementation status:** Not implemented
+  - **Implementation status:** Implemented
   - **Impacted files:**
+    - frontendnext/tunimode-web/src/services/api.ts
     - frontendnext/tunimode-web/src/services/httpClient.ts
     - frontendnext/tunimode-web/src/services/uploadService.ts
     - frontendnext/tunimode-web/src/context/AuthContext.tsx
@@ -343,8 +344,9 @@
     - frontendnext/tunimode-web/app/auth/register/page.tsx
     - frontendnext/tunimode-web/src/services/uploadService.ts
 - **Medium:** Validate and sanitize user-supplied strings (search terms, form inputs) before rendering to prevent XSS when displaying data returned directly from the API.
-  - **Implementation status:** Not implemented
+  - **Implementation status:** Partially implemented
   - **Impacted files:**
+    - frontendnext/tunimode-web/src/utils/sanitize.ts
     - frontendnext/tunimode-web/app/page.tsx
     - frontendnext/tunimode-web/app/search/results/page.tsx
     - frontendnext/tunimode-web/app/listing/[id]/page.tsx
