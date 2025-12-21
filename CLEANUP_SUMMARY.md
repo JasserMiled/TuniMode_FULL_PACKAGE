@@ -68,7 +68,7 @@
     - backend/src/routes/ (listingRoutes.js, orderRoutes.js, messageRoutes.js, profileRoutes.js, adminRoutes.js, favoriteRoutes.js, sellerRoutes.js, categoryRoutes.js, reviewRoutes.js, sizeRoutes.js, colorRoutes.js, adRoutes.js, uploadRoutes.js, authRoutes.js)
     - backend/src/services/ (e.g., listingQueryBuilder.js, categoryService.js, reviewService.js, emailService.js)
 - **Medium:** Enforce request schema validation (Joi/Zod/Celebrate) for listing/order/message/auth payloads to fail fast on invalid input and keep handlers lean.
-  - **Implementation status:** Implemented
+  - **Implementation status:** Partially implemented
   - **Impacted files:**
     - backend/src/routes/listingRoutes.js
     - backend/src/routes/orderRoutes.js
@@ -302,6 +302,7 @@
   - **Impacted files:**
     - frontendnext/tunimode-web/package.json
     - frontendnext/tunimode-web/jest.config.mjs
+    - frontendnext/tunimode-web/jest.setup.ts
     - frontendnext/tunimode-web/playwright.config.ts
     - frontendnext/tunimode-web/tests/ (component and integration suites)
     - frontendnext/tunimode-web/tests/test-utils.tsx
