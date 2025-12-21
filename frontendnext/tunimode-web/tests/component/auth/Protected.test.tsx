@@ -16,6 +16,7 @@ describe("Protected", () => {
   it("prompts for authentication when user is missing", () => {
     mockUseAuth.mockReturnValue({
       user: null,
+      isAuthLoading: false,
       loading: false,
       login: jest.fn(),
       logout: jest.fn(),
@@ -39,6 +40,7 @@ describe("Protected", () => {
   it("renders children when user is authenticated", () => {
     mockUseAuth.mockReturnValue({
       user: clientUser,
+      isAuthLoading: false,
       loading: false,
       login: jest.fn(),
       logout: jest.fn(),
@@ -54,5 +56,25 @@ describe("Protected", () => {
 
     expect(screen.getByText("Authorized content")).toBeInTheDocument();
     expect(screen.queryByText(/Espace protégé/i)).not.toBeInTheDocument();
+  });
+
+  it("renders nothing while auth state is loading", () => {
+    mockUseAuth.mockReturnValue({
+      user: null,
+      isAuthLoading: true,
+      loading: false,
+      login: jest.fn(),
+      logout: jest.fn(),
+      register: jest.fn(),
+      refreshUser: jest.fn(),
+    });
+
+    const { container } = render(
+      <Protected>
+        <div>Hidden while loading</div>
+      </Protected>
+    );
+
+    expect(container).toBeEmptyDOMElement();
   });
 });

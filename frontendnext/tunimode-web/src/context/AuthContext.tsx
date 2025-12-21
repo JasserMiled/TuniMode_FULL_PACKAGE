@@ -9,6 +9,7 @@ import { normalizeUser } from "@/src/services/normalizers";
 type AuthState = {
   user: User | null;
   loading: boolean;
+  isAuthLoading: boolean;
   login: (email: string, password: string) => Promise<boolean>;
   register: (payload: {
     fullName?: string;
@@ -32,13 +33,17 @@ const AuthContext = createContext<AuthState | undefined>(undefined);
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(false);
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
 
   const login = useCallback(async (email: string, password: string) => {
     setLoading(true);
-    const result = await authClient.login({ email, password });
-    setUser(result.user ?? null);
-    setLoading(false);
-    return result.ok;
+    try {
+      const result = await authClient.login({ email, password });
+      setUser(result.user ?? null);
+      return result.ok;
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   const register = useCallback(async (payload: {
@@ -55,9 +60,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     dateOfBirth?: string;
   }) => {
     setLoading(true);
-    const result = await authClient.register(payload);
-    setLoading(false);
-    return result;
+    try {
+      const result = await authClient.register(payload);
+      return result;
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   const logout = useCallback(async () => {
@@ -70,13 +78,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, login, logout, register, refreshUser }),
-    [user, loading, login, logout, register, refreshUser]
+    () => ({ user, loading, isAuthLoading, login, logout, register, refreshUser }),
+    [user, loading, isAuthLoading, login, logout, register, refreshUser]
   );
 
   useEffect(() => {
     const bootstrap = async () => {
-      setLoading(true);
+      setIsAuthLoading(true);
       try {
         await fetchCsrfToken();
       } catch (err) {
@@ -98,7 +106,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         console.warn("Session bootstrap failed", err);
         setUser(null);
       } finally {
-        setLoading(false);
+        setIsAuthLoading(false);
       }
     };
 

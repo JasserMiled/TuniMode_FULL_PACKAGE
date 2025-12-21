@@ -18,6 +18,7 @@ describe("Login flow", () => {
     const login = jest.fn().mockResolvedValue(true);
     mockUseAuth.mockReturnValue({
       user: null,
+      isAuthLoading: false,
       loading: false,
       login,
       logout: jest.fn(),
@@ -39,6 +40,7 @@ describe("Login flow", () => {
     const login = jest.fn().mockResolvedValue(false);
     mockUseAuth.mockReturnValue({
       user: null,
+      isAuthLoading: false,
       loading: false,
       login,
       logout: jest.fn(),
