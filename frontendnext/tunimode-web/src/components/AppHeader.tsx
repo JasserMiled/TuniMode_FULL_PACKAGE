@@ -194,20 +194,20 @@ useEffect(() => {
         </button>
       )}
 
-<div className="max-w-6xl mx-auto px-4 py-2 pl-24 pr-24 flex items-center justify-center gap-3">
+      <div className="max-w-6xl mx-auto px-4 py-2 pl-24 pr-24 flex items-center justify-center gap-3">
         <Link href="/" className="flex items-center">
           <img src="/tunimode_logo.svg" alt="TuniMode" className="h-6 w-auto" />
         </Link>
 
         <div className="flex-1 max-w-md">
-<input
-  ref={inputRef}
-  value={query}
-  onChange={(e) => setQuery(e.target.value)}
-  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-  placeholder="Recherche…"
-  className="w-full rounded-md bg-blue-50 px-4 py-1 text-sm outline-none"
-/>
+          <input
+            ref={inputRef}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+            placeholder="Recherche…"
+            className="w-full rounded-md bg-blue-50 px-4 py-1 text-sm outline-none"
+          />
         </div>
 
         <SegmentedSearchButton
@@ -215,26 +215,36 @@ useEffect(() => {
           onOpenFilters={() => setFiltersOpen(true)}
         />
 
+        <div className="flex items-center gap-2">
+          <Link
+            href="/favorites"
+            className="flex items-center gap-1.5 rounded-md border border-neutral-200 px-3 py-1.5 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-100"
+          >
+            <MdFavorite className="text-lg text-pink-500" />
+            Favoris
+          </Link>
+          <Link
+            href="/orders"
+            className="flex items-center gap-1.5 rounded-md border border-neutral-200 px-3 py-1.5 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-100"
+          >
+            <MdShoppingBag className="text-lg text-blue-700" />
+            Commandes
+          </Link>
+        </div>
 
-
-{canCreateListing && isDesktop && (
-  <button
-    onClick={() => setListingModalOpen(true)}
-    className="ml-2 hidden lg:inline-flex items-center gap-1.5
-               px-3 py-1.5 rounded-md
-               bg-[#24A18E] hover:bg-[#3BB3A5]
-               text-white text-sm font-semibold
-               transition"
-  >
-    <MdAdd className="text-base" />
-    Ajouter une annonce
-  </button>
-)}
-
-
-
-
-
+        {canCreateListing && isDesktop && (
+          <button
+            onClick={() => setListingModalOpen(true)}
+            className="ml-2 hidden lg:inline-flex items-center gap-1.5
+                       px-3 py-1.5 rounded-md
+                       bg-[#24A18E] hover:bg-[#3BB3A5]
+                       text-white text-sm font-semibold
+                       transition"
+          >
+            <MdAdd className="text-base" />
+            Ajouter une annonce
+          </button>
+        )}
       </div>
 
       {!user && (
@@ -258,14 +268,31 @@ useEffect(() => {
           <img src="/tunimode_logo.svg" alt="TuniMode" className="h-6 w-auto" />
         </Link>
 
-<input
-  ref={inputRef}
-  value={query}
-  onChange={(e) => setQuery(e.target.value)}
-  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-  placeholder="Recherche…"
-  className="w-full rounded-md bg-blue-50 px-4 py-1 text-sm outline-none"
-/>
+        <input
+          ref={inputRef}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+          placeholder="Recherche…"
+          className="w-full rounded-md bg-blue-50 px-4 py-1 text-sm outline-none"
+        />
+
+        <div className="flex items-center gap-2">
+          <Link
+            href="/favorites"
+            aria-label="Voir mes favoris"
+            className="rounded-full border border-neutral-200 p-2 text-neutral-800 transition hover:bg-neutral-100"
+          >
+            <MdFavorite className="text-lg text-pink-500" />
+          </Link>
+          <Link
+            href="/orders"
+            aria-label="Voir mes commandes"
+            className="rounded-full border border-neutral-200 p-2 text-neutral-800 transition hover:bg-neutral-100"
+          >
+            <MdShoppingBag className="text-lg text-blue-700" />
+          </Link>
+        </div>
 
         {user && (
           <button onClick={() => setUserDrawerOpen(true)}>
