@@ -374,7 +374,7 @@ export default function SellerStatsPage() {
 
                               <div className="flex justify-end">
                                 <div className="w-[100px] shrink-0">
-                                  <ListingCard listing={listing} compact />
+                                  <ListingCard listing={listing.listing} compact />
                                 </div>
                               </div>
                             </div>
