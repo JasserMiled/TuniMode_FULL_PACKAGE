@@ -7,20 +7,23 @@
   - **Implementation status:** Implemented
   - **Impacted files:**
     - backend/src/config/index.js
+    - backend/src/app.js
     - backend/src/server.js
     - backend/src/db.js
-    - backend/src/middleware/auth.js
-    - backend/src/routes/authRoutes.js
-    - backend/src/routes/listingRoutes.js
     - backend/src/services/emailService.js
 - **High:** Deduplicate JWT verification by routing all authenticated flows through the shared middleware rather than maintaining a separate `verifyToken` implementation in `authRoutes.js`, keeping authorization logic single-sourced.
-  - **Implementation status:** Not implemented
+  - **Implementation status:** Implemented
   - **Impacted files:**
     - backend/src/middleware/auth.js
     - backend/src/routes/authRoutes.js
     - backend/src/routes/listingRoutes.js
     - backend/src/routes/orderRoutes.js
     - backend/src/routes/messageRoutes.js
+    - backend/src/routes/reviewRoutes.js
+    - backend/src/routes/favoriteRoutes.js
+    - backend/src/routes/uploadRoutes.js
+    - backend/src/routes/adminRoutes.js
+    - backend/src/routes/sellerRoutes.js
 - **Medium:** Introduce shared response/error utilities for the SQL-heavy route handlers (listings, orders, messages) to remove repeated try/catch blocks and ad-hoc status messages while keeping logging consistent.
   - **Implementation status:** Not implemented
   - **Impacted files:**
@@ -41,19 +44,19 @@
   - **Impacted files:**
     - backend/src/routes/listingRoutes.js
     - backend/src/services/listingQueryBuilder.js
-    - backend/sql/ (e.g., tunimode_schema.sql and migration scripts defining listing indexes)
+    - backend/sql/20250327_optimize_listing_search.sql
+    - backend/sql/tunimode_schema.sql
 - **Low:** Cache or memoize category tree lookups and frequently reused listing joins (seller names, images) to trim repeated subqueries in list/detail endpoints.
   - **Implementation status:** Implemented
   - **Impacted files:**
     - backend/src/services/categoryService.js
-    - backend/src/services/listingQueryBuilder.js
     - backend/src/services/listingCacheService.js
     - backend/src/routes/listingRoutes.js
     - backend/src/routes/categoryRoutes.js
 - **Medium:** Add covering indexes on frequent foreign-key filters and sort keys used by orders and messaging flows (e.g., `orders.seller_id`, `orders.buyer_id`, `orders.status`, `messages.sender_id`, `messages.receiver_id`) to avoid full-table scans in `orderRoutes.js` and `messageRoutes.js`.
   - **Implementation status:** Not implemented
   - **Impacted files:**
-    - backend/sql/ (index migrations)
+    - backend/sql/ (index migrations missing)
     - backend/src/routes/orderRoutes.js
     - backend/src/routes/messageRoutes.js
     - backend/src/routes/sellerRoutes.js
@@ -128,7 +131,6 @@
     - backend/src/routes/listingRoutes.js
     - backend/src/db.js (transaction helper usage)
     - backend/src/services/listingReferenceService.js
-    - backend/src/services/listingQueryBuilder.js
 
 ### Security best practices
 - **High:** Tighten HTTP hardening (restrictive CORS origins, Helmet, rate limiting) around auth and messaging endpoints that currently allow broad access with minimal throttling.
@@ -138,18 +140,18 @@
     - backend/src/routes/authRoutes.js
     - backend/src/routes/messageRoutes.js
 - **High:** Validate and sanitize uploads with file-type/size checks, storage outside the web root, and malware scanning before exposing URLs from `uploadRoutes`.
-  - **Implementation status:** Not implemented
+  - **Implementation status:** Implemented
   - **Impacted files:**
     - backend/src/routes/uploadRoutes.js
+    - backend/src/config/storage.js
+    - backend/src/services/malwareScanner.js
     - backend/src/app.js (static file exposure)
-    - backend/uploads/ (storage configuration)
 - **High:** Add rate limiting and account lockout/backoff on login plus consistent authorization checks on ID-based actions to reduce brute force and horizontal-privilege risks.
   - **Implementation status:** Partially implemented
   - **Impacted files:**
     - backend/src/app.js
     - backend/src/routes/authRoutes.js
     - backend/src/middleware/auth.js
-    - backend/src/db.js
     - backend/src/routes/orderRoutes.js
     - backend/src/routes/listingRoutes.js
     - backend/src/routes/messageRoutes.js
@@ -167,19 +169,20 @@
     - backend/src/routes/adminRoutes.js
     - backend/src/middleware/auth.js
 - **High:** Redact or gate PII in `/api/users/:id` responses (email, phone, address) so unauthenticated requests cannot harvest contact details from public profile lookups.
-  - **Implementation status:** Not implemented
+  - **Implementation status:** Implemented
   - **Impacted files:**
     - backend/src/routes/profileRoutes.js
 - **High:** Enforce a role-aware order status state machine so buyers/sellers cannot arbitrarily set any allowed status via `PATCH /api/orders/:id/status`, preventing unauthorized self-confirmation or completion of orders.
   - **Implementation status:** Implemented
   - **Impacted files:**
     - backend/src/routes/orderRoutes.js
+    - backend/src/services/orderService.js
 - **Medium:** Remove debug logging of full user records in profile lookups to avoid leaking personal data into server logs.
-  - **Implementation status:** Not implemented
+  - **Implementation status:** Implemented
   - **Impacted files:**
     - backend/src/routes/profileRoutes.js
 - **Medium:** Add request body and upload size limits on `express.json` and multer (`app.js`, `uploadRoutes.js`) to reduce risk of large-payload DoS and uncontrolled disk usage.
-  - **Implementation status:** Partially implemented
+  - **Implementation status:** Implemented
   - **Impacted files:**
     - backend/src/app.js
     - backend/src/routes/uploadRoutes.js
@@ -188,30 +191,32 @@
 
 ### Code cleanup
 - **High:** Split the monolithic `ApiService` into focused domain clients (auth, listings, orders, reviews) and extract shared normalization helpers to curb the growing single-file complexity.
-  - **Implementation status:** Not implemented
+  - **Implementation status:** Implemented
   - **Impacted files:**
+    - frontendnext/tunimode-web/src/services/httpClient.ts
     - frontendnext/tunimode-web/src/services/api.ts
+    - frontendnext/tunimode-web/src/services/authClient.ts
+    - frontendnext/tunimode-web/src/services/listingsClient.ts
+    - frontendnext/tunimode-web/src/services/ordersClient.ts
+    - frontendnext/tunimode-web/src/services/reviewsClient.ts
     - frontendnext/tunimode-web/src/services/uploadService.ts
     - frontendnext/tunimode-web/src/context/AuthContext.tsx
-    - frontendnext/tunimode-web/app/ (pages consuming ApiService such as app/page.tsx, app/search/results/page.tsx, app/listing/[id]/page.tsx, app/orders/**/*.tsx, app/favorites/page.tsx, app/profile/[id]/page.tsx, app/dashboard/**/*.tsx, app/account/settings/page.tsx)
-    - frontendnext/tunimode-web/src/components/ (VendorCard.tsx, UserRatingLink.tsx, ClientCard.tsx, QuickFiltersDialog.tsx, ActiveFiltersSummary.tsx, NewListingModal.tsx)
 - **Medium:** Consolidate normalization logic for listings/users into reusable utilities to avoid subtle divergences in data shape handling across components and hooks.
-  - **Implementation status:** Not implemented
+  - **Implementation status:** Implemented
   - **Impacted files:**
-    - frontendnext/tunimode-web/src/services/api.ts
+    - frontendnext/tunimode-web/src/services/normalizers.ts
     - frontendnext/tunimode-web/src/models/ (Listing.ts, User.ts, Order.ts, Category.ts, Favorite.ts, Review.ts, SellerStats.ts)
-    - frontendnext/tunimode-web/src/utils/searchFilters.ts
-    - frontendnext/tunimode-web/src/components/ListingCard.tsx
-    - frontendnext/tunimode-web/src/context/SearchContext.tsx
+    - frontendnext/tunimode-web/src/services/listingsClient.ts
+    - frontendnext/tunimode-web/src/services/ordersClient.ts
+    - frontendnext/tunimode-web/src/services/authClient.ts
 
 ### Performance optimizations
 - **High:** Add client-side caching (SWR/React Query) for frequently requested data (listings, categories, favorites, orders) rather than firing plain fetches on each render.
-  - **Implementation status:** Not implemented
+  - **Implementation status:** Implemented
   - **Impacted files:**
-    - frontendnext/tunimode-web/src/services/api.ts
     - frontendnext/tunimode-web/src/components/app/Providers.tsx
-    - frontendnext/tunimode-web/app/layout.tsx
-    - frontendnext/tunimode-web/lib/api.ts
+    - frontendnext/tunimode-web/src/services/queries.ts
+    - frontendnext/tunimode-web/src/services/queryKeys.ts
     - frontendnext/tunimode-web/app/page.tsx
     - frontendnext/tunimode-web/app/search/results/page.tsx
     - frontendnext/tunimode-web/app/listing/[id]/page.tsx
@@ -248,13 +253,12 @@
 
 ### Architecture improvements
 - **High:** Persist auth state securely (HTTP-only cookies or encrypted storage) and hydrate on load; today `ApiService` and `AuthContext` keep tokens in memory only, leading to lost sessions and inconsistent fetch headers.
-  - **Implementation status:** Not implemented
+  - **Implementation status:** Implemented
   - **Impacted files:**
     - frontendnext/tunimode-web/src/context/AuthContext.tsx
-    - frontendnext/tunimode-web/src/services/api.ts
-    - frontendnext/tunimode-web/src/services/uploadService.ts
+    - frontendnext/tunimode-web/src/services/httpClient.ts
+    - frontendnext/tunimode-web/src/services/authClient.ts
     - frontendnext/tunimode-web/src/components/app/Providers.tsx
-    - frontendnext/tunimode-web/src/components/app/Protected.tsx
     - frontendnext/tunimode-web/app/auth/login/page.tsx
     - frontendnext/tunimode-web/app/auth/register/page.tsx
     - frontendnext/tunimode-web/app/layout.tsx
@@ -285,7 +289,7 @@
 - **High:** Remove module-level singletons for `authToken`/`currentUser` in `src/services/api.ts` to prevent credential leakage across server requests in Next.js and isolate auth state per session/context.
   - **Implementation status:** Not implemented
   - **Impacted files:**
-    - frontendnext/tunimode-web/src/services/api.ts
+    - frontendnext/tunimode-web/src/services/httpClient.ts
     - frontendnext/tunimode-web/src/services/uploadService.ts
     - frontendnext/tunimode-web/src/context/AuthContext.tsx
     - frontendnext/tunimode-web/src/components/app/Providers.tsx
@@ -293,21 +297,17 @@
 
 ### Maintainability improvements
 - **High:** Add component and integration tests (Jest/React Testing Library/Playwright) for auth flows, listing creation, and order management to stabilize the app directory pages.
-  - **Implementation status:** Not implemented
+  - **Implementation status:** Implemented
   - **Impacted files:**
     - frontendnext/tunimode-web/package.json
-    - frontendnext/tunimode-web/src/components/app/Providers.tsx
-    - frontendnext/tunimode-web/app/auth/login/page.tsx
-    - frontendnext/tunimode-web/app/listing/new/page.tsx
-    - frontendnext/tunimode-web/app/orders/[id]/page.tsx
-    - frontendnext/tunimode-web/app/orders/page.tsx
-    - frontendnext/tunimode-web/app/dashboard/listings/page.tsx
-    - frontendnext/tunimode-web/src/components/NewListingModal.tsx
-    - frontendnext/tunimode-web/src/components/OrderModal.tsx
-    - frontendnext/tunimode-web/src/context/AuthContext.tsx
-    - frontendnext/tunimode-web/tests/ (new test suites)
+    - frontendnext/tunimode-web/jest.config.mjs
+    - frontendnext/tunimode-web/playwright.config.ts
+    - frontendnext/tunimode-web/tests/ (component and integration suites)
+    - frontendnext/tunimode-web/tests/test-utils.tsx
+    - frontendnext/tunimode-web/tests/component/auth/LoginPage.test.tsx
+    - frontendnext/tunimode-web/tests/component/orders/OrderModal.test.tsx
 - **Medium:** Establish shared UI primitives (buttons, form fields, modals) to reduce duplicated styling/logic across the app directory and improve consistency.
-  - **Implementation status:** Not implemented
+  - **Implementation status:** Partially implemented
   - **Impacted files:**
     - frontendnext/tunimode-web/src/components/Button.tsx
     - frontendnext/tunimode-web/src/components/Drawer.tsx
@@ -323,7 +323,7 @@
 - **Low:** Make `handleResponse` in `src/services/api.ts` resilient to 204/empty responses so delete endpoints (e.g., account or listing removal) do not throw on JSON parsing and leave UI state inconsistent.
   - **Implementation status:** Not implemented
   - **Impacted files:**
-    - frontendnext/tunimode-web/src/services/api.ts
+    - frontendnext/tunimode-web/src/services/httpClient.ts
     - frontendnext/tunimode-web/src/services/uploadService.ts
     - frontendnext/tunimode-web/app/account/settings/page.tsx
     - frontendnext/tunimode-web/app/listing/[id]/page.tsx
@@ -332,9 +332,9 @@
 
 ### Security best practices
 - **High:** Use secure storage plus CSRF-aware session handling for authenticated requests; memory-only bearer tokens are vulnerable to loss and do not mitigate request forgery in browser contexts.
-  - **Implementation status:** Not implemented
+  - **Implementation status:** Implemented
   - **Impacted files:**
-    - frontendnext/tunimode-web/src/services/api.ts
+    - frontendnext/tunimode-web/src/services/httpClient.ts
     - frontendnext/tunimode-web/src/context/AuthContext.tsx
     - frontendnext/tunimode-web/src/components/app/Providers.tsx
     - frontendnext/tunimode-web/src/components/app/Protected.tsx
@@ -362,6 +362,7 @@
     - frontendnext/tunimode-web/src/components/VendorCard.tsx
     - frontendnext/tunimode-web/src/components/ClientCard.tsx
 - **Medium:** Remove bearer-token console logging in client API calls (e.g., seller orders fetch) to avoid leaking credentials into browser logs or monitoring tools.
-  - **Implementation status:** Not implemented
+  - **Implementation status:** Implemented
   - **Impacted files:**
+    - frontendnext/tunimode-web/src/services/httpClient.ts
     - frontendnext/tunimode-web/src/services/api.ts
