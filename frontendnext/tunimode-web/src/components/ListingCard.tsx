@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import clsx from "clsx";
 
 import { Listing } from "@/src/models/Listing";
+import { sanitizeText } from "@/src/utils/sanitize";
 type ListingCardProps = {
   listing: Listing;
   overlay?: ReactNode;
@@ -36,6 +37,9 @@ export default function ListingCard({
     router.push(`/listing/${listing.id}`);
   };
 
+  const safeTitle = sanitizeText(listing.title);
+  const safeCity = sanitizeText(listing.city);
+
   return (
     <article
       onClick={handleCardClick}
@@ -65,7 +69,7 @@ export default function ListingCard({
       >
         <img
           src={listing.imageUrl || "/placeholder-listing.svg"}
-          alt={listing.title}
+          alt={safeTitle || "Annonce"}
           className="w-full h-full object-cover"
         />
       </div>
@@ -79,7 +83,7 @@ export default function ListingCard({
       >
         <div>
           <p className={compact ? "text-[9px] text-neutral-500 truncate" : "text-xs text-neutral-500"}>
-            {listing.city || "Tunisie"}
+            {safeCity || "Tunisie"}
           </p>
 
           <h3
@@ -88,7 +92,7 @@ export default function ListingCard({
               compact ? "text-[10px] truncate" : "text-sm line-clamp-2"
             )}
           >
-            {listing.title}
+            {safeTitle}
           </h3>
         </div>
 

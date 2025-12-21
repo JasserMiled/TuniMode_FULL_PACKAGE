@@ -6,6 +6,7 @@ import Button from "@/src/components/Button";
 import RatingStars from "@/src/components/RatingStars";
 import { authClient } from "@/src/services/authClient";
 import { Cog6ToothIcon } from "@heroicons/react/24/solid";
+import { sanitizeText } from "@/src/utils/sanitize";
 
 type Props = {
   userId: number;
@@ -36,14 +37,14 @@ export default function VendorCard({
   const [avatar, setAvatar] = useState<string | null>(avatarUrl ?? null);
   const [sellerRating, setSellerRating] = useState<number | null>(rating ?? null);
   const [sellerReviews, setSellerReviews] = useState<number>(reviewsCount ?? 0);
-  const [sellerAddress, setSellerAddress] = useState<string | null>(address ?? null);
-  const [sellerName, setSellerName] = useState<string>(name ?? "");
+  const [sellerAddress, setSellerAddress] = useState<string | null>(sanitizeText(address) || null);
+  const [sellerName, setSellerName] = useState<string>(sanitizeText(name));
 
   // Fetch basic profile + avatar
   useEffect(() => {
     authClient.fetchUserProfile(userId).then((profile) => {
-      setSellerName(profile.name);
-      setSellerAddress(profile.address ?? null);
+      setSellerName(sanitizeText(profile.name));
+      setSellerAddress(sanitizeText(profile.address));
       setAvatar(profile.avatarUrl ?? null);
       setSellerRating(profile.rating ?? null);
       setSellerReviews(profile.reviewsCount ?? 0);
@@ -54,7 +55,9 @@ export default function VendorCard({
   useEffect(() => {
     setSellerRating(rating ?? null);
     setSellerReviews(reviewsCount ?? 0);
-  }, [rating, reviewsCount]);
+    setSellerName((prev) => sanitizeText(name) || prev);
+    setSellerAddress((prev) => sanitizeText(address) || prev);
+  }, [address, name, rating, reviewsCount]);
 
 
 

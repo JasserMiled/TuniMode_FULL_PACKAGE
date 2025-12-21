@@ -23,6 +23,7 @@ import {
   userProfileQueryOptions,
 } from "@/src/services/queries";
 import { queryKeys } from "@/src/services/queryKeys";
+import { sanitizeList, sanitizeText } from "@/src/utils/sanitize";
 export default function ListingDetailPage() {
   const params = useParams<{ id: string }>();
   const { user } = useAuth();
@@ -319,6 +320,15 @@ const listingId = Number(params?.id);
   if (!listing || listingLoading)
     return <div className="max-w-6xl mx-auto px-4 py-8">Chargement...</div>;
 
+  const safeTitle = sanitizeText(listing.title);
+  const safeDescription = sanitizeText(listing.description);
+  const safeReference = sanitizeText(listing.referenceCode);
+  const safeCondition = sanitizeText(listing.condition);
+  const safeSizes = sanitizeList(listing.sizes, " / ");
+  const safeColors = sanitizeList(listing.colors);
+  const safeGender = sanitizeText(listing.gender);
+  const safeCity = sanitizeText(listing.city);
+
   if (isListingUnavailableForUser) {
     return (
       <main className="bg-gray-50 min-h-screen">
@@ -374,7 +384,7 @@ const listingId = Number(params?.id);
 >
   <img
     src={selectedImage || "/placeholder-listing.svg"}
-    alt={listing.title}
+    alt={safeTitle || "Annonce"}
     className="w-full h-[520px] object-contain bg-transparent"
   />
 </div>
@@ -382,9 +392,9 @@ const listingId = Number(params?.id);
 {/* MINIATURES */}
 <div className="flex gap-4 mt-2">
   {listing.imageUrls?.map((img) => (
-    <button
-      key={img}
-      onClick={() => setSelectedImage(img)}
+  <button
+    key={img}
+    onClick={() => setSelectedImage(img)}
       className={`w-24 h-24 border-2 rounded-xl overflow-hidden transition ${
         selectedImage === img
           ? "border-blue-600"
@@ -421,19 +431,19 @@ const listingId = Number(params?.id);
             </button>
 
 
-            <h1 className="text-2xl font-semibold">{listing.title}</h1>
+            <h1 className="text-2xl font-semibold">{safeTitle}</h1>
             <p className="text-[#036BC3] font-semibold text-2xl">
               {listing.price} DT
             </p>
 
             {/* PRODUCT INFO */}
 <div className="bg-gray-60 rounded-xl p-5  border border-gray-200 space-y-2 text-sm">
-              <p className="flex justify-between"><span>Référence</span><span>{listing.referenceCode ?? "—"}</span></p>
-              <p className="flex justify-between"><span>État</span><span>{listing.condition ?? "—"}</span></p>
-              <p className="flex justify-between"><span>Tailles</span><span>{listing.sizes?.join(" / ") || "—"}</span></p>
-              <p className="flex justify-between"><span>Couleurs</span><span>{listing.colors?.join(", ") || "—"}</span></p>
-              <p className="flex justify-between"><span>Genre</span><span>{listing.gender ?? "—"}</span></p>
-              <p className="flex justify-between"><span>Ville</span><span>{listing.city ?? "—"}</span></p>
+              <p className="flex justify-between"><span>Référence</span><span>{safeReference || "—"}</span></p>
+              <p className="flex justify-between"><span>État</span><span>{safeCondition || "—"}</span></p>
+              <p className="flex justify-between"><span>Tailles</span><span>{safeSizes || "—"}</span></p>
+              <p className="flex justify-between"><span>Couleurs</span><span>{safeColors || "—"}</span></p>
+              <p className="flex justify-between"><span>Genre</span><span>{safeGender || "—"}</span></p>
+              <p className="flex justify-between"><span>Ville</span><span>{safeCity || "—"}</span></p>
             </div>
 
             {/* DESCRIPTION */}
@@ -446,7 +456,7 @@ const listingId = Number(params?.id);
       showFullDescription ? "" : "line-clamp-2"
     }`}
   >
-    {listing.description}
+    {safeDescription}
   </p>
 
   {/* VOIR PLUS / MOINS */}

@@ -1,5 +1,6 @@
 import React from "react";
 import { Listing } from "@/src/models/Listing";
+import { sanitizeText } from "@/src/utils/sanitize";
 
 type OrderModalProps = {
   isOpen: boolean;
@@ -43,6 +44,10 @@ const OrderModal: React.FC<OrderModalProps> = ({
   isSubmitting,
 }) => {
   if (!isOpen) return null;
+  const sanitizedSizes = listing.sizes?.map((size) => ({
+    raw: size,
+    label: sanitizeText(size),
+  }));
 
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
@@ -73,15 +78,15 @@ const OrderModal: React.FC<OrderModalProps> = ({
             />
           </div>
 
-          {listing.sizes?.length ? (
+          {sanitizedSizes?.length ? (
             <div className="space-y-2">
               <p className="text-sm font-medium">Taille</p>
               <div className="flex flex-wrap gap-2">
-                {listing.sizes.map((size) => (
+                {sanitizedSizes.map((size) => (
                   <label
-                    key={size}
+                    key={size.raw}
                     className={`px-4 py-2 rounded-lg border cursor-pointer transition ${
-                      selectedSize === size
+                      selectedSize === size.raw
                         ? "bg-blue-50 border-blue-500 text-blue-700"
                         : "bg-white border-gray-300"
                     }`}
@@ -89,12 +94,12 @@ const OrderModal: React.FC<OrderModalProps> = ({
                     <input
                       type="radio"
                       name="size"
-                      value={size}
-                      checked={selectedSize === size}
-                      onChange={() => setSelectedSize(size)}
+                      value={size.raw}
+                      checked={selectedSize === size.raw}
+                      onChange={() => setSelectedSize(size.raw)}
                       className="hidden"
                     />
-                    {size}
+                    {size.label}
                   </label>
                 ))}
               </div>

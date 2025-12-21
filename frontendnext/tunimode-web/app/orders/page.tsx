@@ -19,6 +19,7 @@ import {
   sellerOrdersQueryOptions,
 } from "@/src/services/queries";
 import { queryKeys } from "@/src/services/queryKeys";
+import { sanitizeText } from "@/src/utils/sanitize";
 
 export default function OrdersPage() {
   const PAGE_SIZE = 5;
@@ -212,6 +213,9 @@ export default function OrdersPage() {
 
           {displayedOrders.map((order) => {
             const listing = listingsMap[order.listingId];
+            const safeListingTitle = sanitizeText(order.listingTitle);
+            const safeClientName = sanitizeText(order.clientName);
+            const safeSellerName = sanitizeText(order.sellerName);
 
             return (
               <div
@@ -242,7 +246,7 @@ export default function OrdersPage() {
                       className="flex items-center gap-2 flex-wrap cursor-pointer"
                       onClick={() => router.push(`/orders/${order.id}`)}
                     >
-                      <p className="font-semibold">{order.listingTitle}</p>
+                      <p className="font-semibold">{safeListingTitle}</p>
                       <span
                         className={`px-3 py-1 rounded-full text-xs font-semibold ${statusColor(
                           order.status
@@ -262,7 +266,7 @@ export default function OrdersPage() {
       <span className="text-gray-600">Client :</span>
       <UserRatingLink
         userId={order.clientId}
-        fallbackName={order.clientName}
+        fallbackName={safeClientName}
         className="inline-flex items-center gap-1 underline"
       />
     </>
@@ -283,7 +287,7 @@ export default function OrdersPage() {
         <span className="text-gray-600">Vendeur :</span>
         <UserRatingLink
           userId={order.sellerId}
-          fallbackName={order.sellerName}
+          fallbackName={safeSellerName}
           className="inline-flex items-center gap-1 underline"
         />
       </>

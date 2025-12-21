@@ -23,6 +23,7 @@ import {
   userProfileQueryOptions,
   userReviewsQueryOptions,
 } from "@/src/services/queries";
+import { sanitizeText } from "@/src/utils/sanitize";
 
 
 export default function ProfilePage() {
@@ -155,6 +156,8 @@ useEffect(() => {
     const initials = parts.map((part) => part[0]?.toUpperCase() ?? "").join("");
     return initials.slice(0, 2) || "?";
   };
+  const safeUserName = sanitizeText(user?.name);
+  const safeUserDescription = sanitizeText(user?.description);
 
   return (
     <main className="bg-gray-50 min-h-screen">
@@ -169,11 +172,11 @@ useEffect(() => {
             <VendorCard
               userId={user.id}
               sellerId={user.sellerId!}        // 👈 sellers.id
-              name={user.name}
+              name={safeUserName}
               avatarUrl={user.avatarUrl}
               rating={user.rating ?? null}
               reviewsCount={user.reviewsCount ?? 0}
-              address={user.address}
+              address={sanitizeText(user.address)}
               showEditButton={isCurrentUser}
               avatarSize={80}
               padding="p-5"
@@ -181,11 +184,11 @@ useEffect(() => {
           ) : (
             <ClientCard
               clientId={userId}
-              name={user.name}
+              name={safeUserName}
               avatarUrl={user.avatarUrl}
               rating={user.rating ?? null}
               reviewsCount={user.reviewsCount ?? reviews.length}
-              address={user.address}
+              address={sanitizeText(user.address)}
               avatarSize={80}
               padding="p-5"
               showEditButton={isCurrentUser}
@@ -197,7 +200,7 @@ useEffect(() => {
             <h2 className="text-lg font-semibold mb-2 text-neutral-800">
               À propos de la boutique
             </h2>
-            <p className="text-neutral-700 whitespace-pre-line">{"«"}{user.description}{"»"}</p>
+            <p className="text-neutral-700 whitespace-pre-line">{"«"}{safeUserDescription}{"»"}</p>
           </div>
         )}
 
@@ -251,7 +254,12 @@ useEffect(() => {
               </p>
             ) : (
               <>
-                {reviews.map((review) => (
+                {reviews.map((review) => {
+                  const reviewerName = sanitizeText(review.reviewerName);
+                  const safeComment = sanitizeText(review.comment);
+                  const safeOrderRef = sanitizeText(review.orderReference);
+
+                  return (
                   <div key={review.id} className="bg-gray-100 rounded-xl p-4 shadow-md">
                     <div className="flex items-start gap-3">
                       {review.reviewerId ? (
@@ -288,17 +296,17 @@ useEffect(() => {
 
 
                       {/* REVIEWER NAME */}
-{review.reviewerName && (
+{reviewerName && (
   review.reviewerId ? (
     <Link
       href={`/profile/${review.reviewerId}`}
       className="font-semibold text-base text-[#036BC3] hover:underline"
     >
-      {review.reviewerName}
+      {reviewerName}
     </Link>
   ) : (
     <p className="font-semibold text-base text-[#036BC3]">
-      {review.reviewerName}
+      {reviewerName}
     </p>
   )
 )}
@@ -312,19 +320,19 @@ useEffect(() => {
 </div>
 
 
-                        {review.orderReference && (
+                        {safeOrderRef && (
                           <p className="text-neutral-500 text-sm mt-2">
-                            Commande : {review.orderReference}
+                            Commande : {safeOrderRef}
                           </p>
                         )}
 
-                        {review.comment && (
-                          <p className="mt-2 text-neutral-800">{review.comment}</p>
+                        {safeComment && (
+                          <p className="mt-2 text-neutral-800">{safeComment}</p>
                         )}
                       </div>
                     </div>
                   </div>
-                ))}
+                )})}
 
                 {(hasMoreReviews || reviewsQuery.isFetchingNextPage) && (
                   <div className="flex justify-center mt-4">
