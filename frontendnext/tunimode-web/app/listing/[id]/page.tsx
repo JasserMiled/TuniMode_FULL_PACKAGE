@@ -48,18 +48,20 @@ export default function ListingDetailPage() {
   const [useProfileContact, setUseProfileContact] = useState(false);
   const [isOrdering, setIsOrdering] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-const [showFullDescription, setShowFullDescription] = useState(false);
+  const [showFullDescription, setShowFullDescription] = useState(false);
 
   const isClient = user?.role === "client";
   const isSeller = user?.role === "seller";
-const listingId = Number(params?.id);
+  const listingId = Number(params?.id);
 
   const {
     data: listing,
     error: listingError,
     isLoading: listingLoading,
+    refetch: refetchListing,
   } = useQuery(listingDetailQueryOptions(Number.isNaN(listingId) ? null : listingId));
   const fetchError = listingError instanceof Error ? listingError.message : null;
+  const loadListing = () => refetchListing();
 
   const {
     data: sellerListings = [],
