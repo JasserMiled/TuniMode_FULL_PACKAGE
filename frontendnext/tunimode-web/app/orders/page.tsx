@@ -22,7 +22,7 @@ import { queryKeys } from "@/src/services/queryKeys";
 import { sanitizeText } from "@/src/utils/sanitize";
 
 export default function OrdersPage() {
-  const PAGE_SIZE = 5;
+  const PAGE_SIZE = 10;
   const { user } = useAuth();
   const router = useRouter();
 
@@ -183,13 +183,41 @@ export default function OrdersPage() {
     [clientOrders, clientStatusFilter]
   );
 
+  const sellerTotalPages = useMemo(
+    () => Math.max(1, Math.ceil(sellerFiltered.length / PAGE_SIZE)),
+    [sellerFiltered]
+  );
+
+  const clientTotalPages = useMemo(
+    () => Math.max(1, Math.ceil(clientFiltered.length / PAGE_SIZE)),
+    [clientFiltered]
+  );
+
   const paginate = (orders: Order[], page: number) =>
     orders.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
+  const safeSellerPage = Math.min(sellerPage, sellerTotalPages);
+  const safeClientPage = Math.min(clientPage, clientTotalPages);
+  const isSellerTab = activeTab === "seller";
+  const activeFilteredOrders = isSellerTab ? sellerFiltered : clientFiltered;
+  const totalPages = isSellerTab ? sellerTotalPages : clientTotalPages;
+  const currentPage = isSellerTab ? safeSellerPage : safeClientPage;
+
+  const pageNumbers = useMemo(
+    () => Array.from({ length: totalPages }, (_, i) => i + 1),
+    [totalPages]
+  );
+
+  const handlePageChange = (page: number) => {
+    if (page < 1 || page > totalPages) return;
+    if (isSellerTab) setSellerPage(page);
+    else setClientPage(page);
+  };
+
   const displayedOrders =
     activeTab === "seller"
-      ? paginate(sellerFiltered, sellerPage)
-      : paginate(clientFiltered, clientPage);
+      ? paginate(sellerFiltered, safeSellerPage)
+      : paginate(clientFiltered, safeClientPage);
 
   /* ======================= UI ======================= */
 
@@ -225,7 +253,7 @@ export default function OrdersPage() {
                 {/* RESPONSIVE LAYOUT */}
                 <div className="flex flex-col lg:flex-row gap-4">
                   {/* LISTING (TOP on mobile) */}
-<div className="order-1 lg:order-2 w-full lg:w-[120px] flex items-start lg:items-center justify-center lg:justify-end">
+                  <div className="order-1 lg:order-2 w-full lg:w-[120px] flex items-start lg:items-center justify-center lg:justify-end">
                     <div onClick={(e) => e.stopPropagation()}>
                       {listing ? (
                         <div className="w-[100px] shrink-0">
@@ -240,7 +268,7 @@ export default function OrdersPage() {
                   </div>
 
                   {/* INFOS + BUTTONS */}
-<div className="order-2 lg:order-1 flex-1 min-w-0 flex flex-col justify-center">
+                  <div className="order-2 lg:order-1 flex-1 min-w-0 flex flex-col justify-center">
                     {/* Header only clickable (avoid mobile tap hijack) */}
                     <div
                       className="flex items-center gap-2 flex-wrap cursor-pointer"
@@ -258,46 +286,46 @@ export default function OrdersPage() {
 
                     {activeTab === "seller" && (
                       <div
-  className="text-sm mt-1 inline-flex items-center gap-1 whitespace-nowrap"
-  onClick={(e) => e.stopPropagation()}
->
-  {order.clientId ? (
-    <>
-      <span className="text-gray-600">Client :</span>
-      <UserRatingLink
-        userId={order.clientId}
-        fallbackName={safeClientName}
-        className="inline-flex items-center gap-1 underline"
-      />
-    </>
-  ) : (
-    <span className="text-gray-400 italic">
-      Client introuvable
-    </span>
-  )}
-</div>
+                        className="text-sm mt-1 inline-flex items-center gap-1 whitespace-nowrap"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {order.clientId ? (
+                          <>
+                            <span className="text-gray-600">Client :</span>
+                            <UserRatingLink
+                              userId={order.clientId}
+                              fallbackName={safeClientName}
+                              className="inline-flex items-center gap-1 underline"
+                            />
+                          </>
+                        ) : (
+                          <span className="text-gray-400 italic">
+                            Client introuvable
+                          </span>
+                        )}
+                      </div>
                     )}
-{activeTab === "client" && (
-  <div
-    className="text-sm mt-1 inline-flex items-center gap-1"
-    onClick={(e) => e.stopPropagation()}
-  >
-    {order.sellerId ? (
-      <>
-        <span className="text-gray-600">Vendeur :</span>
-        <UserRatingLink
-          userId={order.sellerId}
-          fallbackName={safeSellerName}
-          className="inline-flex items-center gap-1 underline"
-        />
-      </>
-    ) : (
-      <span className="text-gray-400 italic">
-        Vendeur introuvable
-      </span>
-    )}
-  </div>
-)}
+                    {activeTab === "client" && (
+                      <div
+                        className="text-sm mt-1 inline-flex items-center gap-1"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {order.sellerId ? (
+                          <>
+                            <span className="text-gray-600">Vendeur :</span>
+                            <UserRatingLink
+                              userId={order.sellerId}
+                              fallbackName={safeSellerName}
+                              className="inline-flex items-center gap-1 underline"
+                            />
+                          </>
+                        ) : (
+                          <span className="text-gray-400 italic">
+                            Vendeur introuvable
+                          </span>
+                        )}
+                      </div>
+                    )}
 
                     <p className="text-sm text-gray-600 mt-1">
                       Mode :{" "}
@@ -319,7 +347,7 @@ export default function OrdersPage() {
                             .cancelOrder(order.id)
                             .then(() => void refetchOrders());
                         }}
-  className="mt-3 border border-red-500 text-red-600 px-4 py-2 rounded-lg mx-auto block"
+                        className="mt-3 border border-red-500 text-red-600 px-4 py-2 rounded-lg mx-auto block"
                       >
                         Annuler la commande
                       </button>
@@ -358,6 +386,48 @@ export default function OrdersPage() {
               </div>
             );
           })}
+
+          {activeFilteredOrders.length > PAGE_SIZE && (
+            <div className="flex items-center justify-center gap-2 mt-6">
+              <button
+                onClick={() => handlePageChange(currentPage - 1)}
+                disabled={currentPage === 1}
+                className={`px-4 py-2 rounded-lg border text-sm font-medium transition-colors ${
+                  currentPage === 1
+                    ? "text-gray-400 bg-gray-100 border-gray-200 cursor-not-allowed"
+                    : "bg-white text-gray-700 border-gray-200 hover:bg-blue-50"
+                }`}
+              >
+                Précédent
+              </button>
+
+              {pageNumbers.map((page) => (
+                <button
+                  key={page}
+                  onClick={() => handlePageChange(page)}
+                  className={`w-10 h-10 rounded-lg border text-sm font-semibold transition-colors ${
+                    page === currentPage
+                      ? "bg-blue-600 border-blue-600 text-white shadow"
+                      : "bg-white text-gray-700 border-gray-200 hover:bg-blue-50"
+                  }`}
+                >
+                  {page}
+                </button>
+              ))}
+
+              <button
+                onClick={() => handlePageChange(currentPage + 1)}
+                disabled={currentPage === totalPages}
+                className={`px-4 py-2 rounded-lg border text-sm font-medium transition-colors ${
+                  currentPage === totalPages
+                    ? "text-gray-400 bg-gray-100 border-gray-200 cursor-not-allowed"
+                    : "bg-white text-gray-700 border-gray-200 hover:bg-blue-50"
+                }`}
+              >
+                Suivant
+              </button>
+            </div>
+          )}
         </div>
       </main>
     </Protected>
