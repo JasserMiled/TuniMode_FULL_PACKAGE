@@ -4,11 +4,21 @@ const DEFAULT_LIMIT = 20;
 const parsePaginationParams = (query = {}) => {
   const rawPage = Number.parseInt(query.page, 10);
   const rawLimit = Number.parseInt(query.limit, 10);
+  const rawOffset = Number.parseInt(query.offset, 10);
 
-  const page = Number.isNaN(rawPage) || rawPage < 1 ? 1 : rawPage;
   const limit = Number.isNaN(rawLimit)
     ? DEFAULT_LIMIT
     : Math.max(1, Math.min(rawLimit, MAX_LIMIT));
+
+  if (!Number.isNaN(rawOffset) && rawOffset >= 0) {
+    return {
+      page: Math.floor(rawOffset / limit) + 1,
+      limit,
+      offset: rawOffset,
+    };
+  }
+
+  const page = Number.isNaN(rawPage) || rawPage < 1 ? 1 : rawPage;
 
   return {
     page,
