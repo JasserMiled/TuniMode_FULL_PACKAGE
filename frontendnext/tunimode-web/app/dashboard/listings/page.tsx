@@ -10,6 +10,7 @@ import TabMenu from "@/src/components/TabMenu";
 import { listingsClient } from "@/src/services/listingsClient";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/src/services/queryKeys";
+import { useAuth } from "@/src/context/AuthContext";
 
 const PAGE_SIZE = 15;
 const MAX_LISTINGS = 60;
@@ -17,11 +18,13 @@ const MAX_LISTINGS = 60;
 export default function MyListingsPage() {
   const [activeTab, setActiveTab] =
     useState<"online" | "deleted">("online");
+  const { user } = useAuth();
   const myListingsQuery = useInfiniteQuery({
-    queryKey: queryKeys.listings({ scope: "my-listings" }),
+    queryKey: queryKeys.listings({ scope: "my-listings", userId: user?.id }),
+    enabled: !!user?.id,
     initialPageParam: 0,
     queryFn: ({ pageParam }) =>
-      listingsClient.fetchMyListings({
+      listingsClient.fetchMyListings(user?.id, {
         limit: PAGE_SIZE,
         offset: Number(pageParam) || 0,
       }),
