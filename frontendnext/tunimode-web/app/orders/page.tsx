@@ -29,10 +29,12 @@ export default function OrdersPage() {
   const [activeTab, setActiveTab] = useState<"seller" | "client">("seller");
 
   const [sellerStatusFilter, setSellerStatusFilter] = useState<string | null>(null);
+  const [clientStatusFilter, setClientStatusFilter] = useState<string | null>(null);
   const [sellerReferenceFilter, setSellerReferenceFilter] = useState("");
+  const [clientSearchFilter, setClientSearchFilter] = useState("");
   const [sellerClientFilter, setSellerClientFilter] = useState("");
   const [sellerModeFilter, setSellerModeFilter] = useState("");
-  const [clientStatusFilter, setClientStatusFilter] = useState<string | null>(null);
+  const [clientReferenceFilter, setClientReferenceFilter] = useState("");
 
   const [sellerPage, setSellerPage] = useState(1);
   const [clientPage, setClientPage] = useState(1);
@@ -146,17 +148,36 @@ export default function OrdersPage() {
     }
   };
 
+  const sellerStatuses = useMemo(
+    () => Array.from(new Set(sellerOrders.map((o) => o.status))),
+    [sellerOrders]
+  );
+  const clientStatuses = useMemo(
+    () => Array.from(new Set(clientOrders.map((o) => o.status))),
+    [clientOrders]
+  );
+
   /* ---------------- FILTERS ---------------- */
+
+  const matchesSearchTerm = (
+    term: string,
+    values: Array<string | null | undefined>
+  ) => {
+    if (!term.trim()) return true;
+    const lowered = term.toLowerCase();
+    return values.some((value) => value?.toLowerCase().includes(lowered));
+  };
 
   const applySellerFilters = useCallback(
     (orders: Order[]) =>
       orders.filter((o) => {
         if (sellerStatusFilter && o.status !== sellerStatusFilter) return false;
         if (
-          sellerReferenceFilter &&
-          !o.listingReferenceCode
-            ?.toLowerCase()
-            .includes(sellerReferenceFilter.toLowerCase())
+          !matchesSearchTerm(sellerReferenceFilter, [
+            o.listingReferenceCode,
+            o.orderReference,
+            o.clientName,
+          ])
         )
           return false;
         if (
@@ -167,7 +188,13 @@ export default function OrdersPage() {
         if (sellerModeFilter && o.receptionMode !== sellerModeFilter) return false;
         return true;
       }),
-    [sellerStatusFilter, sellerReferenceFilter, sellerClientFilter, sellerModeFilter]
+    [
+      sellerStatusFilter,
+      sellerReferenceFilter,
+      sellerClientFilter,
+      sellerModeFilter,
+      matchesSearchTerm,
+    ]
   );
 
   const sellerFiltered = useMemo(
@@ -177,10 +204,26 @@ export default function OrdersPage() {
 
   const clientFiltered = useMemo(
     () =>
-      clientStatusFilter
-        ? clientOrders.filter((o) => o.status === clientStatusFilter)
-        : clientOrders,
-    [clientOrders, clientStatusFilter]
+      clientOrders.filter(
+        (o) =>
+          (!clientStatusFilter || o.status === clientStatusFilter) &&
+          matchesSearchTerm(clientReferenceFilter, [
+            o.listingReferenceCode,
+            o.orderReference,
+          ]) &&
+          matchesSearchTerm(clientSearchFilter, [
+            o.sellerName,
+            o.listingTitle,
+            o.clientName,
+          ])
+      ),
+    [
+      clientOrders,
+      clientReferenceFilter,
+      clientSearchFilter,
+      clientStatusFilter,
+      matchesSearchTerm,
+    ]
   );
 
   const sellerTotalPages = useMemo(
@@ -238,6 +281,104 @@ export default function OrdersPage() {
               { key: "client", label: "Achats", hidden: !isClient },
             ]}
           />
+
+          {isSellerTab ? (
+            <div className="bg-white rounded-xl shadow p-4 mb-6">
+              <div className="grid gap-4 md:grid-cols-3">
+                <div className="flex flex-col gap-2">
+                  <label className="text-sm font-medium text-gray-700">Statut</label>
+                  <select
+                    value={sellerStatusFilter ?? ""}
+                    onChange={(e) =>
+                      setSellerStatusFilter(e.target.value || null)
+                    }
+                    className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="">Tous les statuts</option>
+                    {sellerStatuses.map((status) => (
+                      <option key={status} value={status}>
+                        {statusLabel(status)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <label className="text-sm font-medium text-gray-700">
+                    Client
+                  </label>
+                  <input
+                    type="text"
+                    value={sellerClientFilter}
+                    onChange={(e) => setSellerClientFilter(e.target.value)}
+                    placeholder="Rechercher un client"
+                    className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <label className="text-sm font-medium text-gray-700">
+                    Référence commande ou annonce
+                  </label>
+                  <input
+                    type="text"
+                    value={sellerReferenceFilter}
+                    onChange={(e) => setSellerReferenceFilter(e.target.value)}
+                    placeholder="REF-123, annonce..."
+                    className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="bg-white rounded-xl shadow p-4 mb-6">
+              <div className="grid gap-4 md:grid-cols-3">
+                <div className="flex flex-col gap-2">
+                  <label className="text-sm font-medium text-gray-700">Statut</label>
+                  <select
+                    value={clientStatusFilter ?? ""}
+                    onChange={(e) =>
+                      setClientStatusFilter(e.target.value || null)
+                    }
+                    className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="">Tous les statuts</option>
+                    {clientStatuses.map((status) => (
+                      <option key={status} value={status}>
+                        {statusLabel(status)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <label className="text-sm font-medium text-gray-700">
+                    Référence commande ou annonce
+                  </label>
+                  <input
+                    type="text"
+                    value={clientReferenceFilter}
+                    onChange={(e) => setClientReferenceFilter(e.target.value)}
+                    placeholder="REF-123, annonce..."
+                    className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <label className="text-sm font-medium text-gray-700">
+                    Client ou vendeur
+                  </label>
+                  <input
+                    type="text"
+                    value={clientSearchFilter}
+                    onChange={(e) => setClientSearchFilter(e.target.value)}
+                    placeholder="Nom, pseudo..."
+                    className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
 
           {displayedOrders.map((order) => {
             const listing = listingsMap[order.listingId];
