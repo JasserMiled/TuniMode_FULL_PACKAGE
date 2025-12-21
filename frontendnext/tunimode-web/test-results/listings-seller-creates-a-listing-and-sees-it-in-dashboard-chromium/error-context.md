@@ -1,0 +1,121 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - main [ref=e2]:
+    - generic [ref=e3]:
+      - button "Menu" [ref=e4]
+      - button "Menu utilisateur" [ref=e9]
+      - generic [ref=e14]:
+        - link "TuniMode" [ref=e15] [cursor=pointer]:
+          - /url: /
+          - img "TuniMode" [ref=e16]
+        - textbox "Recherche…" [ref=e18]
+        - generic [ref=e19]:
+          - button "Filtres" [ref=e20]:
+            - img [ref=e21]
+            - text: Filtres
+          - button "Chercher" [ref=e24]
+        - button "Ajouter une annonce" [ref=e25]:
+          - img [ref=e26]
+          - text: Ajouter une annonce
+    - generic [ref=e29]:
+      - generic [ref=e30]:
+        - generic [ref=e31]: Mon compte
+        - button "Fermer" [ref=e32]: ✕
+      - navigation [ref=e33]:
+        - list [ref=e34]:
+          - listitem [ref=e35]:
+            - link "Mon profil" [ref=e36] [cursor=pointer]:
+              - /url: /profile/1
+              - img [ref=e37]
+              - text: Mon profil
+          - listitem [ref=e40]:
+            - link "Mes favoris" [ref=e41] [cursor=pointer]:
+              - /url: /favorites
+              - img [ref=e42]
+              - text: Mes favoris
+          - listitem [ref=e45]:
+            - link "Mes annonces" [ref=e46] [cursor=pointer]:
+              - /url: /dashboard/listings
+              - img [ref=e47]
+              - text: Mes annonces
+          - listitem [ref=e50]:
+            - link "Statistiques" [ref=e51] [cursor=pointer]:
+              - /url: /dashboard/stats
+              - img [ref=e52]
+              - text: Statistiques
+          - listitem [ref=e55]:
+            - link "Mes commandes" [ref=e56] [cursor=pointer]:
+              - /url: /orders
+              - img [ref=e57]
+              - text: Mes commandes
+          - listitem [ref=e60]:
+            - link "Paramètres" [ref=e61] [cursor=pointer]:
+              - /url: /account/settings
+              - img [ref=e62]
+              - text: Paramètres
+          - listitem [ref=e65]:
+            - button "Se déconnecter" [ref=e66]:
+              - img [ref=e67]
+              - text: Se déconnecter
+    - generic [ref=e71]:
+      - button "Fermer la fenêtre" [ref=e73]: ✕
+      - generic [ref=e76]:
+        - generic [ref=e78]:
+          - paragraph [ref=e79]: Nouvelle annonce
+          - heading "Ajouter une annonce" [level=1] [ref=e80]
+        - generic [ref=e81]:
+          - generic [ref=e82]:
+            - generic [ref=e83]:
+              - text: Titre
+              - textbox "Titre de votre annonce" [ref=e84]
+            - generic [ref=e85]:
+              - text: Ville
+              - textbox "Tunis, Sfax..." [ref=e86]
+            - generic [ref=e87]:
+              - text: Prix (TND)
+              - spinbutton [ref=e88]
+            - generic [ref=e89]:
+              - text: Condition
+              - combobox [ref=e90]:
+                - option "Neuf" [selected]
+                - option "Comme neuf"
+                - option "Bon état"
+                - option "Usagé"
+          - generic [ref=e91]:
+            - text: Description
+            - textbox "Décrivez votre produit" [ref=e92]
+          - generic [ref=e93]:
+            - generic [ref=e94]:
+              - text: Catégorie
+              - combobox [ref=e95]:
+                - option "Sélectionner une catégorie" [selected]
+                - option "Vêtements"
+            - generic [ref=e96]:
+              - text: Livraison
+              - generic [ref=e97]:
+                - checkbox "Livraison disponible" [ref=e98]
+                - generic [ref=e99]: Livraison disponible
+          - generic [ref=e100]:
+            - generic [ref=e101]:
+              - generic [ref=e102]:
+                - text: Tailles
+                - paragraph [ref=e103]: Sélectionnez une catégorie pour voir les tailles disponibles.
+              - generic [ref=e104]:
+                - text: Images
+                - generic [ref=e105]:
+                  - generic [ref=e106] [cursor=pointer]:
+                    - generic [ref=e107]: Choisir une image
+                    - paragraph [ref=e108]: "Formats acceptés : images uniquement."
+                  - paragraph [ref=e109]: Jusqu'à 10 images. Utilisez le même téléversement que pour la photo de profil.
+            - generic [ref=e110]:
+              - text: Couleurs
+              - button "Rouge" [ref=e112]: Rouge
+          - generic [ref=e114]:
+            - button "Publier l'annonce" [ref=e115]
+            - button "Annuler" [ref=e116]
+  - button "Open Next.js Dev Tools" [ref=e122] [cursor=pointer]:
+    - img [ref=e123]
+  - alert [ref=e126]
+```

@@ -1,0 +1,89 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e6] [cursor=pointer]:
+    - button "Open Next.js Dev Tools" [ref=e7]:
+      - img [ref=e8]
+    - generic [ref=e11]:
+      - button "Open issues overlay" [ref=e12]:
+        - generic [ref=e13]:
+          - generic [ref=e14]: "0"
+          - generic [ref=e15]: "1"
+        - generic [ref=e16]: Issue
+      - button "Collapse issues badge" [ref=e17]:
+        - img [ref=e18]
+  - alert [ref=e20]
+  - main [ref=e21]:
+    - generic [ref=e22]:
+      - button "Menu" [ref=e23]
+      - button "Menu utilisateur" [ref=e28]
+      - generic [ref=e33]:
+        - link "TuniMode" [ref=e34] [cursor=pointer]:
+          - /url: /
+          - img "TuniMode" [ref=e35]
+        - textbox "Recherche…" [ref=e37]
+        - generic [ref=e38]:
+          - button "Filtres" [ref=e39]:
+            - img [ref=e40]
+            - text: Filtres
+          - button "Chercher" [ref=e43]
+    - generic [ref=e44]:
+      - generic [ref=e45]:
+        - generic [ref=e46]: Mon compte
+        - button "Fermer" [ref=e47]: ✕
+      - navigation [ref=e48]:
+        - list [ref=e49]:
+          - listitem [ref=e50]:
+            - link "Mon profil" [ref=e51] [cursor=pointer]:
+              - /url: /profile/2
+              - img [ref=e52]
+              - text: Mon profil
+          - listitem [ref=e55]:
+            - link "Mes favoris" [ref=e56] [cursor=pointer]:
+              - /url: /favorites
+              - img [ref=e57]
+              - text: Mes favoris
+          - listitem [ref=e60]:
+            - link "Mes commandes" [ref=e61] [cursor=pointer]:
+              - /url: /orders
+              - img [ref=e62]
+              - text: Mes commandes
+          - listitem [ref=e65]:
+            - link "Paramètres" [ref=e66] [cursor=pointer]:
+              - /url: /account/settings
+              - img [ref=e67]
+              - text: Paramètres
+          - listitem [ref=e70]:
+            - button "Se déconnecter" [ref=e71]:
+              - img [ref=e72]
+              - text: Se déconnecter
+    - generic [ref=e75]:
+      - heading "Mes commandes" [level=1] [ref=e76]
+      - button "Achats (client)" [ref=e78]
+      - combobox [ref=e80]:
+        - option "Tous les statuts" [selected]
+        - option "En attente"
+      - generic [ref=e82] [cursor=pointer]:
+        - generic [ref=e83]:
+          - generic [ref=e84]:
+            - paragraph [ref=e85]: Robe d'été
+            - generic [ref=e86]: En attente
+          - generic [ref=e87]:
+            - generic [ref=e88]: "Vendeur :"
+            - generic [ref=e89]:
+              - button "Utilisateur" [ref=e90]
+              - generic [ref=e91]: Aucun avis
+          - paragraph [ref=e92]: "Mode : Retrait"
+          - paragraph [ref=e93]: "Quantité : 1"
+          - paragraph [ref=e94]: "Totale : 0.00 TND"
+          - button "Annuler la commande" [ref=e95]
+        - article [ref=e100]:
+          - img "Robe d'été" [ref=e102]
+          - generic [ref=e103]:
+            - generic [ref=e104]:
+              - paragraph [ref=e105]: Tunis
+              - heading "Robe d'été" [level=3] [ref=e106]
+            - paragraph [ref=e107]: 120 DT
+      - paragraph [ref=e109]: Affichage 1-1 sur 1 commandes
+```
