@@ -7,6 +7,7 @@ import AppHeader from "@/src/components/AppHeader";
 import ListingsGrid from "@/src/components/ListingsGrid";
 import TabMenu from "@/src/components/TabMenu";
 import VendorCard from "@/src/components/VendorCard";
+import { FavoriteCollections } from "@/src/models/Favorite";
 import { Listing } from "@/src/models/Listing";
 import { User } from "@/src/models/User";
 import { listingsClient } from "@/src/services/listingsClient";
@@ -17,7 +18,6 @@ import { favoritesQueryOptions } from "@/src/services/queries";
 import { queryKeys } from "@/src/services/queryKeys";
 
 const PAGE_SIZE = 15;
-const MAX_LISTINGS = 60;
 
 export default function FavoritesPage() {
   const [activeTab, setActiveTab] =
@@ -25,14 +25,24 @@ export default function FavoritesPage() {
   const queryClient = useQueryClient();
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const favoritesQuery = useInfiniteQuery({
+  const favoritesQuery = useInfiniteQuery<FavoriteCollections>({
     ...favoritesQueryOptions({ limit: PAGE_SIZE, offset: 0 }),
     queryKey: queryKeys.favorites({ scope: "listings" }),
     getNextPageParam: (lastPage, pages) => {
-      const loaded = pages.reduce((sum, page) => sum + page.listings.length, 0);
-      const reachedMax = loaded >= MAX_LISTINGS;
-      if (reachedMax || lastPage.listings.length < PAGE_SIZE) return undefined;
-      return loaded;
+      const loadedListings = pages.reduce(
+        (sum, page) => sum + page.listings.length,
+        0
+      );
+      const totalListings = lastPage.listingsTotal;
+      const pageSize = lastPage.listingsPageSize ?? PAGE_SIZE;
+
+      if (typeof totalListings === "number") {
+        if (loadedListings >= totalListings) return undefined;
+      } else if (lastPage.listings.length < pageSize) {
+        return undefined;
+      }
+
+      return loadedListings;
     },
     initialPageParam: 0,
     queryFn: ({ pageParam }) =>
@@ -61,8 +71,15 @@ export default function FavoritesPage() {
 
   const listingsLoading = favoritesQuery.isLoading;
   const loadMoreLoading = favoritesQuery.isFetchingNextPage;
+  const lastFavoritesPage = favoritesQuery.data?.pages
+    ? favoritesQuery.data.pages[favoritesQuery.data.pages.length - 1]
+    : undefined;
+  const totalListings = lastFavoritesPage?.listingsTotal;
   const hasMoreListings =
-    (favoritesQuery.hasNextPage ?? false) && listings.length < MAX_LISTINGS;
+    (favoritesQuery.hasNextPage ?? false) &&
+    (typeof totalListings === "number"
+      ? listings.length < totalListings
+      : true);
   const error =
     favoritesQuery.error instanceof Error
       ? favoritesQuery.error.message

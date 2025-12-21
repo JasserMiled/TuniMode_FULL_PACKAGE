@@ -253,6 +253,10 @@ export const listingsClient = {
           clientId: null,
         })
       ),
+      listingsTotal: listingsPayload.total,
+      sellersTotal: sellersPayload.total,
+      listingsPageSize: listingsPayload.pageSize,
+      sellersPageSize: sellersPayload.pageSize,
     };
   },
 
