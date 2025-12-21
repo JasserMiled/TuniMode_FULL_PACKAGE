@@ -72,12 +72,11 @@ export default function OrderDetailPage() {
   const loadingOrders = sellerOrdersQuery.isLoading || clientOrdersQuery.isLoading;
   const fetchError = ordersError ? extractError(ordersError) : null;
   const combinedError = error ?? fetchError;
-  const orderNotFound = !order && !loadingOrders && !combinedError;
-
   const order = useMemo(
     () => ordersList.find((o) => o.id === orderId) ?? null,
     [ordersList, orderId]
   );
+  const orderNotFound = !order && !loadingOrders && !combinedError;
 
   const refetchOrders = () =>
     Promise.all([
