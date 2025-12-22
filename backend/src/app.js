@@ -13,7 +13,6 @@ const morgan = require("morgan");
 const config = require("./config");
 const authRoutes = require("./routes/authRoutes");
 const listingRoutes = require("./routes/listingRoutes");
-const messageRoutes = require("./routes/messageRoutes");
 const orderRoutes = require("./routes/orderRoutes");
 const reviewRoutes = require("./routes/reviewRoutes");
 const favoriteRoutes = require("./routes/favoriteRoutes");
@@ -53,14 +52,6 @@ const loginLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
   max: 5,
   message: { message: "Too many login attempts, please try again later." },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
-
-const messagesLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 200,
-  message: { message: "Too many requests from this IP, please slow down." },
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -179,8 +170,6 @@ app.use("/auth", authRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api", profileRoutes);
 app.use("/api/listings", listingRoutes);
-app.use("/api/messages", messagesLimiter);
-app.use("/api/messages", messageRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/favorites", favoriteRoutes);

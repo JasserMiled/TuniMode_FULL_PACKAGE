@@ -26,5 +26,4 @@ export {
   type ColorOption,
 } from "@/src/services/listingsClient";
 export { ordersClient } from "@/src/services/ordersClient";
-export { messagesClient } from "@/src/services/messagesClient";
 export { reviewsClient } from "@/src/services/reviewsClient";
