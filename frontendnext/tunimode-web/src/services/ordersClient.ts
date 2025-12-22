@@ -24,6 +24,8 @@ export const ordersClient = {
     shippingAddress?: string;
     phone?: string;
     clientNote?: string;
+    orderType?: string;
+    proposedTotalAmount?: number;
   }): Promise<Record<string, unknown>> {
     const res = await apiFetch(`${API_BASE_URL}/api/orders`, {
       method: "POST",
@@ -36,6 +38,8 @@ export const ordersClient = {
         shipping_address: payload.shippingAddress,
         phone: payload.phone,
         buyer_note: payload.clientNote,
+        order_type: payload.orderType,
+        proposed_total_amount: payload.proposedTotalAmount,
       },
     });
     return handleResponse<Record<string, unknown>>(res, "Commande impossible");

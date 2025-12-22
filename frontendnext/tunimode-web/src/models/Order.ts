@@ -18,4 +18,7 @@ export interface Order {
   shippingAddress?: string | null;
   phone?: string | null;
   clientNote?: string | null;
+  orderType?: string | null;
+  defaultTotalAmount?: number | null;
+  proposedTotalAmount?: number | null;
 }

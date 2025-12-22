@@ -11,6 +11,7 @@ import { ordersClient } from "@/src/services/ordersClient";
 import AppHeader from "@/src/components/AppHeader";
 import ListingsGrid from "@/src/components/ListingsGrid";
 import OrderModal from "@/src/components/OrderModal";
+import OfferModal from "@/src/components/OfferModal";
 import { FaHeart } from "react-icons/fa";
 import VendorCard from "@/src/components/VendorCard";
 import NewListingModal from "@/src/components/NewListingModal";
@@ -38,7 +39,9 @@ export default function ListingDetailPage() {
   const [isOpen, setIsOpen] = useState(false);
   const [popupImage, setPopupImage] = useState<string | null>(null);
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
+  const [isOfferModalOpen, setIsOfferModalOpen] = useState(false);
   const [orderQuantity, setOrderQuantity] = useState(1);
+  const [proposedTotalAmount, setProposedTotalAmount] = useState(0);
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [deliveryMode, setDeliveryMode] = useState<"retrait" | "livraison">(
     "retrait"
@@ -49,6 +52,7 @@ export default function ListingDetailPage() {
   const [isOrdering, setIsOrdering] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [showFullDescription, setShowFullDescription] = useState(false);
+  const [offerError, setOfferError] = useState<string | null>(null);
 
   const isClient = user?.role === "client";
   const isSeller = user?.role === "seller";
@@ -108,6 +112,27 @@ export default function ListingDetailPage() {
     );
   };
 
+  const unitPrice = useMemo(() => {
+    const price = Number(listing?.price ?? 0);
+    return Number.isFinite(price) ? price : 0;
+  }, [listing?.price]);
+
+  const defaultTotalAmount = useMemo(
+    () => Number((unitPrice * orderQuantity).toFixed(2)),
+    [unitPrice, orderQuantity]
+  );
+
+  const minimumOfferAmount = useMemo(
+    () => Number((defaultTotalAmount * 0.7).toFixed(2)),
+    [defaultTotalAmount]
+  );
+
+  const isListingActive = listing?.status ? listing.status === "active" : true;
+  const isListingCommandable = Boolean(listing && isListingActive && !listing.isDeleted && unitPrice > 0);
+  const hasValidQuantity = orderQuantity > 0;
+  const canShowOfferButton = isListingCommandable && hasValidQuantity;
+  const orderButtonDisabled = Boolean(user && !isClient) || !isListingCommandable;
+
   useEffect(() => {
     if (listing) {
       setSelectedImage(listing.imageUrls?.[0] ?? listing.imageUrl ?? null);
@@ -132,6 +157,11 @@ export default function ListingDetailPage() {
       return;
     }
 
+    if (!isListingCommandable) {
+      setActionError("Cette annonce n'est pas disponible pour commande.");
+      return;
+    }
+
     setOrderQuantity(1);
     setSelectedSize(listing?.sizes?.[0] ?? null);
     setDeliveryMode("retrait");
@@ -148,6 +178,34 @@ export default function ListingDetailPage() {
       setDeliveryAddress(user?.address ?? "");
       setDeliveryPhone(user?.phone ?? "");
     }
+  };
+
+  const openOfferModal = () => {
+    if (!user) {
+      router.push("/auth/login");
+      return;
+    }
+
+    if (!isClient) {
+      setActionError("Seuls les clients peuvent passer une commande.");
+      return;
+    }
+
+    if (!isListingCommandable || !hasValidQuantity) {
+      setActionError("Cette annonce n'est pas disponible pour une offre.");
+      return;
+    }
+
+    const initialQuantity = 1;
+    setOrderQuantity(initialQuantity);
+    setSelectedSize(listing?.sizes?.[0] ?? null);
+    setDeliveryMode("retrait");
+    setUseProfileContact(false);
+    setDeliveryAddress(user?.address ?? "");
+    setDeliveryPhone(user?.phone ?? "");
+    setOfferError(null);
+    setProposedTotalAmount(Number((unitPrice * initialQuantity).toFixed(2)));
+    setIsOfferModalOpen(true);
   };
 
   const toggleFavoriteListing = async () => {
@@ -227,6 +285,11 @@ export default function ListingDetailPage() {
     e.preventDefault();
     if (!listing) return;
 
+    if (!isListingCommandable) {
+      setActionError("Cette annonce n'est pas disponible pour commande.");
+      return;
+    }
+
     if (
       deliveryMode === "livraison" &&
       (!deliveryAddress.trim() || !deliveryPhone.trim())
@@ -254,6 +317,63 @@ export default function ListingDetailPage() {
       router.push("/orders");
     } catch (err: any) {
       setActionError(err.message ?? "Impossible de passer la commande.");
+    } finally {
+      setIsOrdering(false);
+    }
+  };
+
+  const handleSubmitOffer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!listing) return;
+
+    if (!isListingCommandable || !hasValidQuantity) {
+      setOfferError("Cette annonce n'est pas disponible pour une offre.");
+      return;
+    }
+
+    if (
+      deliveryMode === "livraison" &&
+      (!deliveryAddress.trim() || !deliveryPhone.trim())
+    ) {
+      setOfferError(
+        "Merci de renseigner l'adresse et le téléphone pour la livraison."
+      );
+      return;
+    }
+
+    const normalizedProposed = Number(proposedTotalAmount);
+    if (!Number.isFinite(normalizedProposed) || normalizedProposed <= 0) {
+      setOfferError("Merci de saisir un prix proposé valide.");
+      return;
+    }
+
+    if (normalizedProposed < minimumOfferAmount) {
+      setOfferError(
+        "Le prix proposé ne peut pas être inférieur à 70% du prix total de la commande."
+      );
+      return;
+    }
+
+    setOfferError(null);
+    setActionError(null);
+    setIsOrdering(true);
+
+    try {
+      await ordersClient.createOrder({
+        listingId: listing.id,
+        quantity: orderQuantity,
+        receptionMode: deliveryMode,
+        size: selectedSize ?? undefined,
+        shippingAddress: deliveryMode === "livraison" ? deliveryAddress : undefined,
+        phone: deliveryMode === "livraison" ? deliveryPhone : undefined,
+        orderType: "OFFER_ORDER",
+        proposedTotalAmount: Number(normalizedProposed.toFixed(2)),
+      });
+
+      setIsOfferModalOpen(false);
+      router.push("/orders");
+    } catch (err: any) {
+      setOfferError(err?.message ?? "Impossible de passer la commande.");
     } finally {
       setIsOrdering(false);
     }
@@ -524,12 +644,28 @@ export default function ListingDetailPage() {
                   size="md"
                   variant="primary"
                   onClick={openOrderModal}
-                  disabled={Boolean(user && !isClient)}
+                  disabled={orderButtonDisabled}
                   className="w-full py-3"
-                  style={{ opacity: user && !isClient ? 0.5 : 1 }}
+                  style={{ opacity: orderButtonDisabled ? 0.6 : 1 }}
                 >
-                  {isSeller ? "Seuls les clients peuvent commander" : "Commander"}
+                  {!isListingCommandable
+                    ? "Produit indisponible"
+                    : isSeller
+                    ? "Seuls les clients peuvent commander"
+                    : "Commander"}
                 </Button>
+                {canShowOfferButton && (
+                  <Button
+                    size="md"
+                    variant="secondary"
+                    onClick={openOfferModal}
+                    disabled={orderButtonDisabled}
+                    className="w-full py-3"
+                    style={{ opacity: orderButtonDisabled ? 0.6 : 1 }}
+                  >
+                    Faire une offre
+                  </Button>
+                )}
               </div>
 
             )}
@@ -604,6 +740,34 @@ export default function ListingDetailPage() {
         useProfileContact={useProfileContact}
         toggleProfileContact={toggleProfileContact}
         isSubmitting={isOrdering}
+      />
+      <OfferModal
+        isOpen={isOfferModalOpen}
+        listing={listing}
+        quantity={orderQuantity}
+        onClose={() => {
+          setIsOfferModalOpen(false);
+          setOfferError(null);
+        }}
+        onSubmit={handleSubmitOffer}
+        proposedTotal={proposedTotalAmount}
+        setProposedTotal={setProposedTotalAmount}
+        onQuantityChange={setOrderQuantity}
+        defaultTotal={defaultTotalAmount}
+        minimumTotal={minimumOfferAmount}
+        errorMessage={offerError}
+        isSubmitting={isOrdering}
+        selectedSize={selectedSize}
+        setSelectedSize={setSelectedSize}
+        deliveryMode={deliveryMode}
+        setDeliveryMode={setDeliveryMode}
+        deliveryAddress={deliveryAddress}
+        setDeliveryAddress={setDeliveryAddress}
+        deliveryPhone={deliveryPhone}
+        setDeliveryPhone={setDeliveryPhone}
+        hasProfileContact={hasProfileContact}
+        useProfileContact={useProfileContact}
+        toggleProfileContact={toggleProfileContact}
       />
 
       {/* POPUP IMAGE FULLSCREEN */}

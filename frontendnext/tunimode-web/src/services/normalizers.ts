@@ -215,32 +215,54 @@ export type OrderLike = Partial<Order> & {
   client_id?: number | null;
   client_note?: string | null;
   shipping_address?: string | null;
+  order_type?: string | null;
+  default_total_amount?: number | null;
+  proposed_total_amount?: number | null;
 };
 
-export const normalizeOrder = (order: OrderLike): Order => ({
-  id: order.id ?? 0,
-  listingId: order.listingId ?? order.listing_id ?? 0,
-  listingTitle: order.listingTitle ?? order.listing_title ?? "Annonce supprimée",
-  quantity: order.quantity ?? 0,
-  totalAmount: order.totalAmount ?? order.total_amount ?? 0,
-  status: order.status ?? "pending",
-  receptionMode: order.receptionMode ?? order.reception_mode ?? "retrait",
-  createdAt: order.createdAt ?? order.created_at ?? new Date().toISOString(),
-  orderReference:
-    order.orderReference ??
-    order.reference ??
-    order.order_reference ??
-    null,
-  listingReferenceCode:
-    order.listingReferenceCode ?? order.listing_reference_code ?? null,
-  sellerId: order.sellerId ?? order.seller_id ?? null,
-  clientId: order.clientId ?? order.client_id ?? null,
-  color: order.color ?? null,
-  size: order.size ?? null,
-  shippingAddress: order.shippingAddress ?? order.shipping_address ?? null,
-  phone: order.phone ?? null,
-  clientNote: order.clientNote ?? order.client_note ?? null,
-});
+const toNumberOr = (value: unknown, fallback: number | null) => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+};
+
+export const normalizeOrder = (order: OrderLike): Order => {
+  const totalAmount = toNumberOr(order.totalAmount ?? order.total_amount, 0) ?? 0;
+  const defaultTotal = toNumberOr(
+    order.defaultTotalAmount ?? order.default_total_amount,
+    totalAmount
+  );
+
+  return {
+    id: order.id ?? 0,
+    listingId: order.listingId ?? order.listing_id ?? 0,
+    listingTitle: order.listingTitle ?? order.listing_title ?? "Annonce supprimée",
+    quantity: order.quantity ?? 0,
+    totalAmount,
+    defaultTotalAmount: defaultTotal,
+    proposedTotalAmount: toNumberOr(
+      order.proposedTotalAmount ?? order.proposed_total_amount,
+      null
+    ),
+    orderType: order.orderType ?? order.order_type ?? "STANDARD_ORDER",
+    status: order.status ?? "pending",
+    receptionMode: order.receptionMode ?? order.reception_mode ?? "retrait",
+    createdAt: order.createdAt ?? order.created_at ?? new Date().toISOString(),
+    orderReference:
+      order.orderReference ??
+      order.reference ??
+      order.order_reference ??
+      null,
+    listingReferenceCode:
+      order.listingReferenceCode ?? order.listing_reference_code ?? null,
+    sellerId: order.sellerId ?? order.seller_id ?? null,
+    clientId: order.clientId ?? order.client_id ?? null,
+    color: order.color ?? null,
+    size: order.size ?? null,
+    shippingAddress: order.shippingAddress ?? order.shipping_address ?? null,
+    phone: order.phone ?? null,
+    clientNote: order.clientNote ?? order.client_note ?? null,
+  };
+};
 
 export type ReviewLike = Partial<Review> & {
   order_id?: number;
