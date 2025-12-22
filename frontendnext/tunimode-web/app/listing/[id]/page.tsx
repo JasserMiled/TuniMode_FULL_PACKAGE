@@ -8,11 +8,9 @@ import { FavoriteCollections } from "@/src/models/Favorite";
 import { useAuth } from "@/src/context/AuthContext";
 import { listingsClient } from "@/src/services/listingsClient";
 import { ordersClient } from "@/src/services/ordersClient";
-import { messagesClient } from "@/src/services/messagesClient";
 import AppHeader from "@/src/components/AppHeader";
 import ListingsGrid from "@/src/components/ListingsGrid";
 import OrderModal from "@/src/components/OrderModal";
-import OfferModal from "@/src/components/OfferModal";
 import { FaHeart } from "react-icons/fa";
 import VendorCard from "@/src/components/VendorCard";
 import NewListingModal from "@/src/components/NewListingModal";
@@ -49,10 +47,6 @@ export default function ListingDetailPage() {
   const [deliveryPhone, setDeliveryPhone] = useState("");
   const [useProfileContact, setUseProfileContact] = useState(false);
   const [isOrdering, setIsOrdering] = useState(false);
-  const [isOfferModalOpen, setIsOfferModalOpen] = useState(false);
-  const [offerQuantity, setOfferQuantity] = useState(1);
-  const [offerAmount, setOfferAmount] = useState(0);
-  const [offerNote, setOfferNote] = useState("");
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [showFullDescription, setShowFullDescription] = useState(false);
 
@@ -146,26 +140,6 @@ export default function ListingDetailPage() {
     setDeliveryPhone(user?.phone ?? "");
     setActionError(null);
     setIsOrderModalOpen(true);
-  };
-
-  const openOfferModal = () => {
-    if (!user) {
-      router.push("/auth/login");
-      return;
-    }
-
-    if (!isClient) {
-      setActionError("Seuls les clients peuvent faire une offre.");
-      return;
-    }
-
-    if (!listing) return;
-
-    setOfferQuantity(1);
-    setOfferAmount(Number((listing.price * 0.3).toFixed(2)));
-    setOfferNote("");
-    setActionError(null);
-    setIsOfferModalOpen(true);
   };
 
   const toggleProfileContact = (checked: boolean) => {
@@ -280,31 +254,6 @@ export default function ListingDetailPage() {
       router.push("/orders");
     } catch (err: any) {
       setActionError(err.message ?? "Impossible de passer la commande.");
-    } finally {
-      setIsOrdering(false);
-    }
-  };
-
-  const handleSubmitOffer = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!listing) return;
-
-    setActionError(null);
-    setIsOrdering(true);
-
-    try {
-      await messagesClient.sendOffer({
-        listingId: listing.id,
-        quantity: offerQuantity,
-        amount: offerAmount,
-        note: offerNote || undefined,
-      });
-
-      setIsOfferModalOpen(false);
-      setOfferNote("");
-      router.push("/orders");
-    } catch (err: any) {
-      setActionError(err.message ?? "Impossible d'envoyer l'offre.");
     } finally {
       setIsOrdering(false);
     }
@@ -581,16 +530,6 @@ export default function ListingDetailPage() {
                 >
                   {isSeller ? "Seuls les clients peuvent commander" : "Commander"}
                 </Button>
-                <Button
-                  size="md"
-                  variant="secondary"
-                  onClick={openOfferModal}
-                  disabled={Boolean(user && !isClient)}
-                  className="w-full py-3"
-                  style={{ opacity: user && !isClient ? 0.5 : 1 }}
-                >
-                  {isSeller ? "Seuls les clients peuvent faire une offre" : "Faire une offre"}
-                </Button>
               </div>
 
             )}
@@ -664,20 +603,6 @@ export default function ListingDetailPage() {
         hasProfileContact={hasProfileContact}
         useProfileContact={useProfileContact}
         toggleProfileContact={toggleProfileContact}
-        isSubmitting={isOrdering}
-      />
-
-      <OfferModal
-        isOpen={isOfferModalOpen}
-        listing={listing}
-        quantity={offerQuantity}
-        amount={offerAmount}
-        note={offerNote}
-        onClose={() => setIsOfferModalOpen(false)}
-        onSubmit={handleSubmitOffer}
-        setQuantity={setOfferQuantity}
-        setAmount={setOfferAmount}
-        setNote={setOfferNote}
         isSubmitting={isOrdering}
       />
 

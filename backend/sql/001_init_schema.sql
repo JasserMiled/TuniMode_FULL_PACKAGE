@@ -135,19 +135,6 @@ CREATE TABLE IF NOT EXISTS listing_images (
 );
 
 -- =====================
--- MESSAGES
--- =====================
-CREATE TABLE IF NOT EXISTS messages (
-    id SERIAL PRIMARY KEY,
-    listing_id INTEGER REFERENCES listings(id) ON DELETE SET NULL,
-    sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    receiver_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    content TEXT NOT NULL,
-    is_read BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at TIMESTAMP NOT NULL DEFAULT NOW()
-);
-
--- =====================
 -- FAVORITES
 -- =====================
 CREATE TABLE IF NOT EXISTS favorites (
