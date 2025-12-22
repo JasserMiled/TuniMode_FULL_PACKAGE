@@ -9,6 +9,9 @@ const {
   parseFieldsParam,
   applyFieldSelection,
 } = require("../utils/pagination");
+const { generateOrderReference } = require("../services/orderReferenceService");
+
+const addClientAlias = (order) => ({ ...order, client_id: order.buyer_id });
 
 const router = express.Router();
 
@@ -96,7 +99,15 @@ router.post(
       const { listing_id, quantity, amount, note } = req.body;
 
       const listingRes = await db.query(
-        "SELECT id, seller_id, price, title FROM listings WHERE id = $1",
+        `SELECT l.id,
+                l.seller_id,
+                l.price,
+                l.title,
+                l.reference_code,
+                s.user_id AS seller_user_id
+         FROM listings l
+         JOIN sellers s ON l.seller_id = s.id
+         WHERE l.id = $1`,
         [listing_id]
       );
 
@@ -105,7 +116,7 @@ router.post(
         return res.status(404).json({ message: "Annonce introuvable" });
       }
 
-      if (listing.seller_id === req.user.id) {
+      if (listing.seller_user_id === req.user.id) {
         return res.status(403).json({ message: "Impossible de faire une offre sur votre propre annonce" });
       }
 
@@ -127,14 +138,77 @@ router.post(
         contentParts.push(`Message: ${note}`);
       }
 
-      const result = await db.query(
-        `INSERT INTO messages (listing_id, sender_id, receiver_id, content)
-         VALUES ($1,$2,$3,$4)
-         RETURNING *`,
-        [listing.id, req.user.id, listing.seller_id, contentParts.join("\n")]
-      );
+      let transactionStarted = false;
+      try {
+        await db.query("BEGIN");
+        transactionStarted = true;
 
-      res.status(201).json(result.rows[0]);
+        const orderRes = await db.query(
+          `
+          INSERT INTO orders
+          (buyer_id, seller_id, listing_id, listing_title, listing_reference_code,
+           quantity, total_amount, reception_mode, shipping_address, phone, color, size, buyer_note)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+          RETURNING *
+          `,
+          [
+            req.user.id,
+            listing.seller_id,
+            listing.id,
+            listing.title,
+            listing.reference_code || null,
+            quantity,
+            amount,
+            "retrait",
+            null,
+            null,
+            null,
+            null,
+            note || null,
+          ]
+        );
+
+        const createdOrder = orderRes.rows[0];
+        const reference = generateOrderReference({
+          orderId: createdOrder.id,
+          sellerId: listing.seller_id,
+          clientId: req.user.id,
+          createdAt: createdOrder.created_at,
+        });
+
+        const withReferenceRes = await db.query(
+          `UPDATE orders SET reference = $1 WHERE id = $2 RETURNING *`,
+          [reference, createdOrder.id]
+        );
+
+        const messageRes = await db.query(
+          `INSERT INTO messages (listing_id, sender_id, receiver_id, content)
+           VALUES ($1,$2,$3,$4)
+           RETURNING *`,
+          [listing.id, req.user.id, listing.seller_user_id, contentParts.join("\n")]
+        );
+
+        await db.query("COMMIT");
+        transactionStarted = false;
+
+        res.status(201).json({
+          message: messageRes.rows[0],
+          order: addClientAlias({
+            ...withReferenceRes.rows[0],
+            listing_reference_code: listing.reference_code,
+          }),
+        });
+      } catch (txErr) {
+        if (transactionStarted) {
+          try {
+            await db.query("ROLLBACK");
+          } catch (rollbackErr) {
+            console.error("Erreur lors du ROLLBACK", rollbackErr);
+          }
+        }
+        console.error(txErr);
+        return res.status(500).json({ message: "Erreur serveur" });
+      }
     } catch (err) {
       console.error(err);
       res.status(500).json({ message: "Erreur serveur" });
