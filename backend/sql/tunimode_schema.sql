@@ -127,6 +127,10 @@ CREATE TABLE IF NOT EXISTS orders (
     listing_reference_code TEXT,
     quantity INTEGER NOT NULL DEFAULT 1,
     total_amount NUMERIC(10,2) NOT NULL,
+    default_total_amount NUMERIC(10,2) NOT NULL,
+    proposed_total_amount NUMERIC(10,2),
+    order_type VARCHAR(20) NOT NULL DEFAULT 'STANDARD_ORDER'
+        CHECK (order_type IN ('STANDARD_ORDER','OFFER_ORDER')),
     reception_mode VARCHAR(50) NOT NULL DEFAULT 'retrait' CHECK (reception_mode IN ('retrait','livraison')),
     shipping_address TEXT,
     phone VARCHAR(30),

@@ -138,6 +138,8 @@ export default function OrderDetailPage() {
     }
   };
 
+  const formatAmount = (value?: number | null) => Number(value ?? 0).toFixed(2);
+
   const updateSellerStatus = async (status: string) => {
     if (!order) return;
     try {
@@ -386,6 +388,9 @@ const renderActions = () => {
   const safeListingReference = sanitizeText(listing?.referenceCode ?? order?.listingReferenceCode);
   const safeSellerName = sanitizeText(sellerName);
   const safeClientName = sanitizeText(order?.clientName);
+  const isOfferOrder = order?.orderType === "OFFER_ORDER";
+  const referenceTotal = order?.defaultTotalAmount ?? order?.totalAmount ?? 0;
+  const proposedTotal = order?.proposedTotalAmount ?? order?.totalAmount ?? 0;
   const getInitials = (name?: string | null) => {
     if (!name) return "?";
 
@@ -497,6 +502,11 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
                       >
                         {statusLabel(order.status)}
                       </span>
+                      {isOfferOrder && (
+                        <span className="ml-3 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">
+                          Offre
+                        </span>
+                      )}
                     </div>
 
                     {/* Infos verticales */}
@@ -513,11 +523,31 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
                           {safeListingReference || "—"}
                         </span>
                       </p>
+                      <p>
+                        Type :{" "}
+                        <span className="text-gray-800 font-medium">
+                          {isOfferOrder ? "Commande avec offre" : "Commande classique"}
+                        </span>
+                      </p>
 
                       <p>
-                        Somme totale :{" "}
+                        Total par défaut :{" "}
                         <span className="text-gray-800 font-medium">
-                          {order.totalAmount} DT
+                          {formatAmount(referenceTotal)} DT
+                        </span>
+                      </p>
+                      {isOfferOrder && (
+                        <p>
+                          Prix proposé :{" "}
+                          <span className="text-gray-800 font-medium">
+                            {formatAmount(proposedTotal)} DT
+                          </span>
+                        </p>
+                      )}
+                      <p>
+                        Total final :{" "}
+                        <span className="text-gray-800 font-medium">
+                          {formatAmount(order.totalAmount)} DT
                         </span>
                       </p>
                       <p>

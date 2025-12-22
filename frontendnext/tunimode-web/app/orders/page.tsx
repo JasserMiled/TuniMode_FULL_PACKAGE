@@ -127,6 +127,8 @@ export default function OrdersPage() {
     }
   };
 
+  const formatAmount = (value?: number | null) => Number(value ?? 0).toFixed(2);
+
   const statusColor = (status: string) => {
     switch (status) {
       case "confirmed":
@@ -430,6 +432,9 @@ export default function OrdersPage() {
             const safeListingTitle = sanitizeText(order.listingTitle);
             const safeClientName = sanitizeText(order.clientName);
             const safeSellerName = sanitizeText(order.sellerName);
+            const isOfferOrder = order.orderType === "OFFER_ORDER";
+            const referenceTotal = order.defaultTotalAmount ?? order.totalAmount;
+            const proposedTotal = order.proposedTotalAmount ?? order.totalAmount;
 
             return (
               <div
@@ -468,6 +473,11 @@ export default function OrdersPage() {
                       >
                         {statusLabel(order.status)}
                       </span>
+                      {isOfferOrder && (
+                        <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">
+                          Offre
+                        </span>
+                      )}
                     </div>
 
                     {activeTab === "seller" && (
@@ -520,9 +530,20 @@ export default function OrdersPage() {
                     <p className="text-sm text-gray-600">
                       Quantité : {order.quantity}
                     </p>
-                    <p className="text-sm text-gray-600">
-                      Total : {Number(order.totalAmount || 0).toFixed(2)} TND
-                    </p>
+                    {isOfferOrder ? (
+                      <>
+                        <p className="text-sm text-gray-600">
+                          Total par défaut : {formatAmount(referenceTotal)} TND
+                        </p>
+                        <p className="text-sm text-gray-800 font-semibold">
+                          Prix proposé : {formatAmount(proposedTotal)} TND
+                        </p>
+                      </>
+                    ) : (
+                      <p className="text-sm text-gray-600">
+                        Total : {formatAmount(order.totalAmount)} TND
+                      </p>
+                    )}
 
                     {/* CLIENT ACTION */}
                     {activeTab === "client" && order.status === "pending" && (

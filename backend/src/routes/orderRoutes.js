@@ -28,6 +28,14 @@ const toOptionalString = z.preprocess((val) => {
   return trimmed;
 }, z.string().optional().nullable());
 
+const toOptionalPositiveNumber = z.preprocess((val) => {
+  if (val === undefined || val === null || val === "") return val;
+  const num = Number(val);
+  return Number.isNaN(num) ? val : Number(num.toFixed(2));
+}, z.number().positive().optional());
+
+const allowedOrderTypes = ["STANDARD_ORDER", "OFFER_ORDER"];
+
 const orderCreateSchema = z
   .object({
     listing_id: toPositiveInt,
@@ -46,6 +54,10 @@ const orderCreateSchema = z
     size: toOptionalString,
     shipping_address: toOptionalString,
     phone: toOptionalString,
+    order_type: z
+      .preprocess((val) => (val ? String(val).toUpperCase() : "STANDARD_ORDER"), z.enum(allowedOrderTypes))
+      .default("STANDARD_ORDER"),
+    proposed_total_amount: toOptionalPositiveNumber,
   })
   .superRefine((data, ctx) => {
     if (data.reception_mode === "livraison") {
@@ -67,6 +79,14 @@ const orderCreateSchema = z
       data.shipping_address = null;
       data.phone = null;
     }
+
+    if (data.order_type === "OFFER_ORDER" && (data.proposed_total_amount ?? null) === null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["proposed_total_amount"],
+        message: "Prix proposé requis pour une commande avec offre",
+      });
+    }
   });
 
 /* ============================================================
@@ -85,10 +105,12 @@ router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema
       size,
       shipping_address,
       phone,
+      order_type,
+      proposed_total_amount,
     } = req.body;
 
     const listingRes = await db.query(
-      "SELECT id, seller_id, price, title, colors, sizes, reference_code FROM listings WHERE id = $1",
+      "SELECT id, seller_id, price, title, colors, sizes, reference_code, status FROM listings WHERE id = $1",
       [listing_id]
     );
     const listing = listingRes.rows[0];
@@ -97,8 +119,13 @@ router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema
       return res.status(404).json({ message: "Annonce introuvable" });
     }
 
+    if (listing.status && listing.status !== "active") {
+      return res.status(400).json({ message: "Cette annonce n'est pas disponible pour commande." });
+    }
+
     const normalizedQuantity = quantity;
     const normalizedMode = reception_mode;
+    const normalizedOrderType = order_type || "STANDARD_ORDER";
 
     if (color && Array.isArray(listing.colors)) {
       const allowed = listing.colors.map((c) => c.toLowerCase());
@@ -114,7 +141,33 @@ router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema
       }
     }
 
-    const total = Number(listing.price) * normalizedQuantity;
+    const unitPrice = Number(listing.price);
+    if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+      return res.status(400).json({ message: "Produit non commandable" });
+    }
+
+    const defaultTotal = Number((unitPrice * normalizedQuantity).toFixed(2));
+    let finalTotal = defaultTotal;
+    let normalizedProposed = proposed_total_amount ?? null;
+
+    if (normalizedOrderType === "OFFER_ORDER") {
+      if (normalizedProposed === null || Number.isNaN(Number(normalizedProposed))) {
+        return res.status(400).json({ message: "Prix proposé invalide" });
+      }
+
+      normalizedProposed = Number(Number(normalizedProposed).toFixed(2));
+      const minimumAllowed = Number((defaultTotal * 0.7).toFixed(2));
+
+      if (normalizedProposed < minimumAllowed) {
+        return res.status(400).json({
+          message: "Le prix proposé ne peut pas être inférieur à 70% du prix total de la commande.",
+        });
+      }
+      finalTotal = normalizedProposed;
+    } else {
+      normalizedProposed = null;
+    }
+
     await db.query("BEGIN");
     transactionStarted = true;
 
@@ -122,8 +175,9 @@ router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema
       `
       INSERT INTO orders
       (buyer_id, seller_id, listing_id, listing_title, listing_reference_code,
-       quantity, total_amount, reception_mode, shipping_address, phone, color, size, buyer_note)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+       quantity, total_amount, default_total_amount, proposed_total_amount, order_type,
+       reception_mode, shipping_address, phone, color, size, buyer_note)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
       RETURNING *
       `,
       [
@@ -133,7 +187,10 @@ router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema
         listing.title,
         listing.reference_code || null,
         normalizedQuantity,
-        total,
+        finalTotal,
+        defaultTotal,
+        normalizedProposed,
+        normalizedOrderType,
         normalizedMode,
         normalizedMode === "livraison" ? shipping_address : null,
         normalizedMode === "livraison" ? phone : null,
@@ -210,6 +267,8 @@ const defaultOrderFields = [
   "listing_reference_code",
   "quantity",
   "total_amount",
+  "default_total_amount",
+  "proposed_total_amount",
   "reception_mode",
   "shipping_address",
   "phone",
@@ -218,6 +277,7 @@ const defaultOrderFields = [
   "buyer_note",
   "status",
   "reference",
+  "order_type",
   "created_at",
   "updated_at",
   "client_id",
