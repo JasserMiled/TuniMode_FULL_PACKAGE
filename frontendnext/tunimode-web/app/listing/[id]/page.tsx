@@ -302,6 +302,7 @@ export default function ListingDetailPage() {
 
       setIsOfferModalOpen(false);
       setOfferNote("");
+      router.push("/orders");
     } catch (err: any) {
       setActionError(err.message ?? "Impossible d'envoyer l'offre.");
     } finally {
