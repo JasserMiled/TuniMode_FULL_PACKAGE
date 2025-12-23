@@ -604,101 +604,102 @@ const {
             )}
        {/* SELLER BOX */}
 
+{/* BUTTONS */}
 
-            {/* BUTTONS */}
-            {isOwner ? (
-              listing.isDeleted ? (
-                <div className="flex flex-col gap-3">
-                  <button
-                    onClick={() => setIsEditModalOpen(true)}
-                    className="px-5 py-3 bg-blue-600 text-white font-medium rounded-lg w-full"
-                  >
-                    Republier l'annonce
-                  </button>
-                  <button
-                    onClick={handlePermanentDeleteListing}
-                    disabled={isPermanentDeleting}
-                    className="px-5 py-3 bg-red-700 text-white font-medium rounded-lg w-full disabled:opacity-60"
-                  >
-                    {isPermanentDeleting
-                      ? "Suppression définitive..."
-                      : "Supprimer définitivement"}
-                  </button>
-                </div>
-              ) : (
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <button
-                    onClick={() => setIsEditModalOpen(true)}
-                    className="px-5 py-3 bg-blue-600 text-white font-medium rounded-lg w-full"
-                  >
-                    Modifier
-                  </button>
-                  <button
-                    onClick={handleDeleteListing}
-                    disabled={isDeleting}
-                    className="px-5 py-3 bg-red-600 text-white font-medium rounded-lg w-full disabled:opacity-60"
-                  >
-                    {isDeleting ? "Suppression..." : "Supprimer"}
-                  </button>
-                </div>
-              )
-            ) : (
+{isOwner ? (
+  listing.isDeleted ? (
+    /* 🔁 ANNONCE SUPPRIMÉE */
+    <div className="flex flex-col gap-3 mt-5">
+      {/* REPUBLIER (COMME COMMANDER) */}
+      <Button
+        size="md"
+        onClick={() => setIsEditModalOpen(true)}
+        className="
+          w-full py-3
+          !bg-[#660033] hover:!bg-[#520026]
+          !text-white
+        "
+      >
+        Republier l'annonce
+      </Button>
 
-              <div className="flex flex-col gap-3 mt-5">
-                <Button
-                  size="md"
-                  variant="primary"
-                  onClick={openOrderModal}
-                  disabled={orderButtonDisabled}
-                  className="w-full py-3"
-                  style={{ opacity: orderButtonDisabled ? 0.6 : 1 }}
-                >
-                  {!isListingCommandable
-                    ? "Produit indisponible"
-                    : isSeller
-                    ? "Seuls les clients peuvent commander"
-                    : "Commander"}
-                </Button>
-                {canShowOfferButton && (
-                  <Button
-                    size="md"
-                    variant="secondary"
-                    onClick={openOfferModal}
-                    disabled={orderButtonDisabled}
-                    className="w-full py-3"
-                    style={{ opacity: orderButtonDisabled ? 0.6 : 1 }}
-                  >
-                    Faire une offre
-                  </Button>
-                )}
-              </div>
+      {/* SUPPRIMER (COMME FAIRE UNE OFFRE) */}
+      <Button
+        size="md"
+        variant="secondary"
+        onClick={handleDeleteListing}
+        disabled={isDeleting}
+        className="w-full py-3"
+      >
+        {isDeleting ? "Suppression..." : "Supprimer"}
+      </Button>
+    </div>
+  ) : (
+    /* ✏️ ANNONCE ACTIVE */
+    <div className="flex flex-col gap-3 mt-5">
+      {/* MODIFIER (COMME COMMANDER) */}
+      <Button
+        size="md"
+        onClick={() => setIsEditModalOpen(true)}
+        className="
+          w-full py-3
+          !bg-[#660033] hover:!bg-[#520026]
+          !text-white
+        "
+      >
+        Modifier
+      </Button>
 
-            )}
-<div className="relative  mt-7">
-  {/* ❤️ Favorite Seller Button */}
-  <button
-    onClick={toggleFavoriteSeller}
-    className="absolute top-2 right-2 hover:scale-110 transition"
-    aria-label="Favori vendeur"
-  >
-    <FaHeart
-      size={22}
-      className={isFavoriteSeller ? "text-red-500" : "text-gray-300"}
-    />
-  </button>
+      {/* SUPPRIMER (COMME FAIRE UNE OFFRE) */}
+      <Button
+        size="md"
+        variant="secondary"
+        onClick={handleDeleteListing}
+        disabled={isDeleting}
+        className="w-full py-3"
+      >
+        {isDeleting ? "Suppression..." : "Supprimer"}
+      </Button>
+    </div>
+  )
+) : (
+  /* 👤 CLIENT */
+  <div className="flex flex-col gap-3 mt-5">
+    {/* COMMANDER */}
+    <Button
+      size="md"
+      onClick={openOrderModal}
+      disabled={orderButtonDisabled}
+      className="
+        w-full py-3
+        !bg-[#660033] hover:!bg-[#520026]
+        !text-white
+      "
+      style={{ opacity: orderButtonDisabled ? 0.6 : 1 }}
+    >
+      {!isListingCommandable
+        ? "Produit indisponible"
+        : isSeller
+        ? "Seuls les clients peuvent commander"
+        : "Commander"}
+    </Button>
 
-  {/* Seller Card */}
-{seller && (
-  <VendorCard
-    userId={seller.id}
-    sellerId={seller.sellerId ?? listing?.sellerId ?? undefined}
-    name={seller.name}
-    avatarUrl={seller.avatarUrl}
-    rating={seller.rating}
-    reviewsCount={seller.reviewsCount}
-  />
+    {/* FAIRE UNE OFFRE */}
+    {canShowOfferButton && (
+      <Button
+        size="md"
+        variant="secondary"
+        onClick={openOfferModal}
+        disabled={orderButtonDisabled}
+        className="w-full py-3"
+        style={{ opacity: orderButtonDisabled ? 0.6 : 1 }}
+      >
+        Faire une offre
+      </Button>
+    )}
+  </div>
 )}
-</div>
+
      
 
           </div>

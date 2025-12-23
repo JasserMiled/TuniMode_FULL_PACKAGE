@@ -254,7 +254,16 @@ const hasSecurityChanges =
                   Nom complet
                 </label>
                 <input
-className="font-sans w-full rounded-md bg-blue-50 px-3 py-2 mt-1 text-sm text-neutral-600"
+		  className="
+  font-sans w-full rounded-md
+  bg-[#FBF5F7]
+  px-3 py-2 mt-1
+  text-sm text-neutral-600
+  border border-[#E6D3D8]
+  focus:outline-none
+  focus:ring-0
+  focus:border-[#8B1E3F]
+"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                 />
@@ -265,7 +274,16 @@ className="font-sans w-full rounded-md bg-blue-50 px-3 py-2 mt-1 text-sm text-ne
                   Adresse
                 </label>
                 <input
-className="font-sans w-full rounded-md bg-blue-50 px-3 py-2 mt-1 text-sm text-neutral-600"
+		  className="
+  font-sans w-full rounded-md
+  bg-[#FBF5F7]
+  px-3 py-2 mt-1
+  text-sm text-neutral-600
+  border border-[#E6D3D8]
+  focus:outline-none
+  focus:ring-0
+  focus:border-[#8B1E3F]
+"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                 />
@@ -277,7 +295,16 @@ className="font-sans w-full rounded-md bg-blue-50 px-3 py-2 mt-1 text-sm text-ne
                     Description
                   </label>
                   <textarea
-className="font-sans w-full rounded-md bg-blue-50 px-3 py-2 mt-1 text-sm text-neutral-600"
+		  className="
+  font-sans w-full rounded-md
+  bg-[#FBF5F7]
+  px-3 py-2 mt-1
+  text-sm text-neutral-600
+  border border-[#E6D3D8]
+  focus:outline-none
+  focus:ring-0
+  focus:border-[#8B1E3F]
+"
                     rows={4}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
@@ -286,17 +313,17 @@ className="font-sans w-full rounded-md bg-blue-50 px-3 py-2 mt-1 text-sm text-ne
               )}
 
 <div className="flex justify-end">
-  <button
-    className={`px-4 py-2 rounded-lg text-white ${
-      hasGeneralChanges && !isSaving
-        ? "bg-blue-600 hover:bg-blue-700"
-        : "bg-blue-300 cursor-not-allowed"
-    }`}
-    disabled={!hasGeneralChanges || isSaving}
-    onClick={handleUpdateGeneral}
-  >
-    {isSaving ? "Enregistrement…" : "Enregistrer"}
-  </button>
+<button
+  className={`px-4 py-2 rounded-lg text-white transition-colors ${
+    hasGeneralChanges && !isSaving
+      ? "bg-[#660033] hover:bg-[#4D0026]"
+      : "bg-[#660033]/40 cursor-not-allowed"
+  }`}
+  disabled={!hasGeneralChanges || isSaving}
+  onClick={handleUpdateGeneral}
+>
+  {isSaving ? "Enregistrement…" : "Enregistrer"}
+</button>
 </div>
 
             </div>
@@ -308,7 +335,16 @@ className="font-sans w-full rounded-md bg-blue-50 px-3 py-2 mt-1 text-sm text-ne
               <div>
                 <label className="text-sm font-semibold">Email</label>
                 <input
-className="font-sans w-full rounded-md bg-blue-50 px-3 py-2 mt-1 text-sm text-neutral-600"
+		  className="
+  font-sans w-full rounded-md
+  bg-[#FBF5F7]
+  px-3 py-2 mt-1
+  text-sm text-neutral-600
+  border border-[#E6D3D8]
+  focus:outline-none
+  focus:ring-0
+  focus:border-[#8B1E3F]
+"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
@@ -319,7 +355,16 @@ className="font-sans w-full rounded-md bg-blue-50 px-3 py-2 mt-1 text-sm text-ne
                   Téléphone
                 </label>
                 <input
-className="font-sans w-full rounded-md bg-blue-50 px-3 py-2 mt-1 text-sm text-neutral-600"
+		  className="
+  font-sans w-full rounded-md
+  bg-[#FBF5F7]
+  px-3 py-2 mt-1
+  text-sm text-neutral-600
+  border border-[#E6D3D8]
+  focus:outline-none
+  focus:ring-0
+  focus:border-[#8B1E3F]
+"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                 />
@@ -331,7 +376,16 @@ className="font-sans w-full rounded-md bg-blue-50 px-3 py-2 mt-1 text-sm text-ne
                 </label>
                 <input
                   type="password"
-className="font-sans w-full rounded-md bg-blue-50 px-3 py-2 mt-1 text-sm text-neutral-600"
+		  className="
+  font-sans w-full rounded-md
+  bg-[#FBF5F7]
+  px-3 py-2 mt-1
+  text-sm text-neutral-600
+  border border-[#E6D3D8]
+  focus:outline-none
+  focus:ring-0
+  focus:border-[#8B1E3F]
+"
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                 />
@@ -343,7 +397,16 @@ className="font-sans w-full rounded-md bg-blue-50 px-3 py-2 mt-1 text-sm text-ne
                 </label>
                 <input
                   type="password"
-className="font-sans w-full rounded-md bg-blue-50 px-3 py-2 mt-1 text-sm text-neutral-600"
+		  className="
+  font-sans w-full rounded-md
+  bg-[#FBF5F7]
+  px-3 py-2 mt-1
+  text-sm text-neutral-600
+  border border-[#E6D3D8]
+  focus:outline-none
+  focus:ring-0
+  focus:border-[#8B1E3F]
+"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                 />
@@ -355,7 +418,16 @@ className="font-sans w-full rounded-md bg-blue-50 px-3 py-2 mt-1 text-sm text-ne
   </label>
   <input
     type="password"
-    className="font-sans w-full rounded-md bg-blue-50 px-3 py-2 mt-1 text-sm text-neutral-600"
+		  className="
+  font-sans w-full rounded-md
+  bg-[#FBF5F7]
+  px-3 py-2 mt-1
+  text-sm text-neutral-600
+  border border-[#E6D3D8]
+  focus:outline-none
+  focus:ring-0
+  focus:border-[#8B1E3F]
+"
     value={confirmNewPassword}
     onChange={(e) => setConfirmNewPassword(e.target.value)}
     disabled={isSaving}
@@ -370,22 +442,29 @@ className="font-sans w-full rounded-md bg-blue-50 px-3 py-2 mt-1 text-sm text-ne
 </div>
 
 <div className="flex justify-end">
-  <button
-    className={`px-4 py-2 rounded-lg text-white ${
-      hasSecurityChanges && !isSaving
-        ? "bg-blue-600 hover:bg-blue-700"
-        : "bg-blue-300 cursor-not-allowed"
-    }`}
-    disabled={!hasSecurityChanges || isSaving}
-    onClick={handleUpdateSecurity}
-  >
-    {isSaving ? "Enregistrement…" : "Enregistrer"}
-  </button>
+<button
+  className={`px-4 py-2 rounded-lg text-white transition-colors ${
+    hasSecurityChanges && !isSaving
+      ? "bg-[#660033] hover:bg-[#4D0026]"
+      : "bg-[#660033]/40 cursor-not-allowed"
+  }`}
+  disabled={!hasSecurityChanges || isSaving}
+  onClick={handleUpdateSecurity}
+>
+  {isSaving ? "Enregistrement…" : "Enregistrer"}
+</button>
+
 </div>
 
+<div className="p-4 rounded-xl bg-red-50 flex items-start justify-between">
+  <button
+    className="px-4 py-2 bg-red-600 text-white rounded-lg"
+    onClick={handleDeleteAccount}
+  >
+    Supprimer mon compte
+  </button>
 
-<div className=" p-4 rounded-xl bg-red-50 flex items-start justify-between">
-  <div>
+  <div className="text-right">
     <h2 className="text-lg font-semibold text-red-700">
       Supprimer le compte
     </h2>
@@ -393,14 +472,9 @@ className="font-sans w-full rounded-md bg-blue-50 px-3 py-2 mt-1 text-sm text-ne
       Cette action est irréversible.
     </p>
   </div>
-
-  <button
-    className="px-4 py-2 bg-red-600 text-white rounded-lg"
-    onClick={handleDeleteAccount}
-  >
-    Supprimer mon compte
-  </button>
 </div>
+
+
 
             </div>
           )}
