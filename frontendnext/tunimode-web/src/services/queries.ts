@@ -55,13 +55,10 @@ export const userListingsQueryOptions = (
   queryFn: () => listingsClient.fetchUserListings(userId as number, params),
 });
 
-export const orderReviewsQueryOptions = (
-  orderId: number | null | undefined,
-  params?: Parameters<typeof reviewsClient.fetchOrderReviews>[1]
-) => ({
+export const orderReviewsQueryOptions = (orderId: number | null | undefined) => ({
   queryKey: queryKeys.orderReviews(orderId),
   enabled: Boolean(orderId),
-  queryFn: () => reviewsClient.fetchOrderReviews(orderId as number, params),
+  queryFn: () => reviewsClient.fetchOrderReviews(orderId as number),
 });
 
 export const userReviewsQueryOptions = (

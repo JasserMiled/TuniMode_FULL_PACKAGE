@@ -20,21 +20,22 @@ export const clientUser: User = {
 
 export const listingFixture: Listing = {
   id: 10,
+  sellerId: sellerUser.id,
+  userId: sellerUser.id,
   title: "Robe d'été",
   description: "Une jolie robe",
   price: 120,
+  imageUrl: "",
+  imageUrls: [],
   city: "Tunis",
   condition: "neuf",
   status: "active",
-  images: [],
   sizes: ["M", "L"],
   colors: ["Bleu"],
-  sellerId: sellerUser.id,
   deliveryAvailable: true,
   categoryId: 5,
   createdAt: "2024-01-01",
-  updatedAt: "2024-01-02",
-  user: sellerUser,
+  isDeleted: false,
 };
 
 export const sellerOrder: Order = {
@@ -46,6 +47,6 @@ export const sellerOrder: Order = {
   receptionMode: "livraison",
   status: "pending",
   quantity: 1,
-  price: 120,
+  totalAmount: 120,
   createdAt: "2024-02-01",
 };

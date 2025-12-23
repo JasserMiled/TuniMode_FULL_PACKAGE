@@ -13,6 +13,7 @@ type Props = {
   avatarUrl?: string | null;
   rating?: number | null;
   reviewsCount?: number;
+  address?: string | null;
   avatarSize?: number;
   padding?: string;
   showEditButton?: boolean;
@@ -24,6 +25,7 @@ export default function ClientCard({
   avatarUrl,
   rating,
   reviewsCount = 0,
+  address,
   avatarSize = 80,
   padding = "p-5",
   showEditButton = false,
@@ -34,6 +36,7 @@ export default function ClientCard({
   const [clientAvatar, setClientAvatar] = useState<string | null>(avatarUrl ?? null);
   const [clientRating, setClientRating] = useState<number | null>(rating ?? null);
   const [clientReviews, setClientReviews] = useState<number>(reviewsCount ?? 0);
+  const [clientAddress, setClientAddress] = useState<string>(sanitizeText(address));
 
   useEffect(() => {
     authClient.fetchUserProfile(clientId).then((profile) => {
@@ -41,8 +44,17 @@ export default function ClientCard({
       setClientAvatar(profile.avatarUrl ?? null);
       setClientRating(profile.rating ?? null);
       setClientReviews(profile.reviewsCount ?? 0);
+      setClientAddress(sanitizeText(profile.address));
     });
   }, [clientId]);
+
+  useEffect(() => {
+    setClientName((prev) => sanitizeText(name) || prev);
+    setClientAvatar(avatarUrl ?? null);
+    setClientRating(rating ?? null);
+    setClientReviews(reviewsCount ?? 0);
+    setClientAddress((prev) => sanitizeText(address) || prev);
+  }, [address, avatarUrl, name, rating, reviewsCount]);
 
   const goToClientProfile = () => {
     router.push(`/profile/${clientId}`);
@@ -70,15 +82,19 @@ export default function ClientCard({
         <div>
           <h1 className="font-semibold">{clientName}</h1>
 
-          {clientRating !== null ? (
-            <div className="flex items-center gap-2 text-sm text-neutral-600">
-              <RatingStars rating={clientRating} />
-              <span>({clientReviews} avis)</span>
-            </div>
-          ) : (
-            <p className="text-neutral-500">Aucun avis</p>
-          )}
-        </div>
+        {clientRating !== null ? (
+          <div className="flex items-center gap-2 text-sm text-neutral-600">
+            <RatingStars rating={clientRating} />
+            <span>({clientReviews} avis)</span>
+          </div>
+        ) : (
+          <p className="text-neutral-500">Aucun avis</p>
+        )}
+
+        <p className="text-neutral-500">
+          📍 {clientAddress || "Adresse non renseignée"}
+        </p>
+      </div>
       </div>
 
       {showEditButton && (

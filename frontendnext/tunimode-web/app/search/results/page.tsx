@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { SearchFilters, useSearch } from "@/src/context/SearchContext";
 import AppHeader from "@/src/components/AppHeader";
@@ -21,8 +21,9 @@ import { listingsClient } from "@/src/services/listingsClient";
 import { useQuery } from "@tanstack/react-query";
 import { listingsQueryOptions } from "@/src/services/queries";
 import { queryKeys } from "@/src/services/queryKeys";
+import type { Listing } from "@/src/models/Listing";
 
-export default function SearchResultsPage() {
+function SearchResultsPageContent() {
   const params = useSearchParams();
   const router = useRouter();
   const { setSearch, lastSearch } = useSearch();
@@ -165,7 +166,14 @@ const {
     ]
   );
 
-  const filterPills = [
+  type FilterPill = {
+    key: ActiveFilterKey | "brand" | "condition" | "material" | "sort";
+    label: string;
+    active: boolean;
+    disabled?: boolean;
+  };
+
+  const filterPills: FilterPill[] = [
     { key: "category", label: "Catégorie", active: !!filters.categoryId },
     { key: "sizes", label: "Taille", active: (filters.sizes?.length ?? 0) > 0 },
     { key: "brand", label: "Marque", active: false, disabled: true },
@@ -178,7 +186,7 @@ const {
     },
     { key: "material", label: "Matière", active: false, disabled: true },
     { key: "sort", label: "Classer par", active: false, disabled: true },
-  ] as const;
+  ];
 
   const openFilters = () => setFiltersDialogOpen(true);
 
@@ -276,5 +284,13 @@ const {
         )}
       </section>
     </main>
+  );
+}
+
+export default function SearchResultsPage() {
+  return (
+    <Suspense fallback={null}>
+      <SearchResultsPageContent />
+    </Suspense>
   );
 }

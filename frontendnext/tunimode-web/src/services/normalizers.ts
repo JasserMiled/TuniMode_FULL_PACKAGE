@@ -10,7 +10,7 @@ export const normalizeImageUrl = (url?: string | null) => {
   if (!trimmed) return null;
 
   const isAbsoluteHttp = /^https?:\/\//i.test(trimmed);
-  const base = new URL(API_BASE_URL);
+  const base = API_BASE_URL ? new URL(API_BASE_URL) : null;
 
   if (trimmed.startsWith("/uploads")) {
     return trimmed;
@@ -19,7 +19,7 @@ export const normalizeImageUrl = (url?: string | null) => {
   if (isAbsoluteHttp) {
     try {
       const parsed = new URL(trimmed);
-      if (parsed.origin === base.origin && parsed.pathname.startsWith("/uploads")) {
+      if (base && parsed.origin === base.origin && parsed.pathname.startsWith("/uploads")) {
         return parsed.pathname + parsed.search;
       }
       return trimmed;
@@ -29,6 +29,8 @@ export const normalizeImageUrl = (url?: string | null) => {
   }
 
   try {
+    if (!base) return trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+
     const resolved = new URL(trimmed, base);
     if (resolved.origin === base.origin && resolved.pathname.startsWith("/uploads")) {
       return resolved.pathname + resolved.search;
@@ -51,6 +53,7 @@ export type UserLike = Partial<User> & {
   sellerId?: number | null;
   clientId?: number | null;
   user_id?: number | null;
+  reviews_count?: number | null;
   seller_description?: string | null;
   business_name?: string | null;
   seller_description_html?: string | null;
@@ -95,6 +98,7 @@ export type ListingLike = Partial<Listing> & {
   seller_name?: string | null;
   seller_id?: number;
   user_id?: number;
+  listing_id?: number;
   is_deleted?: boolean;
   status?: string | null;
   reference_code?: string | null;
@@ -170,6 +174,7 @@ export const normalizeListing = (listing: ListingLike): Listing => {
 
   return {
     ...listing,
+    id: listing.id ?? listing.listing_id ?? 0,
     sellerId,
     userId: sellerId,
     title: listing.title ?? "",
