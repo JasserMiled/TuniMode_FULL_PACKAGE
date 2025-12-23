@@ -103,7 +103,7 @@ export default function HomePage() {
   };
 
   return (
-    <main className="bg-white min-h-screen">
+    <main className="bg-background text-foreground min-h-screen">
       {/* ✅ HEADER GLOBAL */}
       <AppHeader />
 

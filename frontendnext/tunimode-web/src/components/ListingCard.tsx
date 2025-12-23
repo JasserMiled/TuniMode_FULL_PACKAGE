@@ -98,7 +98,7 @@ export default function ListingCard({
 
         <p
           className={clsx(
-            "font-semibold text-[#036BC3]",
+            "font-semibold text-[#660033]",
             compact ? "text-[10px]" : "text-base mt-1"
           )}
         >

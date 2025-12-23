@@ -2,7 +2,7 @@ export const colors = {
   primary: "#036BC3",
   primaryLight: "#BBDEFB",
   primaryUltraLight: "#E8F3FF",
-  secondary: "#9E9E9E",
+  secondary: "#660033",
   textDark: "#212121",
   background: "#FFFFFF",
   success: "#43A047",

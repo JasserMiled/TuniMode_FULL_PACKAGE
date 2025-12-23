@@ -183,7 +183,8 @@ export default function SearchResultsPage() {
   const openFilters = () => setFiltersDialogOpen(true);
 
   return (
-    <main className="bg-white min-h-screen">
+    <main className="bg-background text-foreground min-h-screen">
+
       <AppHeader />
 
       <section className="max-w-6xl mx-auto px-4 pt-10 pb-12 space-y-6">

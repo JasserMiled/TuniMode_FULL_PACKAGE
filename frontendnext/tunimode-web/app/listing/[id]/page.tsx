@@ -481,7 +481,8 @@ export default function ListingDetailPage() {
   }
 
   return (
-    <main className="bg-gray-50 min-h-screen">
+    <main className="bg-background text-foreground min-h-screen">
+
       <AppHeader />
 
 
@@ -554,7 +555,7 @@ export default function ListingDetailPage() {
 
 
             <h1 className="text-2xl font-semibold">{safeTitle}</h1>
-            <p className="text-[#036BC3] font-semibold text-2xl">
+            <p className="text-[#660033] font-semibold text-2xl">
               {listing.price} DT
             </p>
 
@@ -585,7 +586,7 @@ export default function ListingDetailPage() {
   {listing.description && (
     <button
       onClick={() => setShowFullDescription((v) => !v)}
-      className="text-[#036BC3] font-bold mt-1 hover:underline"
+      className="text-[#660033] font-bold mt-1 hover:underline"
     >
       {showFullDescription ? "Voir moins" : "Voir plus"}
     </button>

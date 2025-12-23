@@ -93,7 +93,7 @@ export default function VendorCard({
       sm:hidden
       absolute top-3 right-3
       z-10
-      text-[#0A66C2]
+      text-[#660033]
       hover:opacity-80
     "
     aria-label="Modifier le profil"

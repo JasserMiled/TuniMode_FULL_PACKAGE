@@ -234,7 +234,8 @@ export default function SellerStatsPage() {
 
   return (
     <Protected>
-      <main className="bg-gray-50 min-h-screen">
+          <main className="bg-background text-foreground min-h-screen">
+
         <AppHeader />
 
         <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">

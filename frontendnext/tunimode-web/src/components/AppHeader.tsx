@@ -10,11 +10,13 @@ import { useSearch, SearchFilters } from "@/src/context/SearchContext";
 import { MdAdd  } from "react-icons/md";
 
 import SegmentedSearchButton from "./SegmentedSearchButton";
+import SegmentedSearchFiltersButton from "./SegmentedSearchFiltersButton";
 import QuickFiltersDialog, {
   QuickFiltersSelection,
 } from "@/src/components/QuickFiltersDialog";
 import NewListingModal from "./NewListingModal";
 import Drawer from "@/src/components/Drawer";
+import { MdSearch } from "react-icons/md";
 
 import { buildResultsUrl } from "@/src/utils/searchFilters";
 
@@ -38,9 +40,9 @@ import { ArrowRightOnRectangleIcon } from "@heroicons/react/24/solid";
 function HamburgerIcon() {
   return (
     <div className="flex flex-col items-center gap-[3px]">
-      <span className="block w-6 h-[2px] bg-neutral-900 rounded-full" />
-      <span className="block w-6 h-[2px] bg-neutral-900 rounded-full" />
-      <span className="block w-6 h-[2px] bg-neutral-900 rounded-full" />
+      <span className="block w-6 h-[2px] bg-white  rounded-full" />
+      <span className="block w-6 h-[2px] bg-white  rounded-full" />
+      <span className="block w-6 h-[2px] bg-white  rounded-full" />
     </div>
   );
 }
@@ -73,7 +75,8 @@ const inputRef = useRef<HTMLInputElement>(null);
   const searchParams = useSearchParams();
   const urlQuery = searchParams.get("q") ?? "";
 const lastUrlQueryRef = useRef(urlQuery);
-
+const iconBtn =
+  "w-10 h-10 flex items-center justify-center rounded-md transition";
   const { user, logout } = useAuth();
   const { setSearch, lastSearch } = useSearch();
 const isTypingRef = useRef(false);
@@ -173,7 +176,7 @@ useEffect(() => {
 
   /* ================= DESKTOP HEADER (ORIGINAL) ================= */
   const DesktopHeader = () => (
-    <header className="relative z-50 border-b border-neutral-200 bg-white">
+      <header className="relative z-50 bg-primary text-white">
       {/* LEFT BURGER */}
       <button
         onClick={() => setNavDrawerOpen(true)}
@@ -194,122 +197,246 @@ useEffect(() => {
         </button>
       )}
 
-      <div className="max-w-6xl mx-auto px-4 py-2 pl-24 pr-24 flex items-center justify-center gap-3">
+      <div className="max-w-9xl mx-auto px-4 py-0.5 pl-24 pr-24 flex items-center justify-center gap-3">
         <Link href="/" className="flex items-center">
           <img src="/tunimode_logo.svg" alt="TuniMode" className="h-6 w-auto" />
         </Link>
 
-        <div className="flex-1 max-w-md">
-          <input
-            ref={inputRef}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-            placeholder="Recherche…"
-            className="w-full rounded-md bg-blue-50 px-4 py-1 text-sm outline-none"
-          />
-        </div>
+ <div className="flex items-stretch h-10">
+  {/* INPUT + LOUPE */}
+<div className="relative flex items-center bg-white rounded-l-sm overflow-hidden h-full focus-within:ring-1 focus-within:ring-[#5A1620]">
+  {/* INPUT */}
+  <input
+    ref={inputRef}
+    value={query}
+    onChange={(e) => setQuery(e.target.value)}
+    onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+    placeholder="Recherche…"
+    className="
+      h-full
+      w-[360px]
+      pl-3 pr-14
+      text-sm
+      text-black
+      outline-none
+    "
+  />
 
-        <SegmentedSearchButton
-          onSearch={handleSearch}
-          onOpenFilters={() => setFiltersOpen(true)}
-        />
+  {/* SEARCH ICON */}
+  <button
+    type="button"
+    onClick={handleSearch}
+    className="
+      absolute right-0 top-0
+      h-full w-10
+      flex items-center justify-center
+      text-[#5A1620]
+      hover:bg-[#FAF6F4]
+      transition
+      cursor-pointer
+    "
+    aria-label="Rechercher"
+  >
+    <MdSearch className="text-lg" />
+  </button>
+</div>
 
-        <div className="flex items-center gap-2">
-          <Link
-            href="/favorites"
-            className="flex items-center gap-1.5 rounded-md border border-neutral-200 px-3 py-1.5 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-100"
-          >
-            <MdFavorite className="text-lg text-pink-500" />
-            Favoris
-          </Link>
-          <Link
-            href="/orders"
-            className="flex items-center gap-1.5 rounded-md border border-neutral-200 px-3 py-1.5 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-100"
-          >
-            <MdShoppingBag className="text-lg text-blue-700" />
-            Commandes
-          </Link>
-        </div>
+
+
+  {/* FILTRES */}
+  <SegmentedSearchFiltersButton
+    onOpenFilters={() => setFiltersOpen(true)}
+  />
+</div>
+
+<div className="flex items-center rounded-md  px-3 py-1.5 ">
+  {/* FAVORIS */}
+  <Link
+    href="/favorites"
+    className="
+	h-[40px]
+	px-4
+      flex items-center gap-1.5
+      text-md 
+	  rounded-md 
+      !text-white
+	  hover:bg-[#4A121A]
+      transition
+    "
+  >
+    <MdFavorite className="text-lg" />
+    <span>Favoris</span>
+  </Link>
+
+  {/* SEPARATOR */}
+  <span className="mx-3 h-4 w-px bg-white" />
+
+  {/* COMMANDES */}
+  <Link
+    href="/orders"
+    className="
+	h-[40px]
+	px-4
+      flex items-center gap-1.5
+      text-md
+      !text-white
+	  rounded-md 
+	  hover:bg-[#4A121A]
+      transition
+    "
+  >
+    <MdShoppingBag className="text-lg" />
+    <span>Commandes</span>
+  </Link>
+</div>
+
+
+
 
         {canCreateListing && isDesktop && (
           <button
             onClick={() => setListingModalOpen(true)}
             className="ml-2 hidden lg:inline-flex items-center gap-1.5
                        px-3 py-1.5 rounded-md
-                       bg-[#24A18E] hover:bg-[#3BB3A5]
-                       text-white text-sm font-semibold
+                       bg-[#FAF6F4] hover:bg-[#4A121A]
+                       text-[#4A121A] hover:text-white
+					   text-sm font-semibold
                        transition"
           >
             <MdAdd className="text-base" />
-            Ajouter une annonce
+            Ajouter un article
           </button>
         )}
       </div>
 
       {!user && (
-        <Link
-          href="/auth/login"
-          className="absolute right-16 top-1/2 -translate-y-1/2 flex items-center gap-1 text-sm font-semibold text-blue-900 hover:text-blue-800 transition"
-        >
-          <ArrowRightOnRectangleIcon className="w-6 h-5" />
-          Se connecter
-        </Link>
+<Link
+  href="/auth/login"
+  className="
+    absolute right-16 top-1/2 -translate-y-1/2
+    flex items-center gap-1
+    text-md
+    !text-white
+    transition
+    hover:!text-white
+  "
+>
+  <ArrowRightOnRectangleIcon className="w-6 h-5" />
+  <span>Se connecter</span>
+</Link>
       )}
     </header>
   );
 
   /* ================= MOBILE HEADER ================= */
-  const MobileHeader = () => (
-    <header className="border-b border-neutral-200 bg-white px-4 py-2 space-y-2">
-      {/* ROW 1 */}
-      <div className="flex items-center gap-3">
-        <Link href="/" className="shrink-0">
-          <img src="/tunimode_logo.svg" alt="TuniMode" className="h-6 w-auto" />
-        </Link>
+const MobileHeader = () => (
+  <header className="relative z-50 bg-primary text-white">
+    {/* ===== ROW 1 : TOP BAR ===== */}
+    <div className="flex items-center px-4 py-2 ">
+      {/* LEFT : NAV DRAWER */}
+      <button
+        onClick={() => setNavDrawerOpen(true)}
+        aria-label="Menu"
+        className="p-2 hover:opacity-70 transition  mr-2"
+      >
+        <HamburgerIcon />
+      </button>
 
-        <input
-          ref={inputRef}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-          placeholder="Recherche…"
-          className="w-full rounded-md bg-blue-50 px-4 py-1 text-sm outline-none"
+      {/* CENTER : LOGO */}
+      <Link href="/" className="flex items-center mr-16">
+        <img
+          src="/tunimode_logo.svg"
+          alt="TuniMode"
+          className="h-5 w-auto"
         />
+      </Link>
 
-        <div className="flex items-center gap-2">
-          <Link
-            href="/favorites"
-            aria-label="Voir mes favoris"
-            className="rounded-full border border-neutral-200 p-2 text-neutral-800 transition hover:bg-neutral-100"
-          >
-            <MdFavorite className="text-lg text-pink-500" />
-          </Link>
-          <Link
-            href="/orders"
-            aria-label="Voir mes commandes"
-            className="rounded-full border border-neutral-200 p-2 text-neutral-800 transition hover:bg-neutral-100"
-          >
-            <MdShoppingBag className="text-lg text-blue-700" />
-          </Link>
-        </div>
+      {/* RIGHT : ACTIONS */}
+<div className="flex items-center gap-1 ml-auto">
+      <Link
+  href="/favorites"
+  className={`${iconBtn} hover:bg-[#4A121A]`}
+>
+  <MdFavorite className="text-xl text-white" />
+</Link>
 
-        {user && (
-          <button onClick={() => setUserDrawerOpen(true)}>
+<Link
+  href="/orders"
+  className={`${iconBtn} hover:bg-[#4A121A]`}
+>
+  <MdShoppingBag className="text-xl text-white" />
+</Link>
+
+
+        {user ? (
+          <button
+            onClick={() => setUserDrawerOpen(true)}
+            aria-label="Menu utilisateur"
+            className="p-2 hover:opacity-70 transition"
+          >
             <HamburgerIcon />
           </button>
+        ) : (
+          <Link
+            href="/auth/login"
+            className="flex items-center  px-2 text-sm !text-white"
+          >
+            <ArrowRightOnRectangleIcon className="w-5 h-5" />
+            <span>Se connecter</span>
+          </Link>
         )}
       </div>
+    </div>
 
-      {/* ROW 2 */}
-      <div className="flex justify-center">
-        <SegmentedSearchButton
-          onSearch={handleSearch}
+    {/* ===== ROW 2 : SEARCH BAR ===== */}
+    <div className="px-4 pb-3">
+      <div className="flex items-stretch h-10">
+        {/* INPUT + SEARCH ICON */}
+        <div className="relative flex items-center bg-white rounded-l-sm overflow-hidden h-full w-full focus-within:ring-1 focus-within:ring-[#5A1620]">
+          <input
+            ref={inputRef}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+            placeholder="Recherche…"
+            className="
+              h-full
+              w-full
+              pl-3 pr-14
+              text-sm
+              text-black
+              outline-none
+            "
+          />
+
+          <button
+            type="button"
+            onClick={handleSearch}
+            className="
+              absolute right-0 top-0
+              h-full w-10
+              flex items-center justify-center
+              text-[#5A1620]
+              hover:bg-[#FAF6F4]
+              transition
+            "
+            aria-label="Rechercher"
+          >
+            <MdSearch className="text-lg" />
+			
+          </button>
+        </div>
+
+        {/* FILTERS (DESKTOP STYLE) */}
+        <SegmentedSearchFiltersButton
           onOpenFilters={() => setFiltersOpen(true)}
         />
+		
       </div>
-    </header>
-  );
+    </div>
+  </header>
+);
+
 
   return (
     <>
@@ -359,7 +486,7 @@ href={`/profile/${user.id}`}
             onClick={() => setUserDrawerOpen(false)}
             className="flex items-center gap-3 px-4 py-3 hover:bg-neutral-100"
           >
-            <MdPerson className="text-xl text-neutral-600" />
+            <MdPerson className="text-xl" />
             Mon profil
           </Link>
         </li>
@@ -370,7 +497,7 @@ href={`/profile/${user.id}`}
             onClick={() => setUserDrawerOpen(false)}
             className="flex items-center gap-3 px-4 py-3 hover:bg-neutral-100"
           >
-            <MdFavorite className="text-xl text-neutral-600" />
+            <MdFavorite className="text-xl" />
             Mes favoris
           </Link>
         </li>
@@ -383,7 +510,7 @@ href={`/profile/${user.id}`}
                 onClick={() => setUserDrawerOpen(false)}
             className="flex items-center gap-3 px-4 py-3 hover:bg-neutral-100"
           >
-            <MdListAlt className="text-xl text-neutral-600" />
+            <MdListAlt className="text-xl" />
             Mes annonces
           </Link>
         </li>
@@ -394,7 +521,7 @@ href={`/profile/${user.id}`}
                 onClick={() => setUserDrawerOpen(false)}
                 className="flex items-center gap-3 px-4 py-3 hover:bg-neutral-100"
               >
-                <MdBarChart className="text-xl text-neutral-600" />
+                <MdBarChart className="text-xl" />
                 Statistiques
               </Link>
             </li>
@@ -422,7 +549,7 @@ href={`/profile/${user.id}`}
             onClick={() => setUserDrawerOpen(false)}
             className="flex items-center gap-3 px-4 py-3 hover:bg-neutral-100"
           >
-            <MdShoppingBag className="text-xl text-neutral-600" />
+            <MdShoppingBag className="text-xl" />
             Mes commandes
           </Link>
         </li>
@@ -433,7 +560,7 @@ href={`/profile/${user.id}`}
             onClick={() => setUserDrawerOpen(false)}
             className="flex items-center gap-3 px-4 py-3 hover:bg-neutral-100"
           >
-            <MdSettings className="text-xl text-neutral-600" />
+            <MdSettings className="text-xl" />
             Paramètres
           </Link>
         </li>

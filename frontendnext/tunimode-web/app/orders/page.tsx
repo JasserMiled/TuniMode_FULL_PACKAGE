@@ -294,7 +294,7 @@ export default function OrdersPage() {
 
   return (
     <Protected>
-      <main className="bg-gray-50 min-h-screen">
+    <main className="bg-background text-foreground min-h-screen">
         <AppHeader />
 
         <div className="max-w-5xl mx-auto px-4 py-8">

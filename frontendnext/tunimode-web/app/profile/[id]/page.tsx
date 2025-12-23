@@ -131,7 +131,7 @@ export default function ProfilePage() {
   const safeUserDescription = sanitizeText(user?.description);
 
   return (
-    <main className="bg-gray-50 min-h-screen">
+    <main className="bg-background text-foreground min-h-screen">
       <AppHeader />
 
       <div className="max-w-6xl mx-auto px-4 py-6 space-y-6">

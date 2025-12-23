@@ -4,6 +4,7 @@
   "description": "API TuniMode - marketplace de vêtements (sellers & clients) sans paiement en ligne",
   "main": "src/server.js",
   "scripts": {
+    "start": "node src/server.js",
     "dev": "node src/server.js"
   },
   "dependencies": {

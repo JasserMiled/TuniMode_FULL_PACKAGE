@@ -31,8 +31,8 @@ const sizes = {
     },
 secondary: {
   backgroundColor: hover ? "rgba(2, 90, 159, 0.08)" : "transparent",
-  color: colors.primary,
-  border: `1.5px solid ${colors.primary}`,
+  color: colors.secondary,
+  border: `1.5px solid ${colors.secondary}`,
 },
     success: {
       backgroundColor: hover ? "#66BB6A" : colors.success,
