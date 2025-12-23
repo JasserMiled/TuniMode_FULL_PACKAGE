@@ -97,6 +97,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           const payload = (await res.json()) as { user?: User };
           if (payload.user) {
             const normalized = normalizeUser(payload.user);
+			console.log("AUTH BOOTSTRAP → avatarUrl =", normalized.avatarUrl);
             setUser(normalized);
           }
         } else {
