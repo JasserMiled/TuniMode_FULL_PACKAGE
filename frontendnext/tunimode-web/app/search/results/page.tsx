@@ -58,15 +58,15 @@ export default function SearchResultsPage() {
 
   const requestFilters = useMemo(() => toApiFilterParams(filters), [filters]);
 
-  const {
-    data: results = [],
-    isLoading: loading,
-    error,
-    refetch,
-  } = useQuery({
-    ...listingsQueryOptions(requestFilters),
-    queryKey: queryKeys.listings({ scope: "search", requestFilters }),
-  });
+const {
+  data: results = [],
+  isLoading: loading,
+  error,
+  refetch,
+} = useQuery<Listing[]>({
+  ...listingsQueryOptions(requestFilters),
+  queryKey: queryKeys.listings({ scope: "search", requestFilters }),
+});
 
   const fetchError = error instanceof Error ? error.message : null;
   const safeQueryLabel = sanitizeText(filters.query);
