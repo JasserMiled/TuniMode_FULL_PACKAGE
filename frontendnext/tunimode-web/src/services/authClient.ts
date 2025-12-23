@@ -167,4 +167,5 @@ export const authClient = {
   console.log("🎨 Final avatarUrl =", normalized.avatarUrl);
 
   return normalized;
-}
+  },
+};
