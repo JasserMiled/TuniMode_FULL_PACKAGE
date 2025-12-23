@@ -602,10 +602,7 @@ const {
             {actionError && (
               <p className="text-red-600 text-sm">{actionError}</p>
             )}
-       {/* SELLER BOX */}
-
-{/* BUTTONS */}
-
+			{/* BUTTONS */}
 {isOwner ? (
   listing.isDeleted ? (
     /* 🔁 ANNONCE SUPPRIMÉE */
@@ -700,6 +697,36 @@ const {
   </div>
 )}
 
+			
+       {/* SELLER BOX */}
+
+
+            
+<div className="relative  mt-7">
+  {/* ❤️ Favorite Seller Button */}
+  <button
+    onClick={toggleFavoriteSeller}
+    className="absolute top-2 right-2 hover:scale-110 transition"
+    aria-label="Favori vendeur"
+  >
+    <FaHeart
+      size={22}
+      className={isFavoriteSeller ? "text-red-500" : "text-gray-300"}
+    />
+  </button>
+
+  {/* Seller Card */}
+{seller && (
+  <VendorCard
+    userId={seller.id}
+    sellerId={seller.sellerId ?? listing?.sellerId ?? undefined}
+    name={seller.name}
+    avatarUrl={seller.avatarUrl}
+    rating={seller.rating}
+    reviewsCount={seller.reviewsCount}
+  />
+)}
+</div>
      
 
           </div>
