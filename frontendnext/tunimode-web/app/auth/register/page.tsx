@@ -8,7 +8,8 @@ import { useAuth } from "@/src/context/AuthContext";
 export default function RegisterPage() {
   const router = useRouter();
   const { register, loading } = useAuth();
-  const [role, setRole] = useState("client");
+  const [role, setRole] = useState<"client" | "seller">("client");
+
   const [profileName, setProfileName] = useState("");
   const [fullName, setFullName] = useState("");
   const [businessName, setBusinessName] = useState("");
