@@ -6,41 +6,25 @@ import { API_BASE_URL } from "@/src/services/httpClient";
 
 export const normalizeImageUrl = (url?: string | null) => {
   if (!url) return null;
+
   const trimmed = url.trim();
   if (!trimmed) return null;
 
-  const isAbsoluteHttp = /^https?:\/\//i.test(trimmed);
-  const base = API_BASE_URL ? new URL(API_BASE_URL) : null;
-
-  if (trimmed.startsWith("/uploads")) {
+  // ✅ Déjà une URL absolue → on garde
+  if (/^https?:\/\//i.test(trimmed)) {
     return trimmed;
   }
 
-  if (isAbsoluteHttp) {
-    try {
-      const parsed = new URL(trimmed);
-      if (base && parsed.origin === base.origin && parsed.pathname.startsWith("/uploads")) {
-        return parsed.pathname + parsed.search;
-      }
-      return trimmed;
-    } catch {
-      return trimmed;
-    }
+  // ✅ Chemin uploads → on préfixe avec l’API
+  if (trimmed.startsWith("/uploads")) {
+    if (!API_BASE_URL) return trimmed;
+    return `${API_BASE_URL}${trimmed}`;
   }
 
-  try {
-    if (!base) return trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
-
-    const resolved = new URL(trimmed, base);
-    if (resolved.origin === base.origin && resolved.pathname.startsWith("/uploads")) {
-      return resolved.pathname + resolved.search;
-    }
-  } catch {
-    // ignore and fallback
-  }
-
-  return trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+  // fallback
+  return trimmed;
 };
+
 
 export const resolveImageUrl = (url?: string | null) => normalizeImageUrl(url);
 
