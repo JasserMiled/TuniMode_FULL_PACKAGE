@@ -16,6 +16,8 @@ import {
   normalizeUser,
 } from "@/src/services/normalizers";
 
+export type { ColorOption };
+
 export const listingsClient = {
   async fetchListings(params: {
     query?: string;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSearch } from "@/src/context/SearchContext";
@@ -10,8 +10,9 @@ import ListingsGrid from "@/src/components/ListingsGrid";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/src/services/queryKeys";
 import { listingsQueryOptions } from "@/src/services/queries";
+import type { Listing } from "@/src/models/Listing";
 
-export default function HomePage() {
+function HomePageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setSearch, lastSearch } = useSearch();
@@ -29,26 +30,25 @@ export default function HomePage() {
   const HOME_MAX = 60;
   const PAGE_SIZE = 16;
 
- const {
-  data,
-  error,
-  isFetching,
-  isFetchingNextPage,
-  fetchNextPage,
-  hasNextPage,
-  refetch,
-} = useInfiniteQuery({
-  ...listingsQueryOptions({ query: query || undefined, limit: PAGE_SIZE }),
-  initialPageParam: 0, // 👈 AJOUT OBLIGATOIRE
-  getNextPageParam: (lastPage, pages) => {
-    const loaded = pages.reduce((sum, page) => sum + page.length, 0);
-    const reachedCap = loaded >= HOME_MAX;
-    const hasMoreFromApi = lastPage.length === PAGE_SIZE;
-    if (reachedCap || !hasMoreFromApi) return undefined;
-    return loaded;
-  },
-  queryKey: queryKeys.listings({ query: query || undefined }),
-});
+  const {
+    data,
+    error,
+    isFetching,
+    isFetchingNextPage,
+    fetchNextPage,
+    hasNextPage,
+  } = useInfiniteQuery<Listing[]>({
+    ...listingsQueryOptions({ query: query || undefined, limit: PAGE_SIZE }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, pages) => {
+      const loaded = pages.reduce((sum, page) => sum + page.length, 0);
+      const reachedCap = loaded >= HOME_MAX;
+      const hasMoreFromApi = lastPage.length === PAGE_SIZE;
+      if (reachedCap || !hasMoreFromApi) return undefined;
+      return loaded;
+    },
+    queryKey: queryKeys.listings({ query: query || undefined }),
+  });
 
   const listings = (data?.pages ?? []).flat();
   const hasMore = (hasNextPage ?? false) && listings.length < HOME_MAX;
@@ -59,7 +59,6 @@ export default function HomePage() {
     if (!hasMore || isFetchingNextPage) return;
     await fetchNextPage();
   };
-
 
   // ✅ Safe outside-click handler
   useEffect(() => {
@@ -77,9 +76,6 @@ export default function HomePage() {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [menuOpen]);
-  
-
-
 
   const handleSearch = () => {
     const trimmed = query.trim();
@@ -109,8 +105,8 @@ export default function HomePage() {
       <AppHeader />
 
       {/* ✅ BANNER */}
-<section
-  className="
+      <section
+        className="
     w-full
     h-[240px]
     sm:h-[300px]
@@ -118,57 +114,47 @@ export default function HomePage() {
     lg:h-[420px]
     bg-no-repeat bg-cover
   "
-  style={{
-    backgroundImage: "url('/banner.jpg')",
-    backgroundPosition: "center 60%", // 👈 déplace l’image verticalement
-  }}
->
-  <div className="w-full h-full bg-black/20"></div>
-</section>
-
-
+        style={{
+          backgroundImage: "url('/banner.jpg')",
+          backgroundPosition: "center 60%", // 👈 déplace l’image verticalement
+        }}
+      >
+        <div className="w-full h-full bg-black/20"></div>
+      </section>
 
       {/* ✅ LISTINGS */}
-<section className="w-full px-6 pt-16 pb-12">
-<div className="max-w-6xl mx-auto">
-    <div className="mb-6">
-      <h2 className="text-2xl font-bold text-neutral-900">
-        Derniers articles mis en ligne
-      </h2>
-      <p className="text-sm text-neutral-600 mt-1">
-        Choisis tes prochaines trouvailles parmi des milliers de vêtements et accessoires.
-      </p>
-    </div>
+      <section className="w-full px-6 pt-16 pb-12">
+        <div className="max-w-6xl mx-auto">
+          <div className="mb-6">
+            <h2 className="text-2xl font-bold text-neutral-900">
+              Derniers articles mis en ligne
+            </h2>
+            <p className="text-sm text-neutral-600 mt-1">
+              Choisis tes prochaines trouvailles parmi des milliers de vêtements et
+              accessoires.
+            </p>
+          </div>
 
-    {loading && (
-      <div className="py-6 text-neutral-600">
-        Chargement...
-      </div>
-    )}
+          {loading && <div className="py-6 text-neutral-600">Chargement...</div>}
 
-    {fetchError && (
-      <div className="py-6 text-red-600">
-        {fetchError}
-      </div>
-    )}
-<ListingsGrid
-  listings={listings}
-  columns={{
-    base: 2,
-    sm: 2,
-    md: 3,
-    lg: 4,
-    xl: 4,
-  }}
-/>
+          {fetchError && <div className="py-6 text-red-600">{fetchError}</div>}
+          <ListingsGrid
+            listings={listings}
+            columns={{
+              base: 2,
+              sm: 2,
+              md: 3,
+              lg: 4,
+              xl: 4,
+            }}
+          />
 
-
-{hasMore && !fetchError && (
-  <div className="flex justify-center mt-10">
-    <button
-      onClick={handleLoadMore}
-      disabled={loading}
-      className="
+          {hasMore && !fetchError && (
+            <div className="flex justify-center mt-10">
+              <button
+                onClick={handleLoadMore}
+                disabled={loading}
+                className="
         px-6 py-3 rounded-full
         border border-neutral-900
         text-neutral-900 font-medium
@@ -176,28 +162,29 @@ export default function HomePage() {
         transition
         disabled:opacity-50
       "
-    >
-      {loading ? "Chargement..." : "Voir plus"}
-    </button>
-  </div>
-)}
-
-
-
-  </div>
-</section>
-    {/* 🔎 DEBUG BREAKPOINT (DEV ONLY) */}
-    <div className="fixed bottom-4 right-4 z-50 bg-black text-white text-xs px-3 py-1 rounded">
-      <span className="block sm:hidden">base</span>
-      <span className="hidden sm:block md:hidden">sm</span>
-      <span className="hidden md:block lg:hidden">md</span>
-      <span className="hidden lg:block xl:hidden">lg</span>
-      <span className="hidden xl:block">xl</span>
-    </div>
-
-
-
+              >
+                {loading ? "Chargement..." : "Voir plus"}
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
+      {/* 🔎 DEBUG BREAKPOINT (DEV ONLY) */}
+      <div className="fixed bottom-4 right-4 z-50 bg-black text-white text-xs px-3 py-1 rounded">
+        <span className="block sm:hidden">base</span>
+        <span className="hidden sm:block md:hidden">sm</span>
+        <span className="hidden md:block lg:hidden">md</span>
+        <span className="hidden lg:block xl:hidden">lg</span>
+        <span className="hidden xl:block">xl</span>
+      </div>
     </main>
-	
+  );
+}
+
+export default function HomePage() {
+  return (
+    <Suspense fallback={null}>
+      <HomePageContent />
+    </Suspense>
   );
 }

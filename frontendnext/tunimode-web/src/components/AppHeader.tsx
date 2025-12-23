@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -67,7 +67,7 @@ function useIsDesktop() {
 
 
 /* ================= APP HEADER ================= */
-export default function AppHeader() {
+function AppHeaderContent() {
   const isDesktop = useIsDesktop();
 const inputRef = useRef<HTMLInputElement>(null);
 
@@ -601,5 +601,13 @@ href={`/profile/${user.id}`}
         onClose={() => setListingModalOpen(false)}
       />
     </>
+  );
+}
+
+export default function AppHeader() {
+  return (
+    <Suspense fallback={null}>
+      <AppHeaderContent />
+    </Suspense>
   );
 }
