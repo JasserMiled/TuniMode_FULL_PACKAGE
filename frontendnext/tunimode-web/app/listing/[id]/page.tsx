@@ -67,14 +67,18 @@ export default function ListingDetailPage() {
   const fetchError = listingError instanceof Error ? listingError.message : null;
   const loadListing = () => refetchListing();
 
-  const {
-    data: sellerListings = [],
-  } = useQuery({
-    ...userListingsQueryOptions(listing?.sellerId ?? null),
-    queryKey: queryKeys.userListings(listing?.sellerId ?? null, { scope: "listing-detail" }),
-    enabled: Boolean(listing?.sellerId),
-    select: (data) => data.filter((item) => item.id !== listingId),
-  });
+const {
+  data: sellerListings = [],
+} = useQuery<Listing[]>({
+  ...userListingsQueryOptions(listing?.sellerId ?? null),
+  queryKey: queryKeys.userListings(
+    listing?.sellerId ?? null,
+    { scope: "listing-detail" }
+  ),
+  enabled: Boolean(listing?.sellerId),
+  select: (data) => data.filter((item) => item.id !== listingId),
+});
+
 
   const { data: seller } = useQuery({
     ...userProfileQueryOptions(listing?.userId ?? null),

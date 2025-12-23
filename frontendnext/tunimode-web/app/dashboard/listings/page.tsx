@@ -19,22 +19,23 @@ export default function MyListingsPage() {
   const [activeTab, setActiveTab] =
     useState<"online" | "deleted">("online");
   const { user } = useAuth();
-  const myListingsQuery = useInfiniteQuery({
-    queryKey: queryKeys.listings({ scope: "my-listings", userId: user?.id }),
-    enabled: !!user?.id,
-    initialPageParam: 0,
-    queryFn: ({ pageParam }) =>
-      listingsClient.fetchMyListings(user?.id, {
-        limit: PAGE_SIZE,
-        offset: Number(pageParam) || 0,
-      }),
-    getNextPageParam: (lastPage, pages) => {
-      const loaded = pages.reduce((sum, page) => sum + page.length, 0);
-      const reachedMax = loaded >= MAX_LISTINGS;
-      if (reachedMax || lastPage.length < PAGE_SIZE) return undefined;
-      return loaded;
-    },
-  });
+ const myListingsQuery = useInfiniteQuery<Listing[]>({
+  queryKey: queryKeys.listings({ scope: "my-listings", userId: user?.id }),
+  enabled: !!user?.id,
+  initialPageParam: 0,
+  queryFn: ({ pageParam }) =>
+    listingsClient.fetchMyListings(user?.id, {
+      limit: PAGE_SIZE,
+      offset: Number(pageParam) || 0,
+    }),
+  getNextPageParam: (lastPage, pages) => {
+    const loaded = pages.reduce((sum, page) => sum + page.length, 0);
+    const reachedMax = loaded >= MAX_LISTINGS;
+    if (reachedMax || lastPage.length < PAGE_SIZE) return undefined;
+    return loaded;
+  },
+});
+
 
   const listings = useMemo(
     () => (myListingsQuery.data?.pages ?? []).flat(),

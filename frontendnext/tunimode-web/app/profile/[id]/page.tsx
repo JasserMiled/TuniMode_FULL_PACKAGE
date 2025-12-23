@@ -14,6 +14,8 @@ import { listingsClient } from "@/src/services/listingsClient";
 import { reviewsClient } from "@/src/services/reviewsClient";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/src/services/queryKeys";
+import type { Listing } from "@/src/models/Listing";
+import type { Review } from "@/src/models/Review";
 import {
   userListingsQueryOptions,
   userProfileQueryOptions,
@@ -44,24 +46,20 @@ export default function ProfilePage() {
   const isSellerProfile = user?.role === "seller";
   const isCurrentUser = currentUser?.id === userId;
 
-  const listingsQuery = useInfiniteQuery({
-    ...userListingsQueryOptions(userId, {
+ const listingsQuery = useInfiniteQuery<Listing[]>({
+  queryKey: queryKeys.userListings(userId, { limit: LISTINGS_PAGE_SIZE }),
+  enabled: Boolean(userId) && isSellerProfile,
+  initialPageParam: 0,
+  queryFn: ({ pageParam }) =>
+    listingsClient.fetchUserListings(userId, {
       limit: LISTINGS_PAGE_SIZE,
-      offset: 0,
+      offset: Number(pageParam) || 0,
     }),
-    queryKey: queryKeys.userListings(userId, { limit: LISTINGS_PAGE_SIZE }),
-    enabled: Boolean(userId) && isSellerProfile,
-    getNextPageParam: (lastPage, pages) =>
-      lastPage.length === LISTINGS_PAGE_SIZE
-        ? pages.length * LISTINGS_PAGE_SIZE
-        : undefined,
-    initialPageParam: 0,
-    queryFn: ({ pageParam }) =>
-      listingsClient.fetchUserListings(userId, {
-        limit: LISTINGS_PAGE_SIZE,
-        offset: Number(pageParam) || 0,
-      }),
-  });
+  getNextPageParam: (lastPage, pages) =>
+    lastPage.length === LISTINGS_PAGE_SIZE
+      ? pages.length * LISTINGS_PAGE_SIZE
+      : undefined,
+});
 
   const listings = useMemo(
     () => (listingsQuery.data?.pages ?? []).flat(),
@@ -75,24 +73,21 @@ export default function ProfilePage() {
     void listingsQuery.fetchNextPage();
   };
 
-  const reviewsQuery = useInfiniteQuery({
-    ...userReviewsQueryOptions(userId, {
+ const reviewsQuery = useInfiniteQuery<Review[]>({
+  queryKey: queryKeys.userReviews(userId, { limit: REVIEWS_PAGE_SIZE }),
+  enabled: Boolean(userId),
+  initialPageParam: 0,
+  queryFn: ({ pageParam }) =>
+    reviewsClient.fetchUserReviews(userId, {
       limit: REVIEWS_PAGE_SIZE,
-      offset: 0,
+      offset: Number(pageParam) || 0,
     }),
-    queryKey: queryKeys.userReviews(userId, { limit: REVIEWS_PAGE_SIZE }),
-    enabled: Boolean(userId),
-    getNextPageParam: (lastPage, pages) =>
-      lastPage.length === REVIEWS_PAGE_SIZE
-        ? pages.length * REVIEWS_PAGE_SIZE
-        : undefined,
-    initialPageParam: 0,
-    queryFn: ({ pageParam }) =>
-      reviewsClient.fetchUserReviews(userId, {
-        limit: REVIEWS_PAGE_SIZE,
-        offset: Number(pageParam) || 0,
-      }),
-  });
+  getNextPageParam: (lastPage, pages) =>
+    lastPage.length === REVIEWS_PAGE_SIZE
+      ? pages.length * REVIEWS_PAGE_SIZE
+      : undefined,
+});
+
 
   const reviews = useMemo(
     () => (reviewsQuery.data?.pages ?? []).flat(),
