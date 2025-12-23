@@ -541,7 +541,7 @@ const {
           </div>
 
           {/* ---------------------- RIGHT BIG CONTAINER ---------------------- */}
-<div className="bg-gray-50 p-6 rounded-2xl shadow-md hover:shadow-lg transition border border-gray-200 relative space-y-4 max-w-[420px] w-full">
+<div className="bg-transparent p-6 rounded-2xl transition border border-transparent relative space-y-4 max-w-[420px] w-full">
 
             {/* ❤️ Favorite Button for ARTICLE */}
             <button
@@ -552,7 +552,7 @@ const {
               <FaHeart
                 size={26}
                 className={`transition ${
-                  isFavoriteListing ? "text-red-600 scale-110" : "text-gray-200"
+                  isFavoriteListing ? "text-red-600 scale-110" : "text-gray-200 hover:text-gray-600"
                 }`}
               />
             </button>
@@ -702,30 +702,33 @@ const {
 
 
             
-<div className="relative  mt-7">
+<div className="relative mt-7 hover:shadow-lg">
   {/* ❤️ Favorite Seller Button */}
   <button
     onClick={toggleFavoriteSeller}
-    className="absolute top-2 right-2 hover:scale-110 transition"
+    className="absolute top-2 right-2 z-10 hover:scale-110 transition"
     aria-label="Favori vendeur"
   >
     <FaHeart
       size={22}
-      className={isFavoriteSeller ? "text-red-500" : "text-gray-300"}
+      className={
+        isFavoriteSeller
+          ? "text-red-500"
+          : "text-gray-200 hover:text-gray-600"
+      }
     />
   </button>
 
-  {/* Seller Card */}
-{seller && (
-  <VendorCard
-    userId={seller.id}
-    sellerId={seller.sellerId ?? listing?.sellerId ?? undefined}
-    name={seller.name}
-    avatarUrl={seller.avatarUrl}
-    rating={seller.rating}
-    reviewsCount={seller.reviewsCount}
-  />
-)}
+  {seller && (
+    <VendorCard
+      userId={seller.id}
+      sellerId={seller.sellerId ?? listing?.sellerId ?? undefined}
+      name={seller.name}
+      avatarUrl={seller.avatarUrl}
+      rating={seller.rating}
+      reviewsCount={seller.reviewsCount}
+    />
+  )}
 </div>
      
 
