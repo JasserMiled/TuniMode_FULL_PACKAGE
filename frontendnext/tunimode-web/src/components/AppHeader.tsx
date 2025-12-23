@@ -248,7 +248,7 @@ useEffect(() => {
     onOpenFilters={() => setFiltersOpen(true)}
   />
 </div>
-
+{user && (
 <div className="flex items-center rounded-md  px-3 py-1.5 ">
   {/* FAVORIS */}
   <Link
@@ -289,7 +289,7 @@ useEffect(() => {
     <span>Commandes</span>
   </Link>
 </div>
-
+)}
 
 
 
@@ -332,18 +332,18 @@ useEffect(() => {
 const MobileHeader = () => (
   <header className="relative z-50 bg-primary text-white">
     {/* ===== ROW 1 : TOP BAR ===== */}
-    <div className="flex items-center px-4 py-2 ">
+    <div className="flex items-center px-4 py-2">
       {/* LEFT : NAV DRAWER */}
       <button
         onClick={() => setNavDrawerOpen(true)}
         aria-label="Menu"
-        className="p-2 hover:opacity-70 transition  mr-2"
+        className="p-2 hover:opacity-70 transition mr-2"
       >
         <HamburgerIcon />
       </button>
 
-      {/* CENTER : LOGO */}
-      <Link href="/" className="flex items-center mr-16">
+      {/* LOGO */}
+      <Link href="/" className="flex items-center">
         <img
           src="/tunimode_logo.svg"
           alt="TuniMode"
@@ -351,35 +351,40 @@ const MobileHeader = () => (
         />
       </Link>
 
-      {/* RIGHT : ACTIONS */}
-<div className="flex items-center gap-1 ml-auto">
-      <Link
-  href="/favorites"
-  className={`${iconBtn} hover:bg-[#4A121A]`}
->
-  <MdFavorite className="text-xl text-white" />
-</Link>
+      {/* RIGHT SIDE */}
+      <div className="ml-auto flex items-center gap-1">
+        {/* CONNECTED USER */}
+        {user && (
+          <>
+            <Link
+              href="/favorites"
+              className="w-10 h-10 flex items-center justify-center rounded-md hover:bg-[#4A121A]"
+            >
+              <MdFavorite className="text-xl text-white" />
+            </Link>
 
-<Link
-  href="/orders"
-  className={`${iconBtn} hover:bg-[#4A121A]`}
->
-  <MdShoppingBag className="text-xl text-white" />
-</Link>
+            <Link
+              href="/orders"
+              className="w-10 h-10 flex items-center justify-center rounded-md hover:bg-[#4A121A]"
+            >
+              <MdShoppingBag className="text-xl text-white" />
+            </Link>
 
+            <button
+              onClick={() => setUserDrawerOpen(true)}
+              aria-label="Menu utilisateur"
+              className="p-2 hover:opacity-70 transition"
+            >
+              <HamburgerIcon />
+            </button>
+          </>
+        )}
 
-        {user ? (
-          <button
-            onClick={() => setUserDrawerOpen(true)}
-            aria-label="Menu utilisateur"
-            className="p-2 hover:opacity-70 transition"
-          >
-            <HamburgerIcon />
-          </button>
-        ) : (
+        {/* NOT CONNECTED */}
+        {!user && (
           <Link
             href="/auth/login"
-            className="flex items-center  px-2 text-sm !text-white"
+            className="flex items-center gap-1 px-2 text-sm font-medium !text-white"
           >
             <ArrowRightOnRectangleIcon className="w-5 h-5" />
             <span>Se connecter</span>
@@ -391,7 +396,6 @@ const MobileHeader = () => (
     {/* ===== ROW 2 : SEARCH BAR ===== */}
     <div className="px-4 pb-3">
       <div className="flex items-stretch h-10">
-        {/* INPUT + SEARCH ICON */}
         <div className="relative flex items-center bg-white rounded-l-sm overflow-hidden h-full w-full focus-within:ring-1 focus-within:ring-[#5A1620]">
           <input
             ref={inputRef}
@@ -399,39 +403,22 @@ const MobileHeader = () => (
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSearch()}
             placeholder="Recherche…"
-            className="
-              h-full
-              w-full
-              pl-3 pr-14
-              text-sm
-              text-black
-              outline-none
-            "
+            className="h-full w-full pl-3 pr-14 text-sm text-black outline-none"
           />
 
           <button
             type="button"
             onClick={handleSearch}
-            className="
-              absolute right-0 top-0
-              h-full w-10
-              flex items-center justify-center
-              text-[#5A1620]
-              hover:bg-[#FAF6F4]
-              transition
-            "
+            className="absolute right-0 top-0 h-full w-10 flex items-center justify-center text-[#5A1620] hover:bg-[#FAF6F4] transition"
             aria-label="Rechercher"
           >
             <MdSearch className="text-lg" />
-			
           </button>
         </div>
 
-        {/* FILTERS (DESKTOP STYLE) */}
         <SegmentedSearchFiltersButton
           onOpenFilters={() => setFiltersOpen(true)}
         />
-		
       </div>
     </div>
   </header>
