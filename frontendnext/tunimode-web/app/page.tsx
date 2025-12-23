@@ -29,25 +29,26 @@ export default function HomePage() {
   const HOME_MAX = 60;
   const PAGE_SIZE = 16;
 
-  const {
-    data,
-    error,
-    isFetching,
-    isFetchingNextPage,
-    fetchNextPage,
-    hasNextPage,
-    refetch,
-  } = useInfiniteQuery({
-    ...listingsQueryOptions({ query: query || undefined, limit: PAGE_SIZE }),
-    getNextPageParam: (lastPage, pages) => {
-      const loaded = pages.reduce((sum, page) => sum + page.length, 0);
-      const reachedCap = loaded >= HOME_MAX;
-      const hasMoreFromApi = lastPage.length === PAGE_SIZE;
-      if (reachedCap || !hasMoreFromApi) return undefined;
-      return loaded;
-    },
-    queryKey: queryKeys.listings({ query: query || undefined }),
-  });
+ const {
+  data,
+  error,
+  isFetching,
+  isFetchingNextPage,
+  fetchNextPage,
+  hasNextPage,
+  refetch,
+} = useInfiniteQuery({
+  ...listingsQueryOptions({ query: query || undefined, limit: PAGE_SIZE }),
+  initialPageParam: 0, // 👈 AJOUT OBLIGATOIRE
+  getNextPageParam: (lastPage, pages) => {
+    const loaded = pages.reduce((sum, page) => sum + page.length, 0);
+    const reachedCap = loaded >= HOME_MAX;
+    const hasMoreFromApi = lastPage.length === PAGE_SIZE;
+    if (reachedCap || !hasMoreFromApi) return undefined;
+    return loaded;
+  },
+  queryKey: queryKeys.listings({ query: query || undefined }),
+});
 
   const listings = (data?.pages ?? []).flat();
   const hasMore = (hasNextPage ?? false) && listings.length < HOME_MAX;
