@@ -146,13 +146,25 @@ export const authClient = {
   },
 
   async fetchUserProfile(userId: number): Promise<User> {
-    const res = await apiFetch(`${API_BASE_URL}/api/users/${userId}`);
+  console.log("➡️ fetchUserProfile called with userId =", userId);
 
-    const data = await handleResponse<User>(
-      res,
-      "Impossible de charger le profil utilisateur"
-    );
+  const url = `${API_BASE_URL}/api/users/${userId}`;
+  console.log("🌍 Fetch URL =", url);
 
-    return normalizeUser(data);
-  },
-};
+  const res = await apiFetch(url);
+  console.log("📡 HTTP status =", res.status);
+
+  const data = await handleResponse<User>(
+    res,
+    "Impossible de charger le profil utilisateur"
+  );
+
+  console.log("📦 Raw API data =", data);
+  console.log("🖼 Raw avatar_url =", (data as any).avatar_url);
+
+  const normalized = normalizeUser(data);
+  console.log("🧩 Normalized user =", normalized);
+  console.log("🎨 Final avatarUrl =", normalized.avatarUrl);
+
+  return normalized;
+}
