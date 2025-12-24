@@ -1,5 +1,6 @@
 const adModel = require("../models/adModel");
 const sizeService = require("./sizeService");
+const { getCategoryWithChildren } = require("./categoryService");
 
 const createAd = async ({ title, categoryId, sizeId, price }) => {
   const sizeValid = await sizeService.validateSizeForCategory(categoryId, sizeId);
@@ -14,9 +15,17 @@ const createAd = async ({ title, categoryId, sizeId, price }) => {
 };
 
 const listAds = async ({ categoryId, sizeId, limit, offset }) => {
+  let categoryIds;
+  if (categoryId) {
+    categoryIds = await getCategoryWithChildren(categoryId);
+    if (!categoryIds.length) {
+      return { data: [], total: 0 };
+    }
+  }
+
   const [data, total] = await Promise.all([
-    adModel.findAds({ categoryId, sizeId, limit, offset }),
-    adModel.countAds({ categoryId, sizeId }),
+    adModel.findAds({ categoryIds, sizeId, limit, offset }),
+    adModel.countAds({ categoryIds, sizeId }),
   ]);
 
   return { data, total };

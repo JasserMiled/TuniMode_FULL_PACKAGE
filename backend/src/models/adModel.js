@@ -11,14 +11,14 @@ const insertAd = async ({ title, categoryId, sizeId, price }) => {
   return rows[0];
 };
 
-const findAds = async ({ categoryId, sizeId, limit, offset }) => {
+const findAds = async ({ categoryIds, sizeId, limit, offset }) => {
   const conditions = [];
   const params = [];
   let idx = 1;
 
-  if (categoryId) {
-    conditions.push(`a.category_id = $${idx}`);
-    params.push(categoryId);
+  if (Array.isArray(categoryIds) && categoryIds.length > 0) {
+    conditions.push(`a.category_id = ANY($${idx})`);
+    params.push(categoryIds);
     idx += 1;
   }
 
@@ -53,14 +53,14 @@ const findAds = async ({ categoryId, sizeId, limit, offset }) => {
   return rows;
 };
 
-const countAds = async ({ categoryId, sizeId }) => {
+const countAds = async ({ categoryIds, sizeId }) => {
   const conditions = [];
   const params = [];
   let idx = 1;
 
-  if (categoryId) {
-    conditions.push(`a.category_id = $${idx}`);
-    params.push(categoryId);
+  if (Array.isArray(categoryIds) && categoryIds.length > 0) {
+    conditions.push(`a.category_id = ANY($${idx})`);
+    params.push(categoryIds);
     idx += 1;
   }
 
