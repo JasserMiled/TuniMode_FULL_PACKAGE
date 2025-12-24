@@ -25,6 +25,10 @@ import { queryKeys } from "@/src/services/queryKeys";
 import { sanitizeText } from "@/src/utils/sanitize";
 
 export default function OrderDetailPage() {
+  type ListingWithReviews = Listing & {
+    sellerRating?: number | null;
+    sellerReviewsCount?: number | null;
+  };
   const params = useParams<{ id: string }>();
   const { user } = useAuth();
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +94,7 @@ export default function OrderDetailPage() {
     enabled: Boolean(order?.listingId),
   });
 
-  const listing = listingQuery.data ?? null;
+  const listing = (listingQuery.data ?? null) as ListingWithReviews | null;
   const isListingLoading = listingQuery.isFetching;
   const listingError = listingQuery.error
     ? resolveListingErrorMessage(extractError(listingQuery.error))
