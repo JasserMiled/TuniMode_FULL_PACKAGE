@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+
 import { listingsClient, type ColorOption } from "@/src/services/listingsClient";
 import ColorMultiSelect from "@/src/components/ColorMultiSelect";
 import SizeMultiSelect from "@/src/components/SizeMultiSelect";
 import Button from "@/src/components/Button";
-
+import { useEffect, useRef,useState } from "react";
 export type QuickFiltersSelection = {
   city?: string | null;
   minPrice?: number | null;
@@ -68,7 +68,7 @@ export default function QuickFiltersDialog({
   const [colorsError, setColorsError] = useState<string | null>(null);
 const [categoryOpen, setCategoryOpen] = useState(false);
 const [categoryPath, setCategoryPath] = useState<Category[]>([]);
-
+const categoryRef = useRef<HTMLDivElement | null>(null);
   // Charger les catégories au premier open
   useEffect(() => {
     if (!open) return;
@@ -153,7 +153,41 @@ const [categoryPath, setCategoryPath] = useState<Category[]>([]);
       setDelivery(initialSelection.deliveryAvailable ?? null);
     }
   }, [open, initialSelection]);
+  
+  useEffect(() => {
+  if (!categoryOpen) return;
 
+  const handleClickOutside = (event: MouseEvent) => {
+    if (
+      categoryRef.current &&
+      !categoryRef.current.contains(event.target as Node)
+    ) {
+      setCategoryOpen(false);
+    }
+  };
+
+  document.addEventListener("mousedown", handleClickOutside);
+
+  return () => {
+    document.removeEventListener("mousedown", handleClickOutside);
+  };
+}, [categoryOpen]);
+
+useEffect(() => {
+  if (!open) return;
+
+  const handleKeyDown = (event: KeyboardEvent) => {
+    if (event.key === "Escape") {
+      onClose();
+    }
+  };
+
+  document.addEventListener("keydown", handleKeyDown);
+
+  return () => {
+    document.removeEventListener("keydown", handleKeyDown);
+  };
+}, [open, onClose]);
   if (!open) return null;
 
   const handleApply = () => {
@@ -205,7 +239,10 @@ const [categoryPath, setCategoryPath] = useState<Category[]>([]);
   const flatCats = flatCategories(categories);
 
   return (
-<div className="fixed inset-0 z-40 flex items-end md:items-center justify-center bg-black/40 p-3 md:p-0">
+  <div
+    className="fixed inset-0 z-40 flex items-end md:items-center justify-center bg-black/40 p-3 md:p-0"
+    onClick={onClose}   // 👈 CLICK OUTSIDE = CLOSE
+  >
 <div
   className="
     w-[90vw] max-w-md md:max-w-lg
@@ -213,6 +250,7 @@ const [categoryPath, setCategoryPath] = useState<Category[]>([]);
     max-h-[calc(100dvh-1.5rem)]
     mb-[env(safe-area-inset-bottom)]
   "
+  onClick={(e) => e.stopPropagation()} // 👈 empêche la fermeture
 >
 
         {/* Content */}
@@ -222,7 +260,7 @@ const [categoryPath, setCategoryPath] = useState<Category[]>([]);
           {/* CATEGORIE */}
 
 {/* CATEGORIE */}
-<section className="relative">
+<section ref={categoryRef} className="relative">
   {/* Bouton fermer */}
 <button
   onClick={onClose}
