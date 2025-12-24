@@ -532,7 +532,7 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
       {sellerReviewsCount > 0 && (
         <>
           <RatingStars
-            rating={listing.sellerRating}
+            rating={listing.sellerRating ?? 0}
             size="sm"
           />
           <span className="text-xs text-gray-500">
