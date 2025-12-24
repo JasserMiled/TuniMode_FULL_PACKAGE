@@ -493,7 +493,7 @@ const sellerRating = listing?.sellerRating ?? 0;
                 {/* ================================================= */}
                 {/* INFOS + ACTIONS (BOUTONS À DROITE, items-start) */}
                 {/* ================================================= */}
-<div className="flex justify-between items-start gap-6">
+<div className="flex flex-col md:flex-row md:justify-between items-start gap-6">
 
                   {/* ===== INFOS (GAUCHE) ===== */}
                   <div className="space-y-3">
@@ -558,7 +558,7 @@ const sellerRating = listing?.sellerRating ?? 0;
                       <p>
                         Type :{" "}
                         <span className="text-gray-800 font-medium">
-                          {isOfferOrder ? "Commande avec offre" : "Commande classique"}
+                          {isOfferOrder ? "Offre" : "Classique"}
                         </span>
                       </p>
 
@@ -603,7 +603,7 @@ const sellerRating = listing?.sellerRating ?? 0;
                   </div>
 
                   {/* ===== ACTIONS (DROITE – ZONE ROUGE) ===== */}
-<div className="flex flex-col gap-2 min-w-[180px]">
+<div className="flex flex-col gap-2 w-full md:min-w-[180px] md:w-auto">
   {renderActions()}
 </div>
                 </div>
