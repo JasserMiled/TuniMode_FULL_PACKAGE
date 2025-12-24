@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/src/components/Button";
 import RatingStars from "@/src/components/RatingStars";
 import { authClient } from "@/src/services/authClient";
 import { sanitizeText } from "@/src/utils/sanitize";
+import { Cog6ToothIcon } from "@heroicons/react/24/solid";
 
 type Props = {
   clientId: number;
@@ -35,9 +36,10 @@ export default function ClientCard({
   const [clientName, setClientName] = useState<string>(sanitizeText(name));
   const [clientAvatar, setClientAvatar] = useState<string | null>(avatarUrl ?? null);
   const [clientRating, setClientRating] = useState<number | null>(rating ?? null);
-  const [clientReviews, setClientReviews] = useState<number>(reviewsCount ?? 0);
+  const [clientReviews, setClientReviews] = useState<number>(reviewsCount);
   const [clientAddress, setClientAddress] = useState<string>(sanitizeText(address));
 
+  /* Fetch profile */
   useEffect(() => {
     authClient.fetchUserProfile(clientId).then((profile) => {
       setClientName(sanitizeText(profile.name));
@@ -48,16 +50,24 @@ export default function ClientCard({
     });
   }, [clientId]);
 
+  /* Sync props updates */
   useEffect(() => {
     setClientName((prev) => sanitizeText(name) || prev);
     setClientAvatar(avatarUrl ?? null);
     setClientRating(rating ?? null);
     setClientReviews(reviewsCount ?? 0);
     setClientAddress((prev) => sanitizeText(address) || prev);
-  }, [address, avatarUrl, name, rating, reviewsCount]);
+  }, [name, avatarUrl, rating, reviewsCount, address]);
 
   const goToClientProfile = () => {
     router.push(`/profile/${clientId}`);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      goToClientProfile();
+    }
   };
 
   return (
@@ -65,15 +75,47 @@ export default function ClientCard({
       role="button"
       tabIndex={0}
       onClick={goToClientProfile}
-      className={`bg-white rounded-xl shadow-md flex items-center justify-between ${padding} cursor-pointer`}
+      onKeyDown={handleKeyDown}
+      className={`
+        relative
+        bg-white rounded-xl shadow-md
+        flex items-center justify-between
+        ${padding}
+        cursor-pointer
+      `}
     >
+      {/* ⚙️ MOBILE ONLY */}
+      {showEditButton && (
+        <button
+          className="
+            sm:hidden
+            absolute top-3 right-3
+            z-10
+            text-[#660033]
+            hover:opacity-80
+          "
+          aria-label="Modifier le profil"
+          onClick={(event) => {
+            event.stopPropagation();
+            router.push("/account/settings");
+          }}
+        >
+          <Cog6ToothIcon className="w-6 h-6" />
+        </button>
+      )}
+
+      {/* LEFT CONTENT */}
       <div className="flex items-center gap-4">
         <div
           className="rounded-full bg-neutral-200 overflow-hidden flex items-center justify-center"
           style={{ width: avatarSize, height: avatarSize }}
         >
           {clientAvatar ? (
-            <img src={clientAvatar} className="w-full h-full object-cover" />
+            <img
+              src={clientAvatar}
+              alt={clientName}
+              className="w-full h-full object-cover"
+            />
           ) : (
             <span className="text-3xl">👤</span>
           )}
@@ -82,26 +124,27 @@ export default function ClientCard({
         <div>
           <h1 className="font-semibold">{clientName}</h1>
 
-        {clientRating !== null ? (
-          <div className="flex items-center gap-2 text-sm text-neutral-600">
-            <RatingStars rating={clientRating} />
-            <span>({clientReviews} avis)</span>
-          </div>
-        ) : (
-          <p className="text-neutral-500">Aucun avis</p>
-        )}
+          {clientRating !== null ? (
+            <div className="flex items-center gap-2 text-sm text-neutral-600">
+              <RatingStars rating={clientRating} />
+              <span>({clientReviews} avis)</span>
+            </div>
+          ) : (
+            <p className="text-neutral-500">Aucun avis</p>
+          )}
 
-        <p className="text-neutral-500">
-          📍 {clientAddress || "Adresse non renseignée"}
-        </p>
-      </div>
+          <p className="text-neutral-500">
+            📍 {clientAddress || "Adresse non renseignée"}
+          </p>
+        </div>
       </div>
 
+      {/* DESKTOP ONLY */}
       {showEditButton && (
         <Button
           variant="secondary"
           size="sm"
-          className="px-4 py-2"
+          className="hidden sm:flex px-4 py-2"
           onClick={(event) => {
             event.stopPropagation();
             router.push("/account/settings");

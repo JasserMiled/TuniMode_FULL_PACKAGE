@@ -176,7 +176,6 @@ const {
   const filterPills: FilterPill[] = [
     { key: "category", label: "Catégorie", active: !!filters.categoryId },
     { key: "sizes", label: "Taille", active: (filters.sizes?.length ?? 0) > 0 },
-    { key: "brand", label: "Marque", active: false, disabled: true },
     { key: "condition", label: "État", active: false, disabled: true },
     { key: "colors", label: "Couleur", active: (filters.colors?.length ?? 0) > 0 },
     {
@@ -184,7 +183,6 @@ const {
       label: "Prix",
       active: filters.minPrice !== undefined || filters.maxPrice !== undefined,
     },
-    { key: "material", label: "Matière", active: false, disabled: true },
     { key: "sort", label: "Classer par", active: false, disabled: true },
   ];
 
@@ -200,23 +198,35 @@ const {
           <h1 className="text-2xl font-bold text-neutral-900">
             Résultats de recherche
           </h1>
-          <p className="text-sm text-neutral-600">
-            Résultats pour : <span className="font-semibold">{safeQueryLabel}</span>
-          </p>
         </div>
 
         <div className="bg-white border border-neutral-200 rounded-xl px-4 py-4 shadow-sm space-y-4">
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             {filterPills.map((pill) => (
               <button
+			    className="
+    inline-flex items-center gap-2 rounded-full
+    border border-[#660033]
+    bg-[#F7E6ED] px-3 py-1 text-sm font-semibold
+    text-[#660033]
+    transition-colors duration-150
+    hover:bg-[#F2D9E3]
+    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#660033]/30
+  "
                 key={pill.key}
                 onClick={!pill.disabled ? openFilters : undefined}
                 disabled={pill.disabled}
-                className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition ${
-                  pill.active
-                    ? "border-[#00A0B0] bg-[#E0F7FA] text-[#005B63]"
-                    : "border-neutral-300 bg-white text-neutral-700 hover:border-[#00A0B0] hover:text-[#005B63]"
-                } ${pill.disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
+className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold
+  transition-colors duration-150
+  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#660033]/30
+  ${
+    pill.active
+      ? "border-[#660033] bg-[#F7E6ED] text-[#660033]"
+      : "border-neutral-300 bg-white text-neutral-700 hover:border-[#660033] hover:text-[#660033]"
+  }
+  ${pill.disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
+`}
+
               >
                 <span>{pill.label}</span>
                 <span className="text-neutral-400">⌄</span>
@@ -230,27 +240,16 @@ const {
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="relative flex-1 min-w-[200px] sm:min-w-[260px]">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400">
-                  🔍
-                </span>
-                <input
-                  value={queryInput}
-                  onChange={(e) => setQueryInput(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleQuerySubmit()}
-                  placeholder="Rechercher dans les résultats"
-                  className="w-full rounded-full border border-neutral-200 bg-white pl-9 pr-3 py-2 text-sm text-neutral-800 shadow-inner focus:outline-none focus:ring-2 focus:ring-[#00A0B0]"
-                />
-              </div>
+
               <button
                 onClick={handleQuerySubmit}
-                className="px-4 py-2 text-sm font-semibold text-white bg-[#00A0B0] rounded-full hover:bg-[#008A97] transition"
+                className="px-4 py-2 text-sm font-semibold text-white bg-[#660033] rounded-sm hover:bg-[#520026] transition"
               >
                 Mettre à jour
               </button>
               <button
                 onClick={handleClearFilters}
-                className="text-sm font-semibold text-[#007C89] hover:underline whitespace-nowrap"
+                className="text-sm font-semibold text-[#660033] hover:underline whitespace-nowrap"
               >
                 Effacer les filtres
               </button>

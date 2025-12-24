@@ -142,25 +142,42 @@ export default function ActiveFiltersSummary({ filters, onRemove }: ActiveFilter
     return <p className="text-sm text-neutral-500">Aucun filtre appliqué.</p>;
   }
 
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      {activeFilters.map((filter) => (
-        <span
-          key={filter.key}
-          className="inline-flex items-center gap-2 rounded-full border border-[#0097A7]/30 bg-[#E0F7FA] px-3 py-1.5 text-sm text-neutral-800 shadow-sm"
-        >
-          <span className="font-semibold">{filter.value}</span>
-          {onRemove ? (
-            <button
-              onClick={() => onRemove(filter.key)}
-              className="text-neutral-500 hover:text-neutral-800 transition"
-              aria-label={`Supprimer le filtre ${filter.label}`}
-            >
-              ✕
-            </button>
-          ) : null}
-        </span>
-      ))}
-    </div>
-  );
+ return (
+  <div className="flex flex-wrap items-center gap-2">
+    {activeFilters.map((filter) => (
+      <span
+        key={filter.key}
+        className="
+          inline-flex items-center gap-2 rounded-full
+          border border-[#660033]
+          bg-[#F7E6ED]
+          px-3 py-1.5 text-sm font-semibold
+          text-[#660033]
+          shadow-sm
+          transition-colors duration-150
+        "
+      >
+        <span>{filter.value}</span>
+
+        {onRemove ? (
+          <button
+            onClick={() => onRemove(filter.key)}
+            className="
+              ml-1
+              text-[#660033]
+              hover:text-[#520026]
+              transition-colors
+              focus-visible:outline-none
+              focus-visible:ring-2 focus-visible:ring-[#660033]/30
+            "
+            aria-label={`Supprimer le filtre ${filter.label}`}
+          >
+            ✕
+          </button>
+        ) : null}
+      </span>
+    ))}
+  </div>
+);
+
 }

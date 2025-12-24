@@ -462,9 +462,11 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
   <div className="bg-gray-50 rounded-2xl p-4 space-y-3">
 
     {listing && !listing.isDeleted ? (
-      <div className="max-w-[240px] scale-[0.9] origin-top">
-        <ListingCard listing={listing} />
-      </div>
+<div className="flex justify-center md:justify-start">
+  <div className="max-w-[240px] scale-[0.9] origin-top">
+    <ListingCard listing={listing} />
+  </div>
+</div>
     ) : (
       <p className="text-sm text-gray-600">
         {listingError ??
@@ -511,6 +513,30 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
 
                     {/* Infos verticales */}
                     <div className="space-y-1 text-sm text-gray-600">
+					   {user?.role === "client" && sellerUserId && (
+    <div className="flex items-center gap-2 flex-wrap">
+      <span className="text-gray-600">Vendeur :</span>
+
+      <UserRatingLink
+        userId={sellerUserId}
+        fallbackName={safeSellerName}
+        className="font-medium text-[#036BC3]"
+      />
+
+      {/* ⭐ Afficher étoiles UNIQUEMENT si avis > 0 */}
+      {listing?.sellerReviewsCount > 0 && (
+        <>
+          <RatingStars
+            rating={listing.sellerRating}
+            size="sm"
+          />
+          <span className="text-xs text-gray-500">
+            ({listing.sellerReviewsCount} avis)
+          </span>
+        </>
+      )}
+    </div>
+  )}
                       <p>
                         Référence commande :{" "}
                         <span className="text-gray-800 font-medium">
@@ -564,6 +590,7 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
                             : "Retrait"}
                         </span>
                       </p>
+					
 
 
                     </div>
@@ -573,45 +600,6 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
 <div className="flex flex-col gap-2 min-w-[180px]">
   {renderActions()}
 </div>
-                </div>
-
-                {/* ===================== */}
-                {/* CLIENT / VENDEUR */}
-                {/* ===================== */}
-                <div className="border-t pt-4">
-                  {user?.role === "seller" && (
-                    <>
-                      <p className="font-semibold mb-3">Client</p>
-                      {order.clientId ? (
-                        <UserRatingLink
-                          userId={order.clientId}
-                          fallbackName={safeClientName}
-                          className="text-base"
-                        />
-                      ) : (
-                        <p className="text-sm text-gray-600">
-                          Client introuvable.
-                        </p>
-                      )}
-                    </>
-                  )}
-
-                  {user?.role === "client" && (
-                    <>
-                      <p className="font-semibold mb-3">Vendeur</p>
-                      {sellerUserId ? (
-                        <UserRatingLink
-                          userId={sellerUserId}
-                          fallbackName={safeSellerName}
-                          className="text-base"
-                        />
-                      ) : (
-                        <p className="text-sm text-gray-600">
-                          Vendeur introuvable.
-                        </p>
-                      )}
-                    </>
-                  )}
                 </div>
 
                 {/* ===================== */}

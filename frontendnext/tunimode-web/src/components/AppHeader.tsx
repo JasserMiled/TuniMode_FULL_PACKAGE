@@ -369,6 +369,17 @@ const MobileHeader = () => (
             >
               <MdShoppingBag className="text-xl text-white" />
             </Link>
+			
+			    {/* ➕ ADD LISTING (CLIENT ONLY) */}
+    {canCreateListing  && (
+      <button
+        onClick={() => setListingModalOpen(true)}
+        aria-label="Ajouter un article"
+        className="w-10 h-10 flex items-center justify-center rounded-md hover:bg-[#4A121A]"
+      >
+        <MdAddBox className="text-xl text-white" />
+      </button>
+    )}
 
             <button
               onClick={() => setUserDrawerOpen(true)}
@@ -514,20 +525,6 @@ href={`/profile/${user.id}`}
               </Link>
             </li>
 
-            {!isDesktop && (
-              <li>
-                <button
-                  onClick={() => {
-                    setListingModalOpen(true);
-                    setUserDrawerOpen(false);
-                  }}
-                  className="flex items-center gap-3 w-full px-4 py-3 hover:bg-neutral-100 text-blue-700 font-medium"
-                >
-                  <MdAddBox className="text-xl" />
-                  Ajouter une annonce
-                </button>
-              </li>
-            )}
           </>
         )}
 
