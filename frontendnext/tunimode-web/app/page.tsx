@@ -121,6 +121,43 @@ function HomePageContent() {
       >
         <div className="w-full h-full bg-black/20"></div>
       </section>
+{/* ✅ CATEGORIES */} 
+
+{/* ✅ CATEGORIES */} 
+<section className="w-full mt-12 relative z-10 px-4 sm:px-6">
+  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
+    {[
+      { image: "/categories/femme.png", category: "femmes"  },
+      { image: "/categories/homme.png", category: "hommes"},
+      { image: "/categories/enfant.png", category: "enfant"},
+      { image: "/categories/maison.png", category: "Maison & Déco"},
+    ].map((item) => (
+      <Link
+        key={item.category}
+        href={`/search/results?category=${encodeURIComponent(item.category)}`}
+        className="group relative block overflow-hidden rounded-xl"
+      >
+        {/* Image avec ratio fixe */}
+        <div className="relative aspect-[4/3] w-full">
+          <img
+            src={item.image}
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+        </div>
+
+        {/* Overlay */}
+        <div className="absolute inset-0 bg-black/30 group-hover:bg-black/40 transition" />
+
+        {/* Label */}
+        <div className="absolute inset-0 flex items-center justify-center">
+          <span className="text-white text-lg sm:text-xl font-semibold tracking-wide text-center px-2">
+          </span>
+        </div>
+      </Link>
+    ))}
+  </div>
+</section>
+
 
       {/* ✅ LISTINGS */}
       <section className="w-full px-6 pt-16 pb-12">
