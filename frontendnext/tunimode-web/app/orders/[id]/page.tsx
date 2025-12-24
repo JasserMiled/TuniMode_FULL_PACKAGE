@@ -395,6 +395,7 @@ const renderActions = () => {
   const isOfferOrder = order?.orderType === "OFFER_ORDER";
   const referenceTotal = order?.defaultTotalAmount ?? order?.totalAmount ?? 0;
   const proposedTotal = order?.proposedTotalAmount ?? order?.totalAmount ?? 0;
+  const sellerReviewsCount = listing?.sellerReviewsCount ?? 0;
   const getInitials = (name?: string | null) => {
     if (!name) return "?";
 
@@ -528,14 +529,14 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
       />
 
       {/* ⭐ Afficher étoiles UNIQUEMENT si avis > 0 */}
-      {listing?.sellerReviewsCount > 0 && (
+      {sellerReviewsCount > 0 && (
         <>
           <RatingStars
             rating={listing.sellerRating}
             size="sm"
           />
           <span className="text-xs text-gray-500">
-            ({listing.sellerReviewsCount} avis)
+            ({sellerReviewsCount} avis)
           </span>
         </>
       )}
