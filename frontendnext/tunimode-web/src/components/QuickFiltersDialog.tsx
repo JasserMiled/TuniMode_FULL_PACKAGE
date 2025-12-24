@@ -198,16 +198,6 @@ const [categoryPath, setCategoryPath] = useState<Category[]>([]);
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40">
 <div className="w-[90vw] max-w-md md:max-w-lg bg-[#F7F7FB] rounded-xl shadow-lg flex flex-col max-h-[90vh]">
-        {/* Header */}
-        <div className="px-5 py-3 border-b border-neutral-200 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Filtres rapides</h2>
-          <button
-            onClick={onClose}
-            className="text-neutral-500 hover:text-neutral-800 text-xl"
-          >
-            X
-          </button>
-        </div>
 
         {/* Content */}
         <div className="px-5 py-4 overflow-y-auto space-y-5">
@@ -217,6 +207,23 @@ const [categoryPath, setCategoryPath] = useState<Category[]>([]);
 
 {/* CATEGORIE */}
 <section className="relative">
+  {/* Bouton fermer */}
+<button
+  onClick={onClose}
+  aria-label="Fermer"
+  className="
+    absolute
+    -top-1
+    -right-1
+    text-neutral-400
+    hover:text-neutral-700
+    text-xl
+    leading-none
+  "
+>
+  X
+</button>
+
   <p className="text-sm font-semibold mb-1">Catégorie</p>
 
   {/* Champ fermé (look select) */}
@@ -419,34 +426,33 @@ const [categoryPath, setCategoryPath] = useState<Category[]>([]);
         </div>
 
         {/* Footer */}
-        <div className="px-5 pb-4 pt-2 border-t border-neutral-200 flex flex-col gap-2">
-          <button
-            className="w-full bg-[#660033] text-white text-sm font-semibold py-2 rounded-sm hover:bg-[#520026] transition"
-            onClick={handleApply}
-          >
-            Appliquer les filtres
-          </button>
+     <div className="px-5 pb-4 pt-2 border-t border-neutral-200 flex gap-3">
+  <button
+    className="w-full bg-[#660033] text-white text-sm font-semibold py-2 rounded-sm hover:bg-[#520026] transition"
+    onClick={handleApply}
+  >
+    Appliquer
+  </button>
 
-<Button
-  variant="secondary"
-  onClick={handleReset}
-  className="
-    w-full
-    py-1.5
-    text-sm
-    font-semibold
-    rounded-sm
-    border border-orange-400
-    text-orange-600
-    hover:bg-orange-50
-    hover:text-orange-700
-    transition
-  "
->
-  Réinitialiser
-</Button>
-
-        </div>
+  <Button
+    variant="secondary"
+    onClick={handleReset}
+    className="
+      w-full
+      py-2
+      text-sm
+      font-semibold
+      rounded-sm
+      border border-orange-400
+      text-orange-600
+      hover:bg-orange-50
+      hover:text-orange-700
+      transition
+    "
+  >
+    Réinitialiser
+  </Button>
+</div>
       </div>
     </div>
   );
