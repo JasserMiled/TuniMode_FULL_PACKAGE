@@ -222,21 +222,30 @@ useEffect(() => {
     );
   };
 
-  const flatCategories = (tree: Category[]): Category[] => {
-    const res: Category[] = [];
-    const walk = (nodes: Category[], prefix = "") => {
-      for (const c of nodes) {
-        res.push({ ...c, name: prefix ? `${prefix} › ${c.name}` : c.name });
-        if (c.children && c.children.length > 0) {
-          walk(c.children, `${c.name}`);
-        }
+  const findCategoryPath = (
+    nodes: Category[],
+    targetId: number,
+    trail: Category[] = []
+  ): Category[] | null => {
+    for (const node of nodes) {
+      if (node.id === targetId) return [...trail, node];
+      if (node.children?.length) {
+        const found = findCategoryPath(node.children, targetId, [...trail, node]);
+        if (found) return found;
       }
-    };
-    walk(tree);
-    return res;
+    }
+    return null;
   };
 
-  const flatCats = flatCategories(categories);
+  useEffect(() => {
+    if (!open) return;
+    if (!categoryId) {
+      setCategoryPath([]);
+      return;
+    }
+    const path = findCategoryPath(categories, categoryId);
+    setCategoryPath(path ?? []);
+  }, [open, categories, categoryId]);
 
   return (
   <div
@@ -338,10 +347,10 @@ useEffect(() => {
           key={cat.id}
           className="w-full flex items-center justify-between px-3 py-2 text-sm hover:bg-neutral-100"
           onClick={() => {
+            setCategoryId(cat.id);
             if (cat.children && cat.children.length > 0) {
               setCategoryPath((p) => [...p, cat]);
             } else {
-              setCategoryId(cat.id);
               setCategoryPath((p) => [...p, cat]);
               setCategoryOpen(false);
             }
