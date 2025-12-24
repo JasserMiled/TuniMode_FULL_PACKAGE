@@ -478,7 +478,7 @@ const MobileHeader = () => (
   >
     <nav className="py-4">
       <ul className="space-y-1">
-
+ 
         <li>
           <Link
 href={`/profile/${user.id}`}
