@@ -131,6 +131,15 @@ const [categoryPath, setCategoryPath] = useState<Category[]>([]);
 
     setColors((prev) => prev.filter((c) => colorOptions.some((color) => color.name === c)));
   }, [open, colorOptions]);
+  
+  useEffect(() => {
+  if (!open) return;
+  const prev = document.body.style.overflow;
+  document.body.style.overflow = "hidden";
+  return () => {
+    document.body.style.overflow = prev;
+  };
+}, [open]);
 
   useEffect(() => {
     if (open) {
@@ -196,8 +205,15 @@ const [categoryPath, setCategoryPath] = useState<Category[]>([]);
   const flatCats = flatCategories(categories);
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40">
-<div className="w-[90vw] max-w-md md:max-w-lg bg-[#F7F7FB] rounded-xl shadow-lg flex flex-col max-h-[90vh]">
+<div className="fixed inset-0 z-40 flex items-end md:items-center justify-center bg-black/40 p-3 md:p-0">
+<div
+  className="
+    w-[90vw] max-w-md md:max-w-lg
+    bg-[#F7F7FB] rounded-xl shadow-lg flex flex-col
+    max-h-[calc(100dvh-1.5rem)]
+    mb-[env(safe-area-inset-bottom)]
+  "
+>
 
         {/* Content */}
         <div className="px-5 py-4 overflow-y-auto space-y-5">

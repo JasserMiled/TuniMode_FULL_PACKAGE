@@ -39,10 +39,10 @@ import { ArrowRightOnRectangleIcon } from "@heroicons/react/24/solid";
 /* ================= HAMBURGER ICON ================= */
 function HamburgerIcon() {
   return (
-    <div className="flex flex-col items-center gap-[3px]">
-      <span className="block w-6 h-[2px] bg-white  rounded-full" />
-      <span className="block w-6 h-[2px] bg-white  rounded-full" />
-      <span className="block w-6 h-[2px] bg-white  rounded-full" />
+    <div className="flex flex-col items-center gap-[3px] text-current">
+      <span className="block w-6 h-[2px] bg-current rounded-full" />
+      <span className="block w-6 h-[2px] bg-current rounded-full" />
+      <span className="block w-6 h-[2px] bg-current rounded-full" />
     </div>
   );
 }
@@ -168,7 +168,7 @@ useEffect(() => {
   };
 
   const drawerLinks = [
-    { href: "/", label: "Accueil", Icon: MdHome },
+    { href: "/", label: "Accueil", Icon: MdHome  },
     { href: "/about", label: "À propos", Icon: MdInfo },
     { href: "/terms", label: "Conditions d'utilisation", Icon: MdDescription },
     { href: "/contact", label: "Contact", Icon: MdContactMail },
@@ -458,7 +458,7 @@ const MobileHeader = () => (
                   onClick={() => setNavDrawerOpen(false)}
                   className="flex items-center gap-3 px-4 py-3 hover:bg-neutral-100"
                 >
-                  <Icon className="text-xl text-neutral-600" />
+                  <Icon className="text-xl text-current" />
                   {label}
                 </Link>
               </li>
