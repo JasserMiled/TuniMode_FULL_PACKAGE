@@ -446,6 +446,7 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
     setIsSubmittingReview(false);
   }
 };
+const sellerRating = listing?.sellerRating ?? 0;
 
  return (
   <Protected>
@@ -529,17 +530,17 @@ const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
       />
 
       {/* ⭐ Afficher étoiles UNIQUEMENT si avis > 0 */}
-      {sellerReviewsCount > 0 && (
-        <>
-          <RatingStars
-            rating={listing.sellerRating ?? 0}
-            size="sm"
-          />
-          <span className="text-xs text-gray-500">
-            ({sellerReviewsCount} avis)
-          </span>
-        </>
-      )}
+{sellerReviewsCount > 0 && (
+  <>
+    <RatingStars
+      rating={sellerRating}
+      size="sm"
+    />
+    <span className="text-xs text-gray-500">
+      ({sellerReviewsCount} avis)
+    </span>
+  </>
+)}
     </div>
   )}
                       <p>

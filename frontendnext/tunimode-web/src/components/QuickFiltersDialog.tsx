@@ -428,7 +428,6 @@ const [categoryPath, setCategoryPath] = useState<Category[]>([]);
           </button>
 
 <Button
-  size=""
   variant="secondary"
   onClick={handleReset}
   className="

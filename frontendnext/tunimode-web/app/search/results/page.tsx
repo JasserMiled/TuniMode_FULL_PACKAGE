@@ -204,15 +204,7 @@ const {
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             {filterPills.map((pill) => (
               <button
-			    className="
-    inline-flex items-center gap-2 rounded-full
-    border border-[#660033]
-    bg-[#F7E6ED] px-3 py-1 text-sm font-semibold
-    text-[#660033]
-    transition-colors duration-150
-    hover:bg-[#F2D9E3]
-    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#660033]/30
-  "
+			  
                 key={pill.key}
                 onClick={!pill.disabled ? openFilters : undefined}
                 disabled={pill.disabled}
