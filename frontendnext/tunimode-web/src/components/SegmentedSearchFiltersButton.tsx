@@ -11,7 +11,7 @@ export default function SegmentedSearchFiltersButton({
       onMouseDown={(e) => e.preventDefault()}
       onClick={onOpenFilters}
       className="
-        h-[40px]
+        h-[32px]
         px-6
         flex items-center justify-center gap-2
         rounded-r-sm

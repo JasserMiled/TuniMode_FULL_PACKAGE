@@ -197,12 +197,12 @@ useEffect(() => {
         </button>
       )}
 
-      <div className="max-w-9xl mx-auto px-4 py-0.5 pl-24 pr-24 flex items-center justify-center gap-3">
+      <div className="max-w-9xl mx-auto px-4 py-2 pl-24 pr-24 flex items-center justify-center gap-3">
         <Link href="/" className="flex items-center">
-          <img src="/tunimode_logo.svg" alt="TuniMode" className="h-6 w-auto" />
+          <img src="/tunimode_logo.svg" alt="TuniMode" className="h-8 w-auto" />
         </Link>
 
- <div className="flex items-stretch h-10">
+ <div className="flex items-stretch h-8">
   {/* INPUT + LOUPE */}
 <div className="relative flex items-center bg-white rounded-l-sm overflow-hidden h-full focus-within:ring-1 focus-within:ring-[#5A1620]">
   {/* INPUT */}
@@ -249,7 +249,7 @@ useEffect(() => {
   />
 </div>
 {user && (
-<div className="flex items-center rounded-md  px-3 py-1.5 ">
+<div className="flex items-center rounded-md  px-3">
   {/* FAVORIS */}
   <Link
     href="/favorites"
@@ -347,7 +347,7 @@ const MobileHeader = () => (
         <img
           src="/tunimode_logo.svg"
           alt="TuniMode"
-          className="h-5 w-auto"
+          className="h-6 w-auto"
         />
       </Link>
 
@@ -395,7 +395,7 @@ const MobileHeader = () => (
 
     {/* ===== ROW 2 : SEARCH BAR ===== */}
     <div className="px-4 pb-3">
-      <div className="flex items-stretch h-10">
+      <div className="flex items-stretch h-8">
         <div className="relative flex items-center bg-white rounded-l-sm overflow-hidden h-full w-full focus-within:ring-1 focus-within:ring-[#5A1620]">
           <input
             ref={inputRef}

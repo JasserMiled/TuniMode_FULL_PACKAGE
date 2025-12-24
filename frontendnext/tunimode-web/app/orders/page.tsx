@@ -439,7 +439,8 @@ export default function OrdersPage() {
             return (
               <div
                 key={order.id}
-                className="bg-gray-100 rounded-xl p-4 mb-4 shadow hover:shadow-md"
+                  onClick={() => router.push(`/orders/${order.id}`)}
+  className="bg-gray-100 rounded-xl p-4 mb-4 shadow hover:shadow-md cursor-pointer"
               >
                 {/* RESPONSIVE LAYOUT */}
                 <div className="flex flex-col lg:flex-row gap-4">
@@ -447,9 +448,12 @@ export default function OrdersPage() {
                   <div className="order-1 lg:order-2 w-full lg:w-[120px] flex items-start lg:items-center justify-center lg:justify-end">
                     <div onClick={(e) => e.stopPropagation()}>
                       {listing ? (
-                        <div className="w-[100px] shrink-0">
-                          <ListingCard listing={listing} compact />
-                        </div>
+<div
+  className="w-[100px] shrink-0"
+  onClick={(e) => e.stopPropagation()}
+>
+  <ListingCard listing={listing} compact />
+</div>
                       ) : (
                         <div className="text-sm text-gray-500 italic">
                           Annonce supprimée
@@ -461,10 +465,7 @@ export default function OrdersPage() {
                   {/* INFOS + BUTTONS */}
                   <div className="order-2 lg:order-1 flex-1 min-w-0 flex flex-col justify-center">
                     {/* Header only clickable (avoid mobile tap hijack) */}
-                    <div
-                      className="flex items-center gap-2 flex-wrap cursor-pointer"
-                      onClick={() => router.push(`/orders/${order.id}`)}
-                    >
+<div className="flex items-center gap-2 flex-wrap">
                       <p className="font-semibold">{safeListingTitle}</p>
                       <span
                         className={`px-3 py-1 rounded-full text-xs font-semibold ${statusColor(
@@ -487,12 +488,17 @@ export default function OrdersPage() {
                       >
                         {order.clientId ? (
                           <>
+						  <div
+  className="text-sm mt-1 inline-flex items-center gap-1"
+  onClick={(e) => e.stopPropagation()}
+>
                             <span className="text-gray-600">Client :</span>
                             <UserRatingLink
                               userId={order.clientId}
                               fallbackName={safeClientName}
                               className="inline-flex items-center gap-1 underline"
                             />
+							</div>
                           </>
                         ) : (
                           <span className="text-gray-400 italic">
@@ -508,12 +514,17 @@ export default function OrdersPage() {
                       >
                         {order.sellerId ? (
                           <>
+						  <div
+  className="text-sm mt-1 inline-flex items-center gap-1"
+  onClick={(e) => e.stopPropagation()}
+>
                             <span className="text-gray-600">Vendeur :</span>
                             <UserRatingLink
                               userId={order.sellerId}
                               fallbackName={safeSellerName}
                               className="inline-flex items-center gap-1 underline"
                             />
+							</div>
                           </>
                         ) : (
                           <span className="text-gray-400 italic">
