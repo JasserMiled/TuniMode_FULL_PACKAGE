@@ -117,7 +117,7 @@ const listingUpdateSchema = listingCreateSchema.partial().extend({
   status: z.preprocess((val) => {
     if (val === undefined || val === null) return val;
     return String(val).toLowerCase();
-  }, z.enum(["active", "paused", "deleted"]).optional()),
+  }, z.enum(["active", "paused", "deleted", "sold"]).optional()),
 });
 
 /* -------------------- GET /api/listings -------------------- */
