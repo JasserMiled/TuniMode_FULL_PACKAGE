@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-
+import OrderCard from "@/src/components/OrderCard";
+import OfferCard from "@/src/components/OfferCard";
 import { Offer } from "@/src/models/Offer";
 import { Order } from "@/src/models/Order";
 import { Protected } from "@/src/components/app/Protected";
@@ -602,188 +603,19 @@ useEffect(() => {
                 </div>
               )}
 
-              {displayedOrders.map((order) => {
-            const listing = listingsMap[order.listingId];
-            const safeListingTitle = sanitizeText(order.listingTitle);
-            const safeClientName = sanitizeText(order.clientName);
-            const safeSellerName = sanitizeText(order.sellerName);
-            const isOfferOrder = order.orderType === "OFFER_ORDER";
-            const referenceTotal = order.defaultTotalAmount ?? order.totalAmount;
-            const proposedTotal = order.proposedTotalAmount ?? order.totalAmount;
-
-            return (
-              <div
-                key={order.id}
-                  onClick={() => router.push(`/orders/${order.id}`)}
-  className="bg-gray-100 rounded-xl p-4 mb-4 shadow hover:shadow-md cursor-pointer"
-              >
-                {/* RESPONSIVE LAYOUT */}
-                <div className="flex flex-col lg:flex-row gap-4">
-                  {/* LISTING (TOP on mobile) */}
-                  <div className="order-1 lg:order-2 w-full lg:w-[120px] flex items-start lg:items-center justify-center lg:justify-end">
-                    <div onClick={(e) => e.stopPropagation()}>
-                      {listing ? (
-<div
-  className="w-[100px] shrink-0"
-  onClick={(e) => e.stopPropagation()}
->
-  <ListingCard listing={listing} compact />
-</div>
-                      ) : (
-                        <div className="text-sm text-gray-500 italic">
-                          Annonce supprimée
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* INFOS + BUTTONS */}
-                  <div className="order-2 lg:order-1 flex-1 min-w-0 flex flex-col justify-center">
-                    {/* Header only clickable (avoid mobile tap hijack) */}
-<div className="flex items-center gap-2 flex-wrap">
-                      <p className="font-semibold">{safeListingTitle}</p>
-                      <span
-                        className={`px-3 py-1 rounded-full text-xs font-semibold ${statusColor(
-                          order.status
-                        )}`}
-                      >
-                        {statusLabel(order.status)}
-                      </span>
-                      {isOfferOrder && (
-                        <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">
-                          Offre
-                        </span>
-                      )}
-                    </div>
-
-                    {isSellerView && (
-                      <div
-                        className="text-sm mt-1 inline-flex items-center gap-1 whitespace-nowrap"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {order.clientId ? (
-                          <>
-						  <div
-  className="text-sm mt-1 inline-flex items-center gap-1"
-  onClick={(e) => e.stopPropagation()}
->
-                            <span className="text-gray-600">Client :</span>
-                            <UserRatingLink
-                              userId={order.clientId}
-                              fallbackName={safeClientName}
-                              className="inline-flex items-center gap-1 underline"
-                            />
-							</div>
-                          </>
-                        ) : (
-                          <span className="text-gray-400 italic">
-                            Client introuvable
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    {!isSellerView && (
-                      <div
-                        className="text-sm mt-1 inline-flex items-center gap-1"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {order.sellerId ? (
-                          <>
-						  <div
-  className="text-sm mt-1 inline-flex items-center gap-1"
-  onClick={(e) => e.stopPropagation()}
->
-                            <span className="text-gray-600">Vendeur :</span>
-                            <UserRatingLink
-                              userId={order.sellerId}
-                              fallbackName={safeSellerName}
-                              className="inline-flex items-center gap-1 underline"
-                            />
-							</div>
-                          </>
-                        ) : (
-                          <span className="text-gray-400 italic">
-                            Vendeur introuvable
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    {!isSellerView && (
-                      <p className="text-sm text-gray-600 mt-1">
-                        Date de commande : {formatOrderDate(order.createdAt)}
-                      </p>
-                    )}
-
-                    <p className="text-sm text-gray-600 mt-1">
-                      Mode :{" "}
-                      {order.receptionMode === "livraison" ? "Livraison" : "Retrait"}
-                    </p>
-                    <p className="text-sm text-gray-600">
-                      Quantité : {order.quantity}
-                    </p>
-                    {isOfferOrder ? (
-                      <>
-                        <p className="text-sm text-gray-600">
-                          Total par défaut : {formatAmount(referenceTotal)} TND
-                        </p>
-                        <p className="text-sm text-gray-800 font-semibold">
-                          Prix proposé : {formatAmount(proposedTotal)} TND
-                        </p>
-                      </>
-                    ) : (
-                      <p className="text-sm text-gray-600">
-                        Total : {formatAmount(order.totalAmount)} TND
-                      </p>
-                    )}
-
-                    {/* CLIENT ACTION */}
-                    {!isSellerView && order.status === "pending" && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          ordersClient
-                            .cancelOrder(order.id)
-                            .then(() => void refetchOrders());
-                        }}
-                        className="mt-3 border border-red-500 text-red-600 px-4 py-2 rounded-lg mx-auto block"
-                      >
-                        Annuler la commande
-                      </button>
-                    )}
-
-                    {/* SELLER ACTIONS */}
-                    {isSellerView && order.status === "pending" && (
-                      <div className="flex flex-wrap gap-2 mt-3">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            ordersClient
-                              .updateSellerOrderStatus(order.id, "confirmed")
-                              .then(() => void refetchOrders());
-                          }}
-                          className="bg-blue-600 text-white px-3 py-1 rounded-lg"
-                        >
-                          Confirmer
-                        </button>
-
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            ordersClient
-                              .updateSellerOrderStatus(order.id, "cancelled")
-                              .then(() => void refetchOrders());
-                          }}
-                          className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
-                        >
-                          Annuler
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            );
-              })}
+{displayedOrders.map((order) => (
+  <OrderCard
+    key={order.id}
+    order={order}
+    listing={listingsMap[order.listingId]}
+    isSellerView={isSellerView}
+    statusLabel={statusLabel}
+    statusColor={statusColor}
+    formatAmount={formatAmount}
+    formatOrderDate={formatOrderDate}
+    refetchOrders={refetchOrders}
+  />
+))}
 
               {activeFilteredOrders.length > PAGE_SIZE && (
                 <div className="flex items-center justify-center gap-2 mt-6">
@@ -873,186 +705,26 @@ useEffect(() => {
                 </div>
               </div>
 
-              {displayedOffers.map((offer) => {
-                const isBuyerOffer = offer.buyerId === user?.id;
-                const isSellerOffer = offer.sellerId === user?.id;
-                const orderForOffer = ordersByOffer.find(
-                  (order) => order.offerId === offer.id
-                );
-                const hasCreatedOrder = Boolean(orderForOffer);
-                const isTerminal =
-                  offer.status === "OFFER_REJECTED" ||
-                  offer.status === "OFFER_EXPIRED";
-                const isAccepted = offer.status === "OFFER_ACCEPTED";
-                const canShowActions =
-                  !hasCreatedOrder &&
-                  !isTerminal &&
-                  !isAccepted &&
-                  (isBuyerOffer || isSellerOffer) &&
-                  (offer.status === "OFFER_SUBMITTED" ||
-                    offer.status === "COUNTER_OFFER_SENT" ||
-                    offer.status === "WAITING_FOR_BUYER_CONFIRMATION");
-                const isAwaitingResponse =
-                  offer.status === "COUNTER_OFFER_SENT" &&
-                  offer.lastSenderId === user?.id;
-                const canRespond = canShowActions && !isAwaitingResponse;
-                const counterValue = counterValues[offer.id] ?? "";
 
-                return (
-                  <div
-                    key={offer.id}
-                    onClick={() => router.push(`/offers/${offer.id}`)}
-                    className="bg-gray-100 rounded-xl p-4 mb-4 shadow hover:shadow-md cursor-pointer"
-                  >
-                    <div className="flex flex-col lg:flex-row gap-4">
-                      <div className="order-1 lg:order-2 w-full lg:w-[120px] flex items-start lg:items-center justify-center lg:justify-end">
-                        <div
-                          className="w-[100px] shrink-0"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <ListingCard listing={offer.product} compact />
-                        </div>
-                      </div>
+{displayedOffers.map((offer) => (
+  <OfferCard
+    key={offer.id}
+    offer={offer}
+    userId={user?.id}
+    ordersByOffer={ordersByOffer}
+    counterValue={counterValues[offer.id] ?? ""}
+    offerStatusLabel={offerStatusLabel}
+    offerStatusColor={offerStatusColor}
+    formatAmount={formatAmount}
+    onRefetchOrders={refetchOrders}
+    onRefetchOffers={refetchOffers}
+    onCounterChange={(id, value) =>
+      setCounterValues((prev) => ({ ...prev, [id]: value }))
+    }
+  />
+))}
 
-                      <div className="order-2 lg:order-1 flex-1 min-w-0 flex flex-col justify-center">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <p className="font-semibold">
-                            {sanitizeText(offer.product.title)}
-                          </p>
-                          <span
-                            className={`px-3 py-1 rounded-full text-xs font-semibold ${offerStatusColor(
-                              hasCreatedOrder ? "ORDER_CREATED" : offer.status
-                            )}`}
-                          >
-                            {offerStatusLabel(
-                              hasCreatedOrder ? "ORDER_CREATED" : offer.status
-                            )}
-                          </span>
-                          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">
-                            Offre
-                          </span>
-                        </div>
-
-                        <p className="text-sm text-gray-600 mt-1">
-                          Prix proposé : {formatAmount(offer.lastPrice)} TND
-                        </p>
-                        {offer.product.referenceCode && (
-                          <p className="text-sm text-gray-600">
-                            Référence : {offer.product.referenceCode}
-                          </p>
-                        )}
-
-                        <div className="flex flex-wrap gap-2 mt-3">
-                          {isBuyerOffer && isAccepted && !hasCreatedOrder && (
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                offersClient
-                                  .confirmOffer(offer.id)
-                                  .then(() =>
-                                    Promise.all([refetchOrders(), refetchOffers()])
-                                  );
-                              }}
-                              className="bg-emerald-600 text-white px-3 py-1 rounded-lg"
-                            >
-                              Confirmer
-                            </button>
-                          )}
-
-                          {canShowActions && (
-                            <>
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  if (!canRespond) return;
-                                  offersClient
-                                    .acceptOffer(offer.id)
-                                    .then(() => refetchOffers());
-                                }}
-                                disabled={!canRespond}
-                                className={`px-3 py-1 rounded-lg ${
-                                  canRespond
-                                    ? "bg-blue-600 text-white"
-                                    : "bg-gray-200 text-gray-500 cursor-not-allowed"
-                                }`}
-                              >
-                                Accepter
-                              </button>
-
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  if (!canRespond) return;
-                                  offersClient
-                                    .rejectOffer(offer.id)
-                                    .then(() => refetchOffers());
-                                }}
-                                disabled={!canRespond}
-                                className={`px-3 py-1 rounded-lg border ${
-                                  canRespond
-                                    ? "border-red-500 text-red-600"
-                                    : "border-gray-200 text-gray-400 cursor-not-allowed"
-                                }`}
-                              >
-                                Refuser
-                              </button>
-                            </>
-                          )}
-                        </div>
-
-                        {canShowActions && (
-                          <div className="mt-3 flex flex-wrap gap-2 items-center">
-                            <input
-                              type="number"
-                              min="0"
-                              step="0.01"
-                              value={counterValue}
-                              onClick={(e) => e.stopPropagation()}
-                              onChange={(e) =>
-                                setCounterValues((prev) => ({
-                                  ...prev,
-                                  [offer.id]: e.target.value,
-                                }))
-                              }
-                              placeholder="Votre contre-offre"
-                              disabled={!canRespond}
-                              className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                            />
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                if (!canRespond) return;
-                                const nextValue = Number(counterValue);
-                                if (!Number.isFinite(nextValue) || nextValue <= 0) {
-                                  return;
-                                }
-                                offersClient
-                                  .counterOffer(offer.id, nextValue)
-                                  .then(() => {
-                                    setCounterValues((prev) => ({
-                                      ...prev,
-                                      [offer.id]: "",
-                                    }));
-                                    return refetchOffers();
-                                  });
-                              }}
-                              disabled={!canRespond}
-                              className={`px-3 py-1 rounded-lg border ${
-                                canRespond
-                                  ? "border-blue-500 text-blue-600"
-                                  : "border-gray-200 text-gray-400 cursor-not-allowed"
-                              }`}
-                            >
-                              Contre-offre
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-
+              
               {offerSorted.length > PAGE_SIZE && (
                 <div className="flex items-center justify-center gap-2 mt-6">
                   <button

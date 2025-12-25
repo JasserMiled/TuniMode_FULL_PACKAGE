@@ -13,13 +13,16 @@ const OFFER_STATUSES = {
 const TERMINAL_STATUSES = new Set([OFFER_STATUSES.REJECTED, OFFER_STATUSES.EXPIRED]);
 
 const assertParticipant = (offer, userId) => {
-  if (offer.buyer_id !== userId && offer.seller_id !== userId) {
+  const uid = Number(userId);
+  const buyerId = Number(offer.buyer_id);
+  const sellerId = Number(offer.seller_id);
+
+  if (![buyerId, sellerId].includes(uid)) {
     const err = new Error("Accès refusé");
     err.status = 403;
     throw err;
   }
 };
-
 const assertMutable = (offer) => {
   if (TERMINAL_STATUSES.has(offer.status)) {
     const err = new Error("Cette offre n'est plus active");
@@ -297,11 +300,14 @@ const confirmOffer = async ({ offerId, buyerId }) =>
       throw err;
     }
 
-    if (offer.buyer_id !== buyerId) {
-      const err = new Error("Seul l'acheteur peut confirmer l'offre");
-      err.status = 403;
-      throw err;
-    }
+const uid = Number(buyerId);
+const buyerIdOffer = Number(offer.buyer_id);
+
+if (uid !== buyerIdOffer) {
+  const err = new Error("Seul l'acheteur peut confirmer l'offre");
+  err.status = 403;
+  throw err;
+}
 
     if (offer.status !== OFFER_STATUSES.ACCEPTED) {
       const err = new Error("Cette offre doit être acceptée avant confirmation");
