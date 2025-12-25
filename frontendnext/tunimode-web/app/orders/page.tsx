@@ -33,7 +33,6 @@ export default function OrdersPage() {
   const [activeSection, setActiveSection] = useState<"orders" | "offers">(
     "orders"
   );
-  const [activeTab, setActiveTab] = useState<"seller" | "client">("seller");
 
   const [sellerStatusFilter, setSellerStatusFilter] = useState<string | null>(null);
   const [clientStatusFilter, setClientStatusFilter] = useState<string | null>(null);
@@ -88,14 +87,8 @@ export default function OrdersPage() {
   const refetchOffers = () => offersQuery.refetch();
 
   useEffect(() => {
-    if (isSeller) setActiveTab("seller");
-    if (isClient && !isSeller) setActiveTab("client");
-  }, [isSeller, isClient]);
-
-  useEffect(() => {
     if (listingIdParam || listingRefParam) {
       setActiveSection("orders");
-      setActiveTab("seller");
     }
   }, [listingIdParam, listingRefParam]);
 
@@ -409,15 +402,15 @@ export default function OrdersPage() {
   const safeOfferPage = Math.min(offerPage, offerTotalPages);
   const isOrdersSection = activeSection === "orders";
   const isOffersSection = activeSection === "offers";
-  const isSellerTab = activeTab === "seller";
-  const activeFilteredOrders = isSellerTab ? sellerSorted : clientSorted;
+  const isSellerView = isSeller || !isClient;
+  const activeFilteredOrders = isSellerView ? sellerSorted : clientSorted;
   const totalPages = isOrdersSection
-    ? isSellerTab
+    ? isSellerView
       ? sellerTotalPages
       : clientTotalPages
     : offerTotalPages;
   const currentPage = isOrdersSection
-    ? isSellerTab
+    ? isSellerView
       ? safeSellerPage
       : safeClientPage
     : safeOfferPage;
@@ -430,7 +423,7 @@ export default function OrdersPage() {
   const handlePageChange = (page: number) => {
     if (page < 1 || page > totalPages) return;
     if (isOrdersSection) {
-      if (isSellerTab) setSellerPage(page);
+      if (isSellerView) setSellerPage(page);
       else setClientPage(page);
     } else {
       setOfferPage(page);
@@ -438,7 +431,7 @@ export default function OrdersPage() {
   };
 
   const displayedOrders =
-    activeTab === "seller"
+    isSellerView
       ? paginate(sellerSorted, safeSellerPage)
       : paginate(clientSorted, safeClientPage);
 
@@ -481,17 +474,7 @@ export default function OrdersPage() {
 
           {isOrdersSection && (
             <>
-              <TabMenu
-                className="mb-6"
-                activeKey={activeTab}
-                onChange={setActiveTab}
-                tabs={[
-                  { key: "seller", label: "Ventes", hidden: !isSeller },
-                  { key: "client", label: "Achats", hidden: !isClient },
-                ]}
-              />
-
-              {isSellerTab ? (
+              {isSellerView ? (
                 <div className="bg-white rounded-xl shadow p-4 mb-6">
             
 
@@ -639,7 +622,7 @@ export default function OrdersPage() {
                       )}
                     </div>
 
-                    {activeTab === "seller" && (
+                    {isSellerView && (
                       <div
                         className="text-sm mt-1 inline-flex items-center gap-1 whitespace-nowrap"
                         onClick={(e) => e.stopPropagation()}
@@ -665,7 +648,7 @@ export default function OrdersPage() {
                         )}
                       </div>
                     )}
-                    {activeTab === "client" && (
+                    {!isSellerView && (
                       <div
                         className="text-sm mt-1 inline-flex items-center gap-1"
                         onClick={(e) => e.stopPropagation()}
@@ -715,7 +698,7 @@ export default function OrdersPage() {
                     )}
 
                     {/* CLIENT ACTION */}
-                    {activeTab === "client" && order.status === "pending" && (
+                    {!isSellerView && order.status === "pending" && (
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
@@ -730,7 +713,7 @@ export default function OrdersPage() {
                     )}
 
                     {/* SELLER ACTIONS */}
-                    {activeTab === "seller" && order.status === "pending" && (
+                    {isSellerView && order.status === "pending" && (
                       <div className="flex flex-wrap gap-2 mt-3">
                         <button
                           onClick={(e) => {
@@ -858,6 +841,13 @@ export default function OrdersPage() {
                   offer.status === "OFFER_REJECTED" ||
                   offer.status === "OFFER_EXPIRED";
                 const isAccepted = offer.status === "OFFER_ACCEPTED";
+                const canRespond =
+                  !isTerminal &&
+                  !isAccepted &&
+                  (isBuyerOffer || isSellerOffer) &&
+                  (offer.status === "OFFER_SUBMITTED" ||
+                    offer.status === "COUNTER_OFFER_SENT" ||
+                    offer.status === "WAITING_FOR_BUYER_CONFIRMATION");
                 const counterValue = counterValues[offer.id] ?? "";
 
                 return (
@@ -912,7 +902,7 @@ export default function OrdersPage() {
                             </button>
                           )}
 
-                          {!isTerminal && !isAccepted && (
+                          {canRespond && (
                             <>
                               <button
                                 onClick={() =>
@@ -939,7 +929,7 @@ export default function OrdersPage() {
                           )}
                         </div>
 
-                        {!isTerminal && !isAccepted && (isBuyerOffer || isSellerOffer) && (
+                        {canRespond && (
                           <div className="mt-3 flex flex-wrap gap-2 items-center">
                             <input
                               type="number"
