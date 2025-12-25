@@ -278,6 +278,7 @@ const defaultOrderFields = [
   "status",
   "reference",
   "order_type",
+  "offer_id",
   "created_at",
   "updated_at",
   "client_id",

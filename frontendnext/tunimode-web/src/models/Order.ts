@@ -21,4 +21,5 @@ export interface Order {
   orderType?: string | null;
   defaultTotalAmount?: number | null;
   proposedTotalAmount?: number | null;
+  offerId?: number | null;
 }
