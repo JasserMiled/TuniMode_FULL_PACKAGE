@@ -395,6 +395,9 @@ const renderActions = () => {
   const isOfferOrder = order?.orderType === "OFFER_ORDER";
   const referenceTotal = order?.defaultTotalAmount ?? order?.totalAmount ?? 0;
   const proposedTotal = order?.proposedTotalAmount ?? order?.totalAmount ?? 0;
+  const formattedOrderDate = order?.createdAt
+    ? new Date(order.createdAt).toLocaleDateString("fr-FR")
+    : null;
   const sellerReviewsCount = listing?.sellerReviewsCount ?? 0;
   const getInitials = (name?: string | null) => {
     if (!name) return "?";
@@ -553,6 +556,12 @@ const sellerRating = listing?.sellerRating ?? 0;
                         Référence annonce :{" "}
                         <span className="text-gray-800 font-medium">
                           {safeListingReference || "—"}
+                        </span>
+                      </p>
+                      <p>
+                        Date de commande :{" "}
+                        <span className="text-gray-800 font-medium">
+                          {formattedOrderDate || "—"}
                         </span>
                       </p>
                       <p>
