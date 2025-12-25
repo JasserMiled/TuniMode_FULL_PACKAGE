@@ -127,10 +127,10 @@ function HomePageContent() {
 <section className="w-full mt-12 relative z-10 px-4 sm:px-6">
   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
     {[
-      { image: "/categories/femme.png", category: "femmes"  },
-      { image: "/categories/homme.png", category: "hommes"},
-      { image: "/categories/enfant.png", category: "enfant"},
-      { image: "/categories/maison.png", category: "Maison & Déco"},
+      { image: "/categories/femme.png", category: "femme" },
+      { image: "/categories/homme.png", category: "homme" },
+      { image: "/categories/enfant.png", category: "enfant" },
+      { image: "/categories/maison.png", category: "maison & déco" },
     ].map((item) => (
       <Link
         key={item.category}
