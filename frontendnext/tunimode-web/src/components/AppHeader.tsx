@@ -552,9 +552,10 @@ href={`/profile/${user.id}`}
 
         <li className="border-t mt-2 pt-2">
           <button
-            onClick={() => {
-              logout();
+            onClick={async () => {
+              await logout();
               setUserDrawerOpen(false);
+              router.push("/");
             }}
             className="flex items-center gap-3 w-full px-4 py-3 text-red-600 hover:bg-neutral-100"
           >
