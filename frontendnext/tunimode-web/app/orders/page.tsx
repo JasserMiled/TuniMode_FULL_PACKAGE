@@ -434,31 +434,6 @@ export default function OrdersPage() {
                   </select>
                 </div>
 
-                <div className="flex flex-col gap-2">
-                  <label className="text-sm font-medium text-gray-700">
-                    Référence commande ou annonce
-                  </label>
-                  <input
-                    type="text"
-                    value={clientReferenceFilter}
-                    onChange={(e) => setClientReferenceFilter(e.target.value)}
-                    placeholder="REF-123, annonce..."
-                    className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-
-                <div className="flex flex-col gap-2">
-                  <label className="text-sm font-medium text-gray-700">
-                    Client ou vendeur
-                  </label>
-                  <input
-                    type="text"
-                    value={clientSearchFilter}
-                    onChange={(e) => setClientSearchFilter(e.target.value)}
-                    placeholder="Nom, pseudo..."
-                    className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
 
                 <div className="flex flex-col gap-2">
                   <label className="text-sm font-medium text-gray-700">Trier par</label>
