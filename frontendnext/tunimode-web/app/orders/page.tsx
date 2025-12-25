@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { Order } from "@/src/models/Order";
 import { Protected } from "@/src/components/app/Protected";
@@ -25,12 +25,16 @@ export default function OrdersPage() {
   const PAGE_SIZE = 10;
   const { user } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const [activeTab, setActiveTab] = useState<"seller" | "client">("seller");
 
   const [sellerStatusFilter, setSellerStatusFilter] = useState<string | null>(null);
   const [clientStatusFilter, setClientStatusFilter] = useState<string | null>(null);
   const [sellerReferenceFilter, setSellerReferenceFilter] = useState("");
+  const [sellerListingIdFilter, setSellerListingIdFilter] = useState<number | null>(
+    null
+  );
   const [clientSearchFilter, setClientSearchFilter] = useState("");
   const [clientReferenceFilter, setClientReferenceFilter] = useState("");
   const [sellerModeFilter, setSellerModeFilter] = useState("");
@@ -57,6 +61,10 @@ export default function OrdersPage() {
   const sellerOrders = sellerOrdersQuery.data ?? [];
   const clientOrders = clientOrdersQuery.data ?? [];
 
+  const listingIdParam = searchParams.get("listingId");
+  const listingRefParam = searchParams.get("listingRef");
+  const listingTitleParam = searchParams.get("listingTitle");
+
   const extractErrorMessage = (e: unknown) =>
     e instanceof Error ? e.message : "Une erreur est survenue";
 
@@ -70,6 +78,31 @@ export default function OrdersPage() {
     if (isSeller) setActiveTab("seller");
     if (isClient && !isSeller) setActiveTab("client");
   }, [isSeller, isClient]);
+
+  useEffect(() => {
+    if (listingIdParam || listingRefParam) {
+      setActiveTab("seller");
+    }
+  }, [listingIdParam, listingRefParam]);
+
+  useEffect(() => {
+    if (!listingIdParam) {
+      setSellerListingIdFilter(null);
+      return;
+    }
+    const parsed = Number(listingIdParam);
+    setSellerListingIdFilter(Number.isFinite(parsed) ? parsed : null);
+  }, [listingIdParam]);
+
+  useEffect(() => {
+    if (listingRefParam && sellerReferenceFilter === "") {
+      setSellerReferenceFilter(listingRefParam);
+    }
+  }, [listingRefParam, sellerReferenceFilter]);
+
+  useEffect(() => {
+    setSellerPage(1);
+  }, [sellerListingIdFilter, sellerReferenceFilter, sellerStatusFilter, sellerModeFilter]);
 
   /* ---------------- LISTINGS ---------------- */
 
@@ -196,6 +229,9 @@ export default function OrdersPage() {
   const applySellerFilters = useCallback(
     (orders: Order[]) =>
       orders.filter((o) => {
+        if (sellerListingIdFilter && o.listingId !== sellerListingIdFilter) {
+          return false;
+        }
         if (sellerStatusFilter && o.status !== sellerStatusFilter) return false;
         if (
           !matchesSearchTerm(sellerReferenceFilter, [
@@ -208,6 +244,7 @@ export default function OrdersPage() {
         return true;
       }),
     [
+      sellerListingIdFilter,
       sellerStatusFilter,
       sellerReferenceFilter,
       sellerModeFilter,
@@ -290,6 +327,19 @@ export default function OrdersPage() {
       ? paginate(sellerSorted, safeSellerPage)
       : paginate(clientSorted, safeClientPage);
 
+  const clearListingFilter = useCallback(() => {
+    setSellerListingIdFilter(null);
+    if (listingRefParam && sellerReferenceFilter === listingRefParam) {
+      setSellerReferenceFilter("");
+    }
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("listingId");
+    params.delete("listingRef");
+    params.delete("listingTitle");
+    const nextQuery = params.toString();
+    router.replace(nextQuery ? `/orders?${nextQuery}` : "/orders");
+  }, [listingRefParam, router, searchParams, sellerReferenceFilter]);
+
   /* ======================= UI ======================= */
 
   return (
@@ -312,6 +362,24 @@ export default function OrdersPage() {
 
           {isSellerTab ? (
             <div className="bg-white rounded-xl shadow p-4 mb-6">
+              {sellerListingIdFilter && (
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-100 bg-blue-50 px-4 py-2 text-sm text-blue-700">
+                  <span>
+                    Filtre actif :{" "}
+                    {listingTitleParam ??
+                      listingRefParam ??
+                      `Annonce #${sellerListingIdFilter}`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={clearListingFilter}
+                    className="rounded-md border border-blue-200 bg-white px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+                  >
+                    Retirer le filtre
+                  </button>
+                </div>
+              )}
+
               <div className="grid gap-4 md:grid-cols-3">
                 <div className="flex flex-col gap-2">
                   <label className="text-sm font-medium text-gray-700">Statut</label>
