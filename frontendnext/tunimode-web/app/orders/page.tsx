@@ -29,10 +29,11 @@ export default function OrdersPage() {
   const { user } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
+const tabParam = searchParams.get("tab"); // "offers" | "orders" | null
 
-  const [activeSection, setActiveSection] = useState<"orders" | "offers">(
-    "orders"
-  );
+const [activeSection, setActiveSection] = useState<"orders" | "offers">(
+  tabParam === "offers" ? "offers" : "orders"
+);
 
   const [sellerStatusFilter, setSellerStatusFilter] = useState<string | null>(null);
   const [clientStatusFilter, setClientStatusFilter] = useState<string | null>(null);
@@ -86,11 +87,14 @@ export default function OrdersPage() {
 
   const refetchOffers = () => offersQuery.refetch();
 
-  useEffect(() => {
-    if (listingIdParam || listingRefParam) {
-      setActiveSection("orders");
-    }
-  }, [listingIdParam, listingRefParam]);
+useEffect(() => {
+  // Si tab est explicitement défini, on ne force rien
+  if (tabParam) return;
+
+  if (listingIdParam || listingRefParam) {
+    setActiveSection("orders");
+  }
+}, [listingIdParam, listingRefParam, tabParam]);
 
   useEffect(() => {
     if (!listingIdParam) {
@@ -114,6 +118,14 @@ export default function OrdersPage() {
   useEffect(() => {
     setOfferPage(1);
   }, [offerStatusFilter]);
+  
+  useEffect(() => {
+  if (tabParam === "offers") {
+    setActiveSection("offers");
+  } else {
+    setActiveSection("orders");
+  }
+}, [tabParam]);
 
   /* ---------------- LISTINGS ---------------- */
 
@@ -462,15 +474,19 @@ export default function OrdersPage() {
             Mes commandes et offres
           </h1>
 
-          <TabMenu
-            className="mb-6"
-            activeKey={activeSection}
-            onChange={(next) => setActiveSection(next as "orders" | "offers")}
-            tabs={[
-              { key: "orders", label: "Commandes" },
-              { key: "offers", label: "Offres" },
-            ]}
-          />
+<TabMenu
+  activeKey={activeSection}
+  tabs={[
+    { key: "orders", label: "Commandes" },
+    { key: "offers", label: "Offres" },
+  ]}
+  onChange={(next) => {
+    const tab = next as "orders" | "offers";
+    setActiveSection(tab);
+    router.replace(`/orders?tab=${tab}`);
+  }}
+/>
+
 
           {isOrdersSection && (
             <>

@@ -17,6 +17,7 @@ import VendorCard from "@/src/components/VendorCard";
 import NewListingModal from "@/src/components/NewListingModal";
 import Button from "@/src/components/Button";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { offersClient } from "@/src/services/offersClient";
 import {
   favoritesQueryOptions,
   listingDetailQueryOptions,
@@ -363,19 +364,13 @@ const {
     setIsOrdering(true);
 
     try {
-      await ordersClient.createOrder({
-        listingId: listing.id,
-        quantity: orderQuantity,
-        receptionMode: deliveryMode,
-        size: selectedSize ?? undefined,
-        shippingAddress: deliveryMode === "livraison" ? deliveryAddress : undefined,
-        phone: deliveryMode === "livraison" ? deliveryPhone : undefined,
-        orderType: "OFFER_ORDER",
-        proposedTotalAmount: Number(normalizedProposed.toFixed(2)),
-      });
+await offersClient.createOffer({
+  productId: listing.id,
+  price: Number(normalizedProposed.toFixed(2)),
+});
 
       setIsOfferModalOpen(false);
-      router.push("/orders");
+      router.push("/orders?tab=offers");
     } catch (err: any) {
       setOfferError(err?.message ?? "Impossible de passer la commande.");
     } finally {

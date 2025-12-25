@@ -56,6 +56,8 @@ router.post(
   requireRole("client"),
   validate(offerCreateSchema),
   async (req, res) => {
+    console.log("🔥 POST /offers", req.body);
+
     try {
       const offer = await createOffer({
         buyerId: req.user.id,
@@ -73,6 +75,7 @@ router.post(
     }
   }
 );
+
 
 router.post(
   "/:id/counter",
@@ -156,6 +159,7 @@ router.post(
   authRequired,
   requireRole("client"),
   async (req, res) => {
+	    console.log("🔥 POST /offers/:id/confirm", req.params.id);
     try {
       const offerId = Number(req.params.id);
       if (Number.isNaN(offerId)) {
