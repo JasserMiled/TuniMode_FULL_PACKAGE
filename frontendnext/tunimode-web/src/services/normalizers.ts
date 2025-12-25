@@ -221,11 +221,16 @@ export type OfferLike = Partial<Offer> & {
   product?: ListingLike;
 };
 
+const toNumberOr = (value: unknown, fallback: number | null) => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+};
+
 export const normalizeOffer = (offer: OfferLike): Offer => ({
-  id: offer.id ?? 0,
-  productId: offer.productId ?? offer.product_id ?? 0,
-  buyerId: offer.buyerId ?? offer.buyer_id ?? 0,
-  sellerId: offer.sellerId ?? offer.seller_id ?? 0,
+  id: toNumberOr(offer.id, 0) ?? 0,
+  productId: toNumberOr(offer.productId ?? offer.product_id, 0) ?? 0,
+  buyerId: toNumberOr(offer.buyerId ?? offer.buyer_id, 0) ?? 0,
+  sellerId: toNumberOr(offer.sellerId ?? offer.seller_id, 0) ?? 0,
   status: offer.status ?? "OFFER_SUBMITTED",
   lastPrice: Number(offer.lastPrice ?? offer.last_price ?? 0),
   expiresAt:
@@ -236,11 +241,6 @@ export const normalizeOffer = (offer: OfferLike): Offer => ({
     offer.updatedAt ?? (offer as { updated_at?: string | null }).updated_at ?? null,
   product: normalizeListing(offer.product ?? {}),
 });
-
-const toNumberOr = (value: unknown, fallback: number | null) => {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
-};
 
 export const normalizeOrder = (order: OrderLike): Order => {
   const totalAmount = toNumberOr(order.totalAmount ?? order.total_amount, 0) ?? 0;
