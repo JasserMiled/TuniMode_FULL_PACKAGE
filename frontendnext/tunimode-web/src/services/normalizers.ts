@@ -1,4 +1,5 @@
 import { Listing } from "@/src/models/Listing";
+import { Offer } from "@/src/models/Offer";
 import { Order } from "@/src/models/Order";
 import { Review } from "@/src/models/Review";
 import { User } from "@/src/models/User";
@@ -208,6 +209,33 @@ export type OrderLike = Partial<Order> & {
   default_total_amount?: number | null;
   proposed_total_amount?: number | null;
 };
+
+export type OfferLike = Partial<Offer> & {
+  product_id?: number;
+  buyer_id?: number;
+  seller_id?: number;
+  last_price?: number;
+  expires_at?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  product?: ListingLike;
+};
+
+export const normalizeOffer = (offer: OfferLike): Offer => ({
+  id: offer.id ?? 0,
+  productId: offer.productId ?? offer.product_id ?? 0,
+  buyerId: offer.buyerId ?? offer.buyer_id ?? 0,
+  sellerId: offer.sellerId ?? offer.seller_id ?? 0,
+  status: offer.status ?? "OFFER_SUBMITTED",
+  lastPrice: Number(offer.lastPrice ?? offer.last_price ?? 0),
+  expiresAt:
+    offer.expiresAt ?? (offer as { expires_at?: string | null }).expires_at ?? null,
+  createdAt:
+    offer.createdAt ?? (offer as { created_at?: string | null }).created_at ?? null,
+  updatedAt:
+    offer.updatedAt ?? (offer as { updated_at?: string | null }).updated_at ?? null,
+  product: normalizeListing(offer.product ?? {}),
+});
 
 const toNumberOr = (value: unknown, fallback: number | null) => {
   const parsed = Number(value);

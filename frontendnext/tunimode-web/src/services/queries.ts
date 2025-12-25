@@ -2,6 +2,7 @@ import { queryKeys } from "@/src/services/queryKeys";
 import { authClient } from "@/src/services/authClient";
 import { listingsClient } from "@/src/services/listingsClient";
 import { ordersClient } from "@/src/services/ordersClient";
+import { offersClient } from "@/src/services/offersClient";
 import { reviewsClient } from "@/src/services/reviewsClient";
 
 export const listingsQueryOptions = (params: Parameters<typeof listingsClient.fetchListings>[0]) => ({
@@ -33,6 +34,11 @@ export const sellerOrdersQueryOptions = {
 export const clientOrdersQueryOptions = {
   queryKey: queryKeys.orders.client(),
   queryFn: () => ordersClient.fetchClientOrders(),
+};
+
+export const offersQueryOptions = {
+  queryKey: queryKeys.offers(),
+  queryFn: () => offersClient.fetchOffers(),
 };
 
 export const sellerStatsQueryOptions = (period: "day" | "month" | "year") => ({

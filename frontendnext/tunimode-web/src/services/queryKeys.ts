@@ -9,6 +9,7 @@ export const queryKeys = {
     seller: () => ["orders", "seller"] as const,
     client: () => ["orders", "client"] as const,
   },
+  offers: () => ["offers"] as const,
   sellerStats: (period: string) => ["seller-stats", period] as const,
   userProfile: (id: number | null | undefined) => ["user-profile", id] as const,
   userListings: (id: number | null | undefined, params?: unknown) =>

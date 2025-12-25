@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
+import { Offer } from "@/src/models/Offer";
 import { Order } from "@/src/models/Order";
 import { Protected } from "@/src/components/app/Protected";
 import AppHeader from "@/src/components/AppHeader";
@@ -12,10 +13,12 @@ import ListingCard from "@/src/components/ListingCard";
 import { Listing } from "@/src/models/Listing";
 import UserRatingLink from "@/src/components/UserRatingLink";
 import { ordersClient } from "@/src/services/ordersClient";
+import { offersClient } from "@/src/services/offersClient";
 import { useQuery, useQueries } from "@tanstack/react-query";
 import {
   clientOrdersQueryOptions,
   listingDetailQueryOptions,
+  offersQueryOptions,
   sellerOrdersQueryOptions,
 } from "@/src/services/queries";
 import { queryKeys } from "@/src/services/queryKeys";
@@ -27,10 +30,14 @@ export default function OrdersPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
+  const [activeSection, setActiveSection] = useState<"orders" | "offers">(
+    "orders"
+  );
   const [activeTab, setActiveTab] = useState<"seller" | "client">("seller");
 
   const [sellerStatusFilter, setSellerStatusFilter] = useState<string | null>(null);
   const [clientStatusFilter, setClientStatusFilter] = useState<string | null>(null);
+  const [offerStatusFilter, setOfferStatusFilter] = useState<string | null>(null);
   const [sellerReferenceFilter, setSellerReferenceFilter] = useState("");
   const [sellerListingIdFilter, setSellerListingIdFilter] = useState<number | null>(
     null
@@ -44,6 +51,8 @@ export default function OrdersPage() {
 
   const [sellerPage, setSellerPage] = useState(1);
   const [clientPage, setClientPage] = useState(1);
+  const [offerPage, setOfferPage] = useState(1);
+  const [counterValues, setCounterValues] = useState<Record<number, string>>({});
 
   const isSeller = user?.role === "seller";
   const isClient = user?.role === "client";
@@ -58,21 +67,25 @@ export default function OrdersPage() {
     enabled: isClient,
   });
 
+  const offersQuery = useQuery({
+    ...offersQueryOptions,
+    enabled: isSeller || isClient,
+  });
+
   const sellerOrders = sellerOrdersQuery.data ?? [];
   const clientOrders = clientOrdersQuery.data ?? [];
+  const offers = offersQuery.data ?? [];
 
   const listingIdParam = searchParams.get("listingId");
   const listingRefParam = searchParams.get("listingRef");
-  const listingTitleParam = searchParams.get("listingTitle");
-
-  const extractErrorMessage = (e: unknown) =>
-    e instanceof Error ? e.message : "Une erreur est survenue";
 
   const refetchOrders = () =>
     Promise.all([
       isSeller ? sellerOrdersQuery.refetch() : Promise.resolve({}),
       isClient ? clientOrdersQuery.refetch() : Promise.resolve({}),
     ]);
+
+  const refetchOffers = () => offersQuery.refetch();
 
   useEffect(() => {
     if (isSeller) setActiveTab("seller");
@@ -81,6 +94,7 @@ export default function OrdersPage() {
 
   useEffect(() => {
     if (listingIdParam || listingRefParam) {
+      setActiveSection("orders");
       setActiveTab("seller");
     }
   }, [listingIdParam, listingRefParam]);
@@ -103,6 +117,10 @@ export default function OrdersPage() {
   useEffect(() => {
     setSellerPage(1);
   }, [sellerListingIdFilter, sellerReferenceFilter, sellerStatusFilter, sellerModeFilter]);
+
+  useEffect(() => {
+    setOfferPage(1);
+  }, [offerStatusFilter]);
 
   /* ---------------- LISTINGS ---------------- */
 
@@ -185,6 +203,43 @@ export default function OrdersPage() {
     }
   };
 
+  const offerStatusLabel = (status: string) => {
+    switch (status) {
+      case "OFFER_SUBMITTED":
+        return "Offre soumise";
+      case "COUNTER_OFFER_SENT":
+        return "Contre-offre";
+      case "OFFER_ACCEPTED":
+        return "Offre acceptée";
+      case "OFFER_REJECTED":
+        return "Offre refusée";
+      case "OFFER_EXPIRED":
+        return "Offre expirée";
+      case "WAITING_FOR_BUYER_CONFIRMATION":
+        return "En attente de confirmation";
+      default:
+        return status;
+    }
+  };
+
+  const offerStatusColor = (status: string) => {
+    switch (status) {
+      case "OFFER_ACCEPTED":
+        return "bg-emerald-100 text-emerald-700";
+      case "OFFER_REJECTED":
+        return "bg-red-100 text-red-700";
+      case "OFFER_EXPIRED":
+        return "bg-gray-100 text-gray-600";
+      case "COUNTER_OFFER_SENT":
+        return "bg-blue-100 text-blue-700";
+      case "WAITING_FOR_BUYER_CONFIRMATION":
+        return "bg-amber-100 text-amber-700";
+      case "OFFER_SUBMITTED":
+      default:
+        return "bg-purple-100 text-purple-700";
+    }
+  };
+
   const sellerStatuses = useMemo(
     () => Array.from(new Set(sellerOrders.map((o) => o.status))),
     [sellerOrders]
@@ -192,6 +247,10 @@ export default function OrdersPage() {
   const clientStatuses = useMemo(
     () => Array.from(new Set(clientOrders.map((o) => o.status))),
     [clientOrders]
+  );
+  const offerStatuses = useMemo(
+    () => Array.from(new Set(offers.map((o) => o.status))),
+    [offers]
   );
 
   const sortOrders = useCallback(
@@ -208,6 +267,29 @@ export default function OrdersPage() {
           case "date_desc":
           default:
             return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        }
+      });
+      return sorted;
+    },
+    [sortOption]
+  );
+
+  const sortOffers = useCallback(
+    (offers: Offer[]) => {
+      const sorted = [...offers];
+      sorted.sort((a, b) => {
+        const aDate = new Date(a.updatedAt ?? a.createdAt ?? 0).getTime();
+        const bDate = new Date(b.updatedAt ?? b.createdAt ?? 0).getTime();
+        switch (sortOption) {
+          case "date_asc":
+            return aDate - bDate;
+          case "status_asc":
+            return a.status.localeCompare(b.status);
+          case "status_desc":
+            return b.status.localeCompare(a.status);
+          case "date_desc":
+          default:
+            return bDate - aDate;
         }
       });
       return sorted;
@@ -291,6 +373,19 @@ export default function OrdersPage() {
     [clientFiltered, sortOrders]
   );
 
+  const offerFiltered = useMemo(
+    () =>
+      offers.filter((offer) =>
+        offerStatusFilter ? offer.status === offerStatusFilter : true
+      ),
+    [offers, offerStatusFilter]
+  );
+
+  const offerSorted = useMemo(
+    () => sortOffers(offerFiltered),
+    [offerFiltered, sortOffers]
+  );
+
   const sellerTotalPages = useMemo(
     () => Math.max(1, Math.ceil(sellerSorted.length / PAGE_SIZE)),
     [sellerSorted]
@@ -301,15 +396,31 @@ export default function OrdersPage() {
     [clientSorted]
   );
 
+  const offerTotalPages = useMemo(
+    () => Math.max(1, Math.ceil(offerSorted.length / PAGE_SIZE)),
+    [offerSorted]
+  );
+
   const paginate = (orders: Order[], page: number) =>
     orders.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const safeSellerPage = Math.min(sellerPage, sellerTotalPages);
   const safeClientPage = Math.min(clientPage, clientTotalPages);
+  const safeOfferPage = Math.min(offerPage, offerTotalPages);
+  const isOrdersSection = activeSection === "orders";
+  const isOffersSection = activeSection === "offers";
   const isSellerTab = activeTab === "seller";
   const activeFilteredOrders = isSellerTab ? sellerSorted : clientSorted;
-  const totalPages = isSellerTab ? sellerTotalPages : clientTotalPages;
-  const currentPage = isSellerTab ? safeSellerPage : safeClientPage;
+  const totalPages = isOrdersSection
+    ? isSellerTab
+      ? sellerTotalPages
+      : clientTotalPages
+    : offerTotalPages;
+  const currentPage = isOrdersSection
+    ? isSellerTab
+      ? safeSellerPage
+      : safeClientPage
+    : safeOfferPage;
 
   const pageNumbers = useMemo(
     () => Array.from({ length: totalPages }, (_, i) => i + 1),
@@ -318,14 +429,20 @@ export default function OrdersPage() {
 
   const handlePageChange = (page: number) => {
     if (page < 1 || page > totalPages) return;
-    if (isSellerTab) setSellerPage(page);
-    else setClientPage(page);
+    if (isOrdersSection) {
+      if (isSellerTab) setSellerPage(page);
+      else setClientPage(page);
+    } else {
+      setOfferPage(page);
+    }
   };
 
   const displayedOrders =
     activeTab === "seller"
       ? paginate(sellerSorted, safeSellerPage)
       : paginate(clientSorted, safeClientPage);
+
+  const displayedOffers = paginate(offerSorted, safeOfferPage);
 
   const clearListingFilter = useCallback(() => {
     setSellerListingIdFilter(null);
@@ -348,20 +465,34 @@ export default function OrdersPage() {
         <AppHeader />
 
         <div className="max-w-5xl mx-auto px-4 py-8">
-          <h1 className="text-2xl font-semibold mb-6">Mes commandes</h1>
+          <h1 className="text-2xl font-semibold mb-6">
+            Mes commandes et offres
+          </h1>
 
           <TabMenu
             className="mb-6"
-            activeKey={activeTab}
-            onChange={setActiveTab}
+            activeKey={activeSection}
+            onChange={(next) => setActiveSection(next as "orders" | "offers")}
             tabs={[
-              { key: "seller", label: "Ventes", hidden: !isSeller },
-              { key: "client", label: "Achats", hidden: !isClient },
+              { key: "orders", label: "Commandes" },
+              { key: "offers", label: "Offres" },
             ]}
           />
 
-          {isSellerTab ? (
-            <div className="bg-white rounded-xl shadow p-4 mb-6">
+          {isOrdersSection && (
+            <>
+              <TabMenu
+                className="mb-6"
+                activeKey={activeTab}
+                onChange={setActiveTab}
+                tabs={[
+                  { key: "seller", label: "Ventes", hidden: !isSeller },
+                  { key: "client", label: "Achats", hidden: !isClient },
+                ]}
+              />
+
+              {isSellerTab ? (
+                <div className="bg-white rounded-xl shadow p-4 mb-6">
             
 
               <div className="grid gap-4 md:grid-cols-3">
@@ -412,9 +543,9 @@ export default function OrdersPage() {
                   </select>
                 </div>
               </div>
-            </div>
-          ) : (
-            <div className="bg-white rounded-xl shadow p-4 mb-6">
+                </div>
+              ) : (
+                <div className="bg-white rounded-xl shadow p-4 mb-6">
               <div className="grid gap-4 md:grid-cols-3">
                 <div className="flex flex-col gap-2">
                   <label className="text-sm font-medium text-gray-700">Statut</label>
@@ -451,10 +582,10 @@ export default function OrdersPage() {
                   </select>
                 </div>
               </div>
-            </div>
-          )}
+                </div>
+              )}
 
-          {displayedOrders.map((order) => {
+              {displayedOrders.map((order) => {
             const listing = listingsMap[order.listingId];
             const safeListingTitle = sanitizeText(order.listingTitle);
             const safeClientName = sanitizeText(order.clientName);
@@ -630,10 +761,10 @@ export default function OrdersPage() {
                 </div>
               </div>
             );
-          })}
+              })}
 
-          {activeFilteredOrders.length > PAGE_SIZE && (
-            <div className="flex items-center justify-center gap-2 mt-6">
+              {activeFilteredOrders.length > PAGE_SIZE && (
+                <div className="flex items-center justify-center gap-2 mt-6">
               <button
                 onClick={() => handlePageChange(currentPage - 1)}
                 disabled={currentPage === 1}
@@ -671,7 +802,229 @@ export default function OrdersPage() {
               >
                 Suivant
               </button>
-            </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {isOffersSection && (
+            <>
+              <div className="bg-white rounded-xl shadow p-4 mb-6">
+                <div className="grid gap-4 md:grid-cols-3">
+                  <div className="flex flex-col gap-2">
+                    <label className="text-sm font-medium text-gray-700">
+                      Statut
+                    </label>
+                    <select
+                      value={offerStatusFilter ?? ""}
+                      onChange={(e) =>
+                        setOfferStatusFilter(e.target.value || null)
+                      }
+                      className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="">Tous les statuts</option>
+                      {offerStatuses.map((status) => (
+                        <option key={status} value={status}>
+                          {offerStatusLabel(status)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    <label className="text-sm font-medium text-gray-700">
+                      Trier par
+                    </label>
+                    <select
+                      value={sortOption}
+                      onChange={(e) =>
+                        setSortOption(e.target.value as typeof sortOption)
+                      }
+                      className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="date_desc">Date (plus récentes)</option>
+                      <option value="date_asc">Date (plus anciennes)</option>
+                      <option value="status_asc">Statut (A-Z)</option>
+                      <option value="status_desc">Statut (Z-A)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {displayedOffers.map((offer) => {
+                const isBuyerOffer = offer.buyerId === user?.id;
+                const isSellerOffer = offer.sellerId === user?.id;
+                const isTerminal =
+                  offer.status === "OFFER_REJECTED" ||
+                  offer.status === "OFFER_EXPIRED";
+                const isAccepted = offer.status === "OFFER_ACCEPTED";
+                const counterValue = counterValues[offer.id] ?? "";
+
+                return (
+                  <div
+                    key={offer.id}
+                    className="bg-gray-100 rounded-xl p-4 mb-4 shadow"
+                  >
+                    <div className="flex flex-col lg:flex-row gap-4">
+                      <div className="order-1 lg:order-2 w-full lg:w-[120px] flex items-start lg:items-center justify-center lg:justify-end">
+                        <div className="w-[100px] shrink-0">
+                          <ListingCard listing={offer.product} compact />
+                        </div>
+                      </div>
+
+                      <div className="order-2 lg:order-1 flex-1 min-w-0 flex flex-col justify-center">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="font-semibold">
+                            {sanitizeText(offer.product.title)}
+                          </p>
+                          <span
+                            className={`px-3 py-1 rounded-full text-xs font-semibold ${offerStatusColor(
+                              offer.status
+                            )}`}
+                          >
+                            {offerStatusLabel(offer.status)}
+                          </span>
+                          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">
+                            Offre
+                          </span>
+                        </div>
+
+                        <p className="text-sm text-gray-600 mt-1">
+                          Prix proposé : {formatAmount(offer.lastPrice)} TND
+                        </p>
+                        {offer.product.referenceCode && (
+                          <p className="text-sm text-gray-600">
+                            Référence : {offer.product.referenceCode}
+                          </p>
+                        )}
+
+                        <div className="flex flex-wrap gap-2 mt-3">
+                          {isBuyerOffer && isAccepted && (
+                            <button
+                              onClick={() =>
+                                offersClient
+                                  .confirmOffer(offer.id)
+                                  .then(() => Promise.all([refetchOrders(), refetchOffers()]))
+                              }
+                              className="bg-emerald-600 text-white px-3 py-1 rounded-lg"
+                            >
+                              Confirmer
+                            </button>
+                          )}
+
+                          {!isTerminal && !isAccepted && (
+                            <>
+                              <button
+                                onClick={() =>
+                                  offersClient
+                                    .acceptOffer(offer.id)
+                                    .then(() => refetchOffers())
+                                }
+                                className="bg-blue-600 text-white px-3 py-1 rounded-lg"
+                              >
+                                Accepter
+                              </button>
+
+                              <button
+                                onClick={() =>
+                                  offersClient
+                                    .rejectOffer(offer.id)
+                                    .then(() => refetchOffers())
+                                }
+                                className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
+                              >
+                                Refuser
+                              </button>
+                            </>
+                          )}
+                        </div>
+
+                        {!isTerminal && !isAccepted && (isBuyerOffer || isSellerOffer) && (
+                          <div className="mt-3 flex flex-wrap gap-2 items-center">
+                            <input
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              value={counterValue}
+                              onChange={(e) =>
+                                setCounterValues((prev) => ({
+                                  ...prev,
+                                  [offer.id]: e.target.value,
+                                }))
+                              }
+                              placeholder="Votre contre-offre"
+                              className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            />
+                            <button
+                              onClick={() => {
+                                const nextValue = Number(counterValue);
+                                if (!Number.isFinite(nextValue) || nextValue <= 0) {
+                                  return;
+                                }
+                                offersClient
+                                  .counterOffer(offer.id, nextValue)
+                                  .then(() => {
+                                    setCounterValues((prev) => ({
+                                      ...prev,
+                                      [offer.id]: "",
+                                    }));
+                                    return refetchOffers();
+                                  });
+                              }}
+                              className="border border-blue-500 text-blue-600 px-3 py-1 rounded-lg"
+                            >
+                              Contre-offre
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {offerSorted.length > PAGE_SIZE && (
+                <div className="flex items-center justify-center gap-2 mt-6">
+                  <button
+                    onClick={() => handlePageChange(currentPage - 1)}
+                    disabled={currentPage === 1}
+                    className={`px-4 py-2 rounded-lg border text-sm font-medium transition-colors ${
+                      currentPage === 1
+                        ? "text-gray-400 bg-gray-100 border-gray-200 cursor-not-allowed"
+                        : "bg-white text-gray-700 border-gray-200 hover:bg-blue-50"
+                    }`}
+                  >
+                    Précédent
+                  </button>
+
+                  {pageNumbers.map((page) => (
+                    <button
+                      key={page}
+                      onClick={() => handlePageChange(page)}
+                      className={`w-10 h-10 rounded-lg border text-sm font-semibold transition-colors ${
+                        page === currentPage
+                          ? "bg-blue-600 border-blue-600 text-white shadow"
+                          : "bg-white text-gray-700 border-gray-200 hover:bg-blue-50"
+                      }`}
+                    >
+                      {page}
+                    </button>
+                  ))}
+
+                  <button
+                    onClick={() => handlePageChange(currentPage + 1)}
+                    disabled={currentPage === totalPages}
+                    className={`px-4 py-2 rounded-lg border text-sm font-medium transition-colors ${
+                      currentPage === totalPages
+                        ? "text-gray-400 bg-gray-100 border-gray-200 cursor-not-allowed"
+                        : "bg-white text-gray-700 border-gray-200 hover:bg-blue-50"
+                    }`}
+                  >
+                    Suivant
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </main>
