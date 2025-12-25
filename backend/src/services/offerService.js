@@ -39,6 +39,13 @@ const fetchOfferWithListing = async (offerId, client = db) => {
            l.status AS product_status,
            l.city AS product_city,
            (
+             SELECT om.sender_id
+             FROM offer_messages om
+             WHERE om.offer_id = o.id
+             ORDER BY om.created_at DESC, om.id DESC
+             LIMIT 1
+           ) AS last_sender_id,
+           (
              SELECT li.url
              FROM listing_images li
              WHERE li.listing_id = l.id
@@ -63,6 +70,7 @@ const buildOfferPayload = (offer) => ({
   seller_id: offer.seller_id,
   status: offer.status,
   last_price: Number(offer.last_price),
+  last_sender_id: offer.last_sender_id ?? null,
   expires_at: offer.expires_at,
   created_at: offer.created_at,
   updated_at: offer.updated_at,
@@ -150,6 +158,17 @@ const counterOffer = async ({ offerId, senderId, price }) =>
       throw err;
     }
 
+    if (
+      offer.status === OFFER_STATUSES.COUNTERED &&
+      offer.last_sender_id === senderId
+    ) {
+      const err = new Error(
+        "Vous devez attendre la réponse de l'autre partie"
+      );
+      err.status = 400;
+      throw err;
+    }
+
     await client.query(
       `
       UPDATE offers
@@ -192,6 +211,17 @@ const acceptOffer = async ({ offerId, senderId }) =>
       throw err;
     }
 
+    if (
+      offer.status === OFFER_STATUSES.COUNTERED &&
+      offer.last_sender_id === senderId
+    ) {
+      const err = new Error(
+        "Vous devez attendre la réponse de l'autre partie"
+      );
+      err.status = 400;
+      throw err;
+    }
+
     await client.query(
       `
       UPDATE offers
@@ -229,6 +259,17 @@ const rejectOffer = async ({ offerId, senderId }) =>
 
     if (offer.status === OFFER_STATUSES.ACCEPTED) {
       const err = new Error("Cette offre a déjà été acceptée");
+      err.status = 400;
+      throw err;
+    }
+
+    if (
+      offer.status === OFFER_STATUSES.COUNTERED &&
+      offer.last_sender_id === senderId
+    ) {
+      const err = new Error(
+        "Vous devez attendre la réponse de l'autre partie"
+      );
       err.status = 400;
       throw err;
     }
@@ -350,6 +391,13 @@ const listOffersForUser = async (userId) => {
            l.reference_code AS product_reference_code,
            l.price AS product_price,
            l.city AS product_city,
+           (
+             SELECT om.sender_id
+             FROM offer_messages om
+             WHERE om.offer_id = o.id
+             ORDER BY om.created_at DESC, om.id DESC
+             LIMIT 1
+           ) AS last_sender_id,
            (
              SELECT li.url
              FROM listing_images li

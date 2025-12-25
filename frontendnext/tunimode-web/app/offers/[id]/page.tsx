@@ -112,7 +112,7 @@ export default function OfferDetailPage() {
     () => (offer ? orders.find((order) => order.offerId === offer.id) ?? null : null),
     [offer, orders]
   );
-  const canRespond =
+  const canShowActions =
     Boolean(offer) &&
     !orderForOffer &&
     !isTerminal &&
@@ -121,6 +121,9 @@ export default function OfferDetailPage() {
     (offer.status === "OFFER_SUBMITTED" ||
       offer.status === "COUNTER_OFFER_SENT" ||
       offer.status === "WAITING_FOR_BUYER_CONFIRMATION");
+  const isAwaitingResponse =
+    offer?.status === "COUNTER_OFFER_SENT" && offer?.lastSenderId === user?.id;
+  const canRespond = canShowActions && !isAwaitingResponse;
 
   const refetchOffers = () => offersQuery.refetch();
 
@@ -261,17 +264,27 @@ export default function OfferDetailPage() {
                       </button>
                     )}
 
-                    {canRespond && (
+                    {canShowActions && (
                       <>
                         <button
                           onClick={handleAccept}
-                          className="bg-blue-600 text-white px-3 py-1 rounded-lg"
+                          disabled={!canRespond}
+                          className={`px-3 py-1 rounded-lg ${
+                            canRespond
+                              ? "bg-blue-600 text-white"
+                              : "bg-gray-200 text-gray-500 cursor-not-allowed"
+                          }`}
                         >
                           Accepter
                         </button>
                         <button
                           onClick={handleReject}
-                          className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
+                          disabled={!canRespond}
+                          className={`px-3 py-1 rounded-lg border ${
+                            canRespond
+                              ? "border-red-500 text-red-600"
+                              : "border-gray-200 text-gray-400 cursor-not-allowed"
+                          }`}
                         >
                           Refuser
                         </button>
@@ -279,7 +292,7 @@ export default function OfferDetailPage() {
                     )}
                   </div>
 
-                  {canRespond && (
+                  {canShowActions && (
                     <div className="flex flex-wrap gap-2 items-center">
                       <input
                         type="number"
@@ -288,11 +301,17 @@ export default function OfferDetailPage() {
                         value={counterValue}
                         onChange={(e) => setCounterValue(e.target.value)}
                         placeholder="Votre contre-offre"
+                        disabled={!canRespond}
                         className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                       />
                       <button
                         onClick={handleCounter}
-                        className="border border-blue-500 text-blue-600 px-3 py-1 rounded-lg"
+                        disabled={!canRespond}
+                        className={`px-3 py-1 rounded-lg border ${
+                          canRespond
+                            ? "border-blue-500 text-blue-600"
+                            : "border-gray-200 text-gray-400 cursor-not-allowed"
+                        }`}
                       >
                         Contre-offre
                       </button>
