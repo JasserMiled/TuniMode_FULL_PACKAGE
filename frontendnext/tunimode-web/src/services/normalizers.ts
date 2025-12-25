@@ -208,6 +208,7 @@ export type OrderLike = Partial<Order> & {
   order_type?: string | null;
   default_total_amount?: number | null;
   proposed_total_amount?: number | null;
+  offer_id?: number | null;
 };
 
 export type OfferLike = Partial<Offer> & {
@@ -278,6 +279,7 @@ export const normalizeOrder = (order: OrderLike): Order => {
     shippingAddress: order.shippingAddress ?? order.shipping_address ?? null,
     phone: order.phone ?? null,
     clientNote: order.clientNote ?? order.client_note ?? null,
+    offerId: toNumberOr(order.offerId ?? order.offer_id, null),
   };
 };
 

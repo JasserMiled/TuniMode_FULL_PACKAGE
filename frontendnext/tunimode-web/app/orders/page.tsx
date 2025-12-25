@@ -75,6 +75,10 @@ const [activeSection, setActiveSection] = useState<"orders" | "offers">(
   const sellerOrders = sellerOrdersQuery.data ?? [];
   const clientOrders = clientOrdersQuery.data ?? [];
   const offers = offersQuery.data ?? [];
+  const ordersByOffer = useMemo(
+    () => [...sellerOrders, ...clientOrders],
+    [sellerOrders, clientOrders]
+  );
 
   const listingIdParam = searchParams.get("listingId");
   const listingRefParam = searchParams.get("listingRef");
@@ -210,6 +214,8 @@ useEffect(() => {
 
   const offerStatusLabel = (status: string) => {
     switch (status) {
+      case "ORDER_CREATED":
+        return "Commande créée";
       case "OFFER_SUBMITTED":
         return "Offre soumise";
       case "COUNTER_OFFER_SENT":
@@ -229,6 +235,8 @@ useEffect(() => {
 
   const offerStatusColor = (status: string) => {
     switch (status) {
+      case "ORDER_CREATED":
+        return "bg-emerald-100 text-emerald-700";
       case "OFFER_ACCEPTED":
         return "bg-emerald-100 text-emerald-700";
       case "OFFER_REJECTED":
@@ -853,11 +861,16 @@ useEffect(() => {
               {displayedOffers.map((offer) => {
                 const isBuyerOffer = offer.buyerId === user?.id;
                 const isSellerOffer = offer.sellerId === user?.id;
+                const orderForOffer = ordersByOffer.find(
+                  (order) => order.offerId === offer.id
+                );
+                const hasCreatedOrder = Boolean(orderForOffer);
                 const isTerminal =
                   offer.status === "OFFER_REJECTED" ||
                   offer.status === "OFFER_EXPIRED";
                 const isAccepted = offer.status === "OFFER_ACCEPTED";
                 const canRespond =
+                  !hasCreatedOrder &&
                   !isTerminal &&
                   !isAccepted &&
                   (isBuyerOffer || isSellerOffer) &&
@@ -889,10 +902,12 @@ useEffect(() => {
                           </p>
                           <span
                             className={`px-3 py-1 rounded-full text-xs font-semibold ${offerStatusColor(
-                              offer.status
+                              hasCreatedOrder ? "ORDER_CREATED" : offer.status
                             )}`}
                           >
-                            {offerStatusLabel(offer.status)}
+                            {offerStatusLabel(
+                              hasCreatedOrder ? "ORDER_CREATED" : offer.status
+                            )}
                           </span>
                           <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">
                             Offre
@@ -909,7 +924,7 @@ useEffect(() => {
                         )}
 
                         <div className="flex flex-wrap gap-2 mt-3">
-                          {isBuyerOffer && isAccepted && (
+                          {isBuyerOffer && isAccepted && !hasCreatedOrder && (
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();

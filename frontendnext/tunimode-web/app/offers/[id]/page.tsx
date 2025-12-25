@@ -10,7 +10,11 @@ import { useAuth } from "@/src/context/AuthContext";
 import AppHeader from "@/src/components/AppHeader";
 import ListingCard from "@/src/components/ListingCard";
 import { offersClient } from "@/src/services/offersClient";
-import { offersQueryOptions } from "@/src/services/queries";
+import {
+  clientOrdersQueryOptions,
+  offersQueryOptions,
+  sellerOrdersQueryOptions,
+} from "@/src/services/queries";
 import { sanitizeText } from "@/src/utils/sanitize";
 
 export default function OfferDetailPage() {
@@ -28,8 +32,22 @@ export default function OfferDetailPage() {
     ...offersQueryOptions,
     enabled: Boolean(user),
   });
+  const isClient = user?.role === "client";
+  const isSeller = user?.role === "seller";
+
+  const clientOrdersQuery = useQuery({
+    ...clientOrdersQueryOptions,
+    enabled: isClient,
+  });
+
+  const sellerOrdersQuery = useQuery({
+    ...sellerOrdersQueryOptions,
+    enabled: isSeller,
+  });
 
   const offers = offersQuery.data ?? [];
+  const clientOrders = clientOrdersQuery.data ?? [];
+  const sellerOrders = sellerOrdersQuery.data ?? [];
   const fetchError = offersQuery.error ? extractError(offersQuery.error) : null;
   const combinedError = error ?? fetchError;
 
@@ -45,6 +63,8 @@ export default function OfferDetailPage() {
 
   const offerStatusLabel = (status: string) => {
     switch (status) {
+      case "ORDER_CREATED":
+        return "Commande créée";
       case "OFFER_SUBMITTED":
         return "Offre soumise";
       case "COUNTER_OFFER_SENT":
@@ -64,6 +84,8 @@ export default function OfferDetailPage() {
 
   const offerStatusColor = (status: string) => {
     switch (status) {
+      case "ORDER_CREATED":
+        return "bg-emerald-100 text-emerald-700";
       case "OFFER_ACCEPTED":
         return "bg-emerald-100 text-emerald-700";
       case "OFFER_REJECTED":
@@ -85,8 +107,14 @@ export default function OfferDetailPage() {
   const isTerminal =
     offer?.status === "OFFER_REJECTED" || offer?.status === "OFFER_EXPIRED";
   const isAccepted = offer?.status === "OFFER_ACCEPTED";
+  const orders = isClient ? clientOrders : sellerOrders;
+  const orderForOffer = useMemo(
+    () => (offer ? orders.find((order) => order.offerId === offer.id) ?? null : null),
+    [offer, orders]
+  );
   const canRespond =
     Boolean(offer) &&
+    !orderForOffer &&
     !isTerminal &&
     !isAccepted &&
     (isBuyerOffer || isSellerOffer) &&
@@ -192,13 +220,20 @@ export default function OfferDetailPage() {
                     <h2 className="text-lg font-semibold">
                       {sanitizeText(offer.product.title)}
                     </h2>
-                    <span
-                      className={`px-3 py-1 rounded-full text-xs font-semibold ${offerStatusColor(
-                        offer.status
-                      )}`}
-                    >
-                      {offerStatusLabel(offer.status)}
-                    </span>
+                    {(() => {
+                      const displayStatus = orderForOffer
+                        ? "ORDER_CREATED"
+                        : offer.status;
+                      return (
+                        <span
+                          className={`px-3 py-1 rounded-full text-xs font-semibold ${offerStatusColor(
+                            displayStatus
+                          )}`}
+                        >
+                          {offerStatusLabel(displayStatus)}
+                        </span>
+                      );
+                    })()}
                     <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">
                       Offre
                     </span>
@@ -217,7 +252,7 @@ export default function OfferDetailPage() {
                   </div>
 
                   <div className="flex flex-wrap gap-2">
-                    {isBuyerOffer && isAccepted && (
+                    {isBuyerOffer && isAccepted && !orderForOffer && (
                       <button
                         onClick={handleConfirm}
                         className="bg-emerald-600 text-white px-3 py-1 rounded-lg"
