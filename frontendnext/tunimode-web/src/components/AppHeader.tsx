@@ -164,7 +164,6 @@ useEffect(() => {
     };
 
     setSearch(filters);
-    router.push(buildResultsUrl(filters));
   };
 
   const drawerLinks = [
