@@ -11,7 +11,8 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/src/services/queryKeys";
 import { listingsQueryOptions } from "@/src/services/queries";
 import type { Listing } from "@/src/models/Listing";
-
+import { useCategoryTree } from "@/src/hooks/useCategoryTree";
+import { findCategoryIdByName } from "@/src/utils/findCategoryByName";
 function HomePageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -98,7 +99,14 @@ function HomePageContent() {
 
     router.push(targetUrl);
   };
+const { categories, loading: categoriesLoading } = useCategoryTree();
 
+const items = [
+  { image: "/categories/femme.png", label: "Femmes" },
+  { image: "/categories/homme.png", label: "Hommes" },
+  { image: "/categories/enfant.png", label: "Enfant" },
+  { image: "/categories/maison.png", label: "Maison & Déco" },
+];
   return (
     <main className="bg-background text-foreground min-h-screen">
       {/* ✅ HEADER GLOBAL */}
@@ -122,41 +130,43 @@ function HomePageContent() {
         <div className="w-full h-full bg-black/20"></div>
       </section>
 {/* ✅ CATEGORIES */} 
-
-{/* ✅ CATEGORIES */} 
 <section className="w-full mt-12 relative z-10 px-4 sm:px-6">
   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
-    {[
-      { image: "/categories/femme.png", category: "femme" },
-      { image: "/categories/homme.png", category: "homme" },
-      { image: "/categories/enfant.png", category: "enfant" },
-      { image: "/categories/maison.png", category: "maison & déco" },
-    ].map((item) => (
-      <Link
-        key={item.category}
-        href={`/search/results?category=${encodeURIComponent(item.category)}`}
-        className="group relative block overflow-hidden rounded-xl"
-      >
-        {/* Image avec ratio fixe */}
-        <div className="relative aspect-[4/3] w-full">
-          <img
-            src={item.image}
-            className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-          />
-        </div>
+    {items.map((item) => {
+      const categoryId = findCategoryIdByName(categories, item.label);
 
-        {/* Overlay */}
-        <div className="absolute inset-0 bg-black/30 group-hover:bg-black/40 transition" />
+      return (
+        <Link
+          key={item.label}
+          href={
+            categoryId
+              ? `/search/results?category_id=${categoryId}`
+              : "#"
+          }
+          onClick={(e) => {
+            if (!categoryId) e.preventDefault();
+          }}
+          className={`group relative block overflow-hidden rounded-xl ${
+            categoriesLoading ? "opacity-70 pointer-events-none" : ""
+          }`}
+        >
+          {/* Image */}
+          <div className="relative aspect-[4/3] w-full">
+            <img
+              src={item.image}
+              alt={item.label}
+              className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+          </div>
 
-        {/* Label */}
-        <div className="absolute inset-0 flex items-center justify-center">
-          <span className="text-white text-lg sm:text-xl font-semibold tracking-wide text-center px-2">
-          </span>
-        </div>
-      </Link>
-    ))}
+          {/* Overlay */}
+          <div className="absolute inset-0 bg-black/30 group-hover:bg-black/40 transition" />
+        </Link>
+      );
+    })}
   </div>
 </section>
+
 
 
       {/* ✅ LISTINGS */}
