@@ -362,23 +362,7 @@ export default function OrdersPage() {
 
           {isSellerTab ? (
             <div className="bg-white rounded-xl shadow p-4 mb-6">
-              {sellerListingIdFilter && (
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-100 bg-blue-50 px-4 py-2 text-sm text-blue-700">
-                  <span>
-                    Filtre actif :{" "}
-                    {listingTitleParam ??
-                      listingRefParam ??
-                      `Annonce #${sellerListingIdFilter}`}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={clearListingFilter}
-                    className="rounded-md border border-blue-200 bg-white px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100"
-                  >
-                    Retirer le filtre
-                  </button>
-                </div>
-              )}
+            
 
               <div className="grid gap-4 md:grid-cols-3">
                 <div className="flex flex-col gap-2">

@@ -99,9 +99,12 @@ const pages = pageNumbers(page, totalPages);
           className="bg-white rounded-xl border border-neutral-200 shadow-sm p-4 cursor-pointer transition hover:shadow-md"
         >
           <div className="flex items-center gap-4">
-            <div className="shrink-0 w-[100px]">
-              <ListingCard listing={listing.listing} compact onClick={() => {}} />
-            </div>
+<div
+  className="w-[100px] shrink-0"
+  onClick={(e) => e.stopPropagation()}
+>
+  <ListingCard listing={listing} compact />
+</div>
 
             <div className="flex-1 space-y-2">
               <div className="flex items-center gap-2 flex-wrap">
