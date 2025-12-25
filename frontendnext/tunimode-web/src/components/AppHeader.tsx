@@ -176,7 +176,7 @@ useEffect(() => {
 
   /* ================= DESKTOP HEADER (ORIGINAL) ================= */
   const DesktopHeader = () => (
-      <header className="relative z-50 bg-primary text-white">
+<header className="relative z-50 bg-primary text-white shadow-md shadow-[#5A0F1B]/30">
       {/* LEFT BURGER */}
       <button
         onClick={() => setNavDrawerOpen(true)}

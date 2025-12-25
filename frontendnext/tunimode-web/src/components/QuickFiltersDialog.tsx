@@ -5,7 +5,9 @@ import { listingsClient, type ColorOption } from "@/src/services/listingsClient"
 import ColorMultiSelect from "@/src/components/ColorMultiSelect";
 import SizeMultiSelect from "@/src/components/SizeMultiSelect";
 import Button from "@/src/components/Button";
-import { useEffect, useRef,useState } from "react";
+import CategoryTreePicker from "@/src/components/CategoryTreePicker";
+
+import { useEffect,useState } from "react";
 export type QuickFiltersSelection = {
   city?: string | null;
   minPrice?: number | null;
@@ -14,12 +16,6 @@ export type QuickFiltersSelection = {
   sizes: string[];
   colors: string[];
   deliveryAvailable?: boolean | null;
-};
-
-type Category = {
-  id: number;
-  name: string;
-  children?: Category[];
 };
 
 type QuickFiltersDialogProps = {
@@ -46,9 +42,7 @@ export default function QuickFiltersDialog({
   const [maxPrice, setMaxPrice] = useState<string>(
     initialSelection.maxPrice?.toString() ?? ""
   );
-  const [categoryId, setCategoryId] = useState<number | null>(
-    initialSelection.categoryId ?? null
-  );
+
   const [sizes, setSizes] = useState<string[]>(initialSelection.sizes ?? []);
   const [colors, setColors] = useState<string[]>(initialSelection.colors ?? []);
   const [colorOptions, setColorOptions] = useState<ColorOption[]>([]);
@@ -56,9 +50,6 @@ export default function QuickFiltersDialog({
     initialSelection.deliveryAvailable ?? null
   );
 
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [catLoading, setCatLoading] = useState(false);
-  const [catError, setCatError] = useState<string | null>(null);
 
   const [sizeOptions, setSizeOptions] = useState<string[]>([]);
   const [sizesLoading, setSizesLoading] = useState(false);
@@ -66,23 +57,11 @@ export default function QuickFiltersDialog({
 
   const [colorsLoading, setColorsLoading] = useState(false);
   const [colorsError, setColorsError] = useState<string | null>(null);
-const [categoryOpen, setCategoryOpen] = useState(false);
-const [categoryPath, setCategoryPath] = useState<Category[]>([]);
-const categoryRef = useRef<HTMLDivElement | null>(null);
-  // Charger les catégories au premier open
-  useEffect(() => {
-    if (!open) return;
-    if (categories.length > 0) return;
 
-    setCatLoading(true);
-    listingsClient.fetchCategoryTree()
-      .then((data: Category[]) => {
-        setCategories(data);
-        setCatError(null);
-      })
-      .catch((e: any) => setCatError(e.message ?? "Erreur de chargement"))
-      .finally(() => setCatLoading(false));
-  }, [open, categories.length]);
+const [categoryId, setCategoryId] = useState<number | null>(
+  initialSelection.categoryId ?? null
+);
+
 
   // Charger les couleurs disponibles
   useEffect(() => {
@@ -154,24 +133,6 @@ const categoryRef = useRef<HTMLDivElement | null>(null);
     }
   }, [open, initialSelection]);
   
-  useEffect(() => {
-  if (!categoryOpen) return;
-
-  const handleClickOutside = (event: MouseEvent) => {
-    if (
-      categoryRef.current &&
-      !categoryRef.current.contains(event.target as Node)
-    ) {
-      setCategoryOpen(false);
-    }
-  };
-
-  document.addEventListener("mousedown", handleClickOutside);
-
-  return () => {
-    document.removeEventListener("mousedown", handleClickOutside);
-  };
-}, [categoryOpen]);
 
 useEffect(() => {
   if (!open) return;
@@ -208,45 +169,6 @@ useEffect(() => {
     onClose();
   };
 
-  const toggleSize = (size: string) => {
-    setSizes((prev) =>
-      prev.includes(size) ? prev.filter((s) => s !== size) : [...prev, size]
-    );
-  };
-
-  const toggleColor = (colorName: string) => {
-    setColors((prev) =>
-      prev.includes(colorName)
-        ? prev.filter((c) => c !== colorName)
-        : [...prev, colorName]
-    );
-  };
-
-  const findCategoryPath = (
-    nodes: Category[],
-    targetId: number,
-    trail: Category[] = []
-  ): Category[] | null => {
-    for (const node of nodes) {
-      if (node.id === targetId) return [...trail, node];
-      if (node.children?.length) {
-        const found = findCategoryPath(node.children, targetId, [...trail, node]);
-        if (found) return found;
-      }
-    }
-    return null;
-  };
-
-  useEffect(() => {
-    if (!open) return;
-    if (!categoryId) {
-      setCategoryPath([]);
-      return;
-    }
-    const path = findCategoryPath(categories, categoryId);
-    setCategoryPath(path ?? []);
-  }, [open, categories, categoryId]);
-
   return (
   <div
     className="fixed inset-0 z-40 flex items-end md:items-center justify-center bg-black/40 p-3 md:p-0"
@@ -266,107 +188,19 @@ useEffect(() => {
         <div className="px-5 py-4 overflow-y-auto space-y-5">
 
 
-          {/* CATEGORIE */}
+
 
 {/* CATEGORIE */}
-<section ref={categoryRef} className="relative">
-  {/* Bouton fermer */}
-<button
-  onClick={onClose}
-  aria-label="Fermer"
-  className="
-    absolute
-    -top-1
-    -right-1
-    text-neutral-400
-    hover:text-neutral-700
-    text-xl
-    leading-none
-  "
->
-  X
-</button>
-
+<section className="relative">
   <p className="text-sm font-semibold mb-1">Catégorie</p>
 
-  {/* Champ fermé (look select) */}
-  <button
-    type="button"
-    onClick={() => setCategoryOpen((v) => !v)}
-    className="w-full border border-neutral-300 rounded-md px-3 py-2 text-sm bg-white flex justify-between items-center"
-  >
-    <span className="truncate">
-      {categoryPath.length === 0
-        ? "Toutes les catégories"
-        : categoryPath.map((c) => c.name).join(" › ")}
-    </span>
-    <span className="text-neutral-400">▾</span>
-  </button>
-
-  {/* DROPDOWN */}
-  {categoryOpen && (
-    <div className="absolute z-50 mt-1 w-full bg-white border border-neutral-300 rounded-md shadow-lg max-h-64 overflow-y-auto">
-
-      {/* HEADER DU DROPDOWN */}
-      <div className="flex items-center gap-2 px-3 py-2 border-b text-sm font-medium">
-        {categoryPath.length > 0 && (
-          <button
-            onClick={() => {
-              const p = categoryPath.slice(0, -1);
-              setCategoryPath(p);
-              setCategoryId(p.at(-1)?.id ?? null);
-            }}
-            className="text-[#660033] text-xl font-bold"
-          >
-            ←
-          </button>
-        )}
-        <span>
-          {categoryPath.at(-1)?.name ?? "Catégories"}
-        </span>
-      </div>
-
-      {/* OPTION TOUS */}
-      <button
-        className="w-full flex items-center justify-between px-3 py-2 text-sm hover:bg-neutral-100"
-        onClick={() => {
-          setCategoryId(categoryPath.at(-1)?.id ?? null);
-          setCategoryOpen(false);
-        }}
-      >
-        <span>Tous</span>
-        <span className="w-4 h-4 rounded-full border border-neutral-400" />
-      </button>
-
-      {/* LISTE */}
-      {(categoryPath.length === 0
-        ? categories
-        : categoryPath.at(-1)?.children ?? []
-      ).map((cat) => (
-        <button
-          key={cat.id}
-          className="w-full flex items-center justify-between px-3 py-2 text-sm hover:bg-neutral-100"
-          onClick={() => {
-            setCategoryId(cat.id);
-            if (cat.children && cat.children.length > 0) {
-              setCategoryPath((p) => [...p, cat]);
-            } else {
-              setCategoryPath((p) => [...p, cat]);
-              setCategoryOpen(false);
-            }
-          }}
-        >
-          <span>{cat.name}</span>
-          {cat.children?.length ? (
-            <span className="text-neutral-400">›</span>
-          ) : (
-            <span className="w-4 h-4 rounded-full border border-neutral-400" />
-          )}
-        </button>
-      ))}
-    </div>
-  )}
+  <CategoryTreePicker
+    value={categoryId}
+    onChange={setCategoryId}
+    placeholder="Toutes les catégories"
+  />
 </section>
+
 
 
 

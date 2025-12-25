@@ -127,15 +127,11 @@ export default function ClientCard({
           {clientRating !== null ? (
             <div className="flex items-center gap-2 text-sm text-neutral-600">
               <RatingStars rating={clientRating} />
-              <span>({clientReviews} avis)</span>
+              <span>({clientReviews})</span>
             </div>
           ) : (
             <p className="text-neutral-500">Aucun avis</p>
           )}
-
-          <p className="text-neutral-500">
-            📍 {clientAddress || "Adresse non renseignée"}
-          </p>
         </div>
       </div>
 

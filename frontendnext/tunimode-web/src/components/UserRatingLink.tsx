@@ -45,7 +45,7 @@ export default function UserRatingLink({ userId, fallbackName, className }: Prop
       {rating !== null ? (
         <div className="flex items-center gap-2 text-xs text-neutral-700">
           <RatingStars rating={rating} />
-          <span className="text-[11px] text-neutral-600">({reviewsCount} avis)</span>
+          <span className="text-[11px] text-neutral-600">({reviewsCount})</span>
         </div>
       ) : (
         <span className="text-xs text-neutral-500">Aucun avis</span>

@@ -126,7 +126,7 @@ export default function VendorCard({
         {sellerRating !== null ? (
           <div className="flex items-center gap-2 text-sm text-neutral-600">
             <RatingStars rating={sellerRating} />
-            <span>({sellerReviews} avis)</span>
+            <span>({sellerReviews})</span>
           </div>
         ) : (
           <p className="text-neutral-500">Aucun avis</p>

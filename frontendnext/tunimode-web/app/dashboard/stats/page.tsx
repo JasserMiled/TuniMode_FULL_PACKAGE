@@ -145,13 +145,14 @@ export default function Page() {
                     </div>
                   </div>
 
-                  <ListingsStatsTab
-                    listings={stats.listings}
-                    page={listingsPage}
-                    pageSize={LISTINGS_PAGE_SIZE}
-                    sortBy={sortBy}
-                    sortDir={sortDir}
-                  />
+<ListingsStatsTab
+  listings={stats.listings}
+  page={listingsPage}
+  pageSize={LISTINGS_PAGE_SIZE}
+  sortBy={sortBy}
+  sortDir={sortDir}
+  onPageChange={setListingsPage}
+/>	
                 </section>
               )}
 
@@ -192,11 +193,12 @@ export default function Page() {
                     </p>
                   </div>
 
-                  <ClientsStatsTab
-                    clients={stats.clients}
-                    page={clientsPage}
-                    pageSize={CLIENTS_PAGE_SIZE}
-                  />
+<ClientsStatsTab
+  clients={stats.clients}
+  page={clientsPage}
+  pageSize={CLIENTS_PAGE_SIZE}
+  onPageChange={setClientsPage}
+/>
                 </section>
               )}
             </>
