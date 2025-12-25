@@ -166,7 +166,13 @@ useEffect(() => {
 
   const handleReset = () => {
     onReset();
-    onClose();
+    setCity("");
+    setMinPrice("");
+    setMaxPrice("");
+    setCategoryId(null);
+    setSizes([]);
+    setColors([]);
+    setDelivery(null);
   };
 
   return (
