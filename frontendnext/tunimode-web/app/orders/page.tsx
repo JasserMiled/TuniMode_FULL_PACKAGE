@@ -869,7 +869,7 @@ useEffect(() => {
                   offer.status === "OFFER_REJECTED" ||
                   offer.status === "OFFER_EXPIRED";
                 const isAccepted = offer.status === "OFFER_ACCEPTED";
-                const canRespond =
+                const canShowActions =
                   !hasCreatedOrder &&
                   !isTerminal &&
                   !isAccepted &&
@@ -877,6 +877,10 @@ useEffect(() => {
                   (offer.status === "OFFER_SUBMITTED" ||
                     offer.status === "COUNTER_OFFER_SENT" ||
                     offer.status === "WAITING_FOR_BUYER_CONFIRMATION");
+                const isAwaitingResponse =
+                  offer.status === "COUNTER_OFFER_SENT" &&
+                  offer.lastSenderId === user?.id;
+                const canRespond = canShowActions && !isAwaitingResponse;
                 const counterValue = counterValues[offer.id] ?? "";
 
                 return (
@@ -940,16 +944,22 @@ useEffect(() => {
                             </button>
                           )}
 
-                          {canRespond && (
+                          {canShowActions && (
                             <>
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation();
+                                  if (!canRespond) return;
                                   offersClient
                                     .acceptOffer(offer.id)
                                     .then(() => refetchOffers());
                                 }}
-                                className="bg-blue-600 text-white px-3 py-1 rounded-lg"
+                                disabled={!canRespond}
+                                className={`px-3 py-1 rounded-lg ${
+                                  canRespond
+                                    ? "bg-blue-600 text-white"
+                                    : "bg-gray-200 text-gray-500 cursor-not-allowed"
+                                }`}
                               >
                                 Accepter
                               </button>
@@ -957,11 +967,17 @@ useEffect(() => {
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation();
+                                  if (!canRespond) return;
                                   offersClient
                                     .rejectOffer(offer.id)
                                     .then(() => refetchOffers());
                                 }}
-                                className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
+                                disabled={!canRespond}
+                                className={`px-3 py-1 rounded-lg border ${
+                                  canRespond
+                                    ? "border-red-500 text-red-600"
+                                    : "border-gray-200 text-gray-400 cursor-not-allowed"
+                                }`}
                               >
                                 Refuser
                               </button>
@@ -969,7 +985,7 @@ useEffect(() => {
                           )}
                         </div>
 
-                        {canRespond && (
+                        {canShowActions && (
                           <div className="mt-3 flex flex-wrap gap-2 items-center">
                             <input
                               type="number"
@@ -984,11 +1000,13 @@ useEffect(() => {
                                 }))
                               }
                               placeholder="Votre contre-offre"
+                              disabled={!canRespond}
                               className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                             />
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
+                                if (!canRespond) return;
                                 const nextValue = Number(counterValue);
                                 if (!Number.isFinite(nextValue) || nextValue <= 0) {
                                   return;
@@ -1003,7 +1021,12 @@ useEffect(() => {
                                     return refetchOffers();
                                   });
                               }}
-                              className="border border-blue-500 text-blue-600 px-3 py-1 rounded-lg"
+                              disabled={!canRespond}
+                              className={`px-3 py-1 rounded-lg border ${
+                                canRespond
+                                  ? "border-blue-500 text-blue-600"
+                                  : "border-gray-200 text-gray-400 cursor-not-allowed"
+                              }`}
                             >
                               Contre-offre
                             </button>

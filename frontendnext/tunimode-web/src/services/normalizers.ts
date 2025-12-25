@@ -216,6 +216,7 @@ export type OfferLike = Partial<Offer> & {
   buyer_id?: number;
   seller_id?: number;
   last_price?: number;
+  last_sender_id?: number | null;
   expires_at?: string | null;
   created_at?: string | null;
   updated_at?: string | null;
@@ -234,6 +235,8 @@ export const normalizeOffer = (offer: OfferLike): Offer => ({
   sellerId: toNumberOr(offer.sellerId ?? offer.seller_id, 0) ?? 0,
   status: offer.status ?? "OFFER_SUBMITTED",
   lastPrice: Number(offer.lastPrice ?? offer.last_price ?? 0),
+  lastSenderId:
+    toNumberOr(offer.lastSenderId ?? offer.last_sender_id, null) ?? null,
   expiresAt:
     offer.expiresAt ?? (offer as { expires_at?: string | null }).expires_at ?? null,
   createdAt:

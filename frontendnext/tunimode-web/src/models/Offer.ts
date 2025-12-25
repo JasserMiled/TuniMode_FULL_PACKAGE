@@ -7,6 +7,7 @@ export type Offer = {
   sellerId: number;
   status: string;
   lastPrice: number;
+  lastSenderId?: number | null;
   expiresAt?: string | null;
   createdAt?: string | null;
   updatedAt?: string | null;
