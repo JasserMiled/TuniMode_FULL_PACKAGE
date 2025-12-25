@@ -869,11 +869,15 @@ useEffect(() => {
                 return (
                   <div
                     key={offer.id}
-                    className="bg-gray-100 rounded-xl p-4 mb-4 shadow"
+                    onClick={() => router.push(`/offers/${offer.id}`)}
+                    className="bg-gray-100 rounded-xl p-4 mb-4 shadow hover:shadow-md cursor-pointer"
                   >
                     <div className="flex flex-col lg:flex-row gap-4">
                       <div className="order-1 lg:order-2 w-full lg:w-[120px] flex items-start lg:items-center justify-center lg:justify-end">
-                        <div className="w-[100px] shrink-0">
+                        <div
+                          className="w-[100px] shrink-0"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           <ListingCard listing={offer.product} compact />
                         </div>
                       </div>
@@ -907,11 +911,14 @@ useEffect(() => {
                         <div className="flex flex-wrap gap-2 mt-3">
                           {isBuyerOffer && isAccepted && (
                             <button
-                              onClick={() =>
+                              onClick={(e) => {
+                                e.stopPropagation();
                                 offersClient
                                   .confirmOffer(offer.id)
-                                  .then(() => Promise.all([refetchOrders(), refetchOffers()]))
-                              }
+                                  .then(() =>
+                                    Promise.all([refetchOrders(), refetchOffers()])
+                                  );
+                              }}
                               className="bg-emerald-600 text-white px-3 py-1 rounded-lg"
                             >
                               Confirmer
@@ -921,22 +928,24 @@ useEffect(() => {
                           {canRespond && (
                             <>
                               <button
-                                onClick={() =>
+                                onClick={(e) => {
+                                  e.stopPropagation();
                                   offersClient
                                     .acceptOffer(offer.id)
-                                    .then(() => refetchOffers())
-                                }
+                                    .then(() => refetchOffers());
+                                }}
                                 className="bg-blue-600 text-white px-3 py-1 rounded-lg"
                               >
                                 Accepter
                               </button>
 
                               <button
-                                onClick={() =>
+                                onClick={(e) => {
+                                  e.stopPropagation();
                                   offersClient
                                     .rejectOffer(offer.id)
-                                    .then(() => refetchOffers())
-                                }
+                                    .then(() => refetchOffers());
+                                }}
                                 className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
                               >
                                 Refuser
@@ -952,6 +961,7 @@ useEffect(() => {
                               min="0"
                               step="0.01"
                               value={counterValue}
+                              onClick={(e) => e.stopPropagation()}
                               onChange={(e) =>
                                 setCounterValues((prev) => ({
                                   ...prev,
@@ -962,7 +972,8 @@ useEffect(() => {
                               className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                             />
                             <button
-                              onClick={() => {
+                              onClick={(e) => {
+                                e.stopPropagation();
                                 const nextValue = Number(counterValue);
                                 if (!Number.isFinite(nextValue) || nextValue <= 0) {
                                   return;
