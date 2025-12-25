@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { useRouter } from "next/navigation";
 import ListingCard from "@/src/components/ListingCard";
 import { ListingStats } from "@/src/models/SellerStats";
 import {
@@ -28,6 +29,7 @@ export default function ListingsStatsTab({
   sortDir,
   onPageChange, // ✅ OBLIGATOIRE
 }: Props) {
+  const router = useRouter();
   const sortedListings = useMemo(() => {
     const direction = sortDir === "asc" ? 1 : -1;
 
@@ -74,6 +76,16 @@ const pages = pageNumbers(page, totalPages);
     );
   }
 
+  const handleListingClick = (listing: ListingStats) => {
+    const params = new URLSearchParams();
+    params.set("listingId", String(listing.id));
+    if (listing.listing.referenceCode) {
+      params.set("listingRef", listing.listing.referenceCode);
+    }
+    params.set("listingTitle", listing.title);
+    router.push(`/orders?${params.toString()}`);
+  };
+
   return (
   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
     {/* CARDS */}
@@ -83,11 +95,12 @@ const pages = pageNumbers(page, totalPages);
       return (
         <article
           key={listing.id}
-          className="bg-white rounded-xl border border-neutral-200 shadow-sm p-4"
+          onClick={() => handleListingClick(listing)}
+          className="bg-white rounded-xl border border-neutral-200 shadow-sm p-4 cursor-pointer transition hover:shadow-md"
         >
           <div className="flex items-center gap-4">
             <div className="shrink-0 w-[100px]">
-              <ListingCard listing={listing.listing} compact />
+              <ListingCard listing={listing.listing} compact onClick={() => {}} />
             </div>
 
             <div className="flex-1 space-y-2">
