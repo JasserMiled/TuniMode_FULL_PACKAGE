@@ -99,93 +99,103 @@ export default function CartPage() {
             Votre panier est vide.
           </div>
         ) : (
-          items.map((item) => (
-            <div
-              key={item.productId}
-              className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm"
-            >
-              <div className="flex flex-wrap items-start gap-4">
-                <input
-                  type="checkbox"
-                  checked={selectedIds.includes(item.productId)}
-                  onChange={() => toggleSelection(item.productId)}
-                  className="mt-1 h-4 w-4 accent-primary"
-                />
-                {item.product.imageUrl ? (
-                  <img
-                    src={item.product.imageUrl}
-                    alt={item.product.title}
-                    className="h-20 w-20 rounded-md object-cover"
+          items.map((item) => {
+            const canOffer = item.product.acceptOffers ?? true;
+
+            return (
+              <div
+                key={item.productId}
+                className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm"
+              >
+                <div className="flex flex-wrap items-start gap-4">
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.includes(item.productId)}
+                    onChange={() => toggleSelection(item.productId)}
+                    className="mt-1 h-4 w-4 accent-primary"
                   />
-                ) : (
-                  <div className="h-20 w-20 rounded-md bg-gray-100" />
-                )}
-                <div className="flex-1">
-                  <h2 className="text-lg font-semibold text-gray-900">
-                    {item.product.title}
-                  </h2>
-                  <p className="text-sm text-gray-500">
-                    Quantité : {item.quantity}
-                  </p>
-                  <p className="text-sm text-gray-500">
-                    Prix unitaire : {item.price.toFixed(2)} TND
-                  </p>
-                </div>
-                <div className="flex flex-col items-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => removeItem(item.productId)}
-                    className="text-sm text-gray-500 hover:text-red-600"
-                    disabled={loading}
-                  >
-                    Retirer
-                  </button>
-                  <div className="text-right">
-                    <p className="text-sm text-gray-500">Total</p>
-                    <p className="text-base font-semibold text-gray-900">
-                      {(item.price * item.quantity).toFixed(2)} TND
+                  {item.product.imageUrl ? (
+                    <img
+                      src={item.product.imageUrl}
+                      alt={item.product.title}
+                      className="h-20 w-20 rounded-md object-cover"
+                    />
+                  ) : (
+                    <div className="h-20 w-20 rounded-md bg-gray-100" />
+                  )}
+                  <div className="flex-1">
+                    <h2 className="text-lg font-semibold text-gray-900">
+                      {item.product.title}
+                    </h2>
+                    <p className="text-sm text-gray-500">
+                      Quantité : {item.quantity}
+                    </p>
+                    <p className="text-sm text-gray-500">
+                      Prix unitaire : {item.price.toFixed(2)} TND
                     </p>
                   </div>
+                  <div className="flex flex-col items-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => removeItem(item.productId)}
+                      className="text-sm text-gray-500 hover:text-red-600"
+                      disabled={loading}
+                    >
+                      Retirer
+                    </button>
+                    <div className="text-right">
+                      <p className="text-sm text-gray-500">Total</p>
+                      <p className="text-base font-semibold text-gray-900">
+                        {(item.price * item.quantity).toFixed(2)} TND
+                      </p>
+                    </div>
+                  </div>
                 </div>
-              </div>
 
-              <div className="mt-4 flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    min="1"
-                    step="0.01"
-                    value={offerInputs[item.productId] ?? ""}
-                    onChange={(event) =>
-                      setOfferInputs((prev) => ({
-                        ...prev,
-                        [item.productId]: event.target.value,
-                      }))
-                    }
-                    placeholder="Prix proposé"
-                    className="w-32 rounded-md border border-gray-200 px-3 py-2 text-sm"
-                    disabled={selectedIds.length > 0}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleOfferSubmit(item.productId)}
-                    className="rounded-md border border-primary px-3 py-2 text-sm font-medium text-primary transition hover:bg-primary hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-                    disabled={
-                      selectedIds.length > 0 ||
-                      submittingOfferId === item.productId
-                    }
-                  >
-                    Faire une offre
-                  </button>
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  {canOffer ? (
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        min="1"
+                        step="0.01"
+                        value={offerInputs[item.productId] ?? ""}
+                        onChange={(event) =>
+                          setOfferInputs((prev) => ({
+                            ...prev,
+                            [item.productId]: event.target.value,
+                          }))
+                        }
+                        placeholder="Prix proposé"
+                        className="w-32 rounded-md border border-gray-200 px-3 py-2 text-sm"
+                        disabled={selectedIds.length > 0}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleOfferSubmit(item.productId)}
+                        className="rounded-md border border-primary px-3 py-2 text-sm font-medium text-primary transition hover:bg-primary hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                        disabled={
+                          selectedIds.length > 0 ||
+                          submittingOfferId === item.productId
+                        }
+                      >
+                        Faire une offre
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-gray-500">
+                      Les offres ne sont pas autorisées pour cet article.
+                    </p>
+                  )}
+                  {canOffer && selectedIds.length > 0 && (
+                    <p className="text-xs text-gray-500">
+                      Terminez la commande classique avant d'envoyer une offre.
+                    </p>
+                  )}
                 </div>
-                {selectedIds.length > 0 && (
-                  <p className="text-xs text-gray-500">
-                    Terminez la commande classique avant d'envoyer une offre.
-                  </p>
-                )}
               </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
 
