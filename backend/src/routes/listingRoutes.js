@@ -520,6 +520,107 @@ router.put(
         ]
       );
 
+      // Sync listing variants when sizes/colors or price change
+      const variantSizes = parsedSizes.length ? parsedSizes : [null];
+      const variantColors = parsedColors.length ? parsedColors : [null];
+      const desiredVariants = new Map();
+
+      for (const size of variantSizes) {
+        for (const color of variantColors) {
+          const key = `${size ?? ""}::${color ?? ""}`;
+          if (desiredVariants.has(key)) continue;
+          desiredVariants.set(key, {
+            listing_id: Number(listingId),
+            size,
+            color,
+            sku: generateSku(listingId, size, color),
+            price: parsedPrice,
+          });
+        }
+      }
+
+      const existingVariantsRes = await db.query(
+        "SELECT id, size, color FROM listing_variants WHERE listing_id = $1",
+        [listingId]
+      );
+      const existingByKey = new Map(
+        existingVariantsRes.rows.map((row) => [
+          `${row.size ?? ""}::${row.color ?? ""}`,
+          { id: row.id, size: row.size, color: row.color },
+        ])
+      );
+
+      const toInsert = [];
+      const toUpdate = [];
+      const desiredKeys = new Set(desiredVariants.keys());
+
+      for (const [key, variant] of desiredVariants.entries()) {
+        const existingVariant = existingByKey.get(key);
+        if (existingVariant) {
+          toUpdate.push({
+            id: existingVariant.id,
+            sku: variant.sku,
+            price: variant.price,
+          });
+        } else {
+          toInsert.push(variant);
+        }
+      }
+
+      const toDeleteIds = existingVariantsRes.rows
+        .filter((row) => !desiredKeys.has(`${row.size ?? ""}::${row.color ?? ""}`))
+        .map((row) => row.id);
+
+      if (toDeleteIds.length) {
+        await db.query("DELETE FROM listing_variants WHERE id = ANY($1)", [
+          toDeleteIds,
+        ]);
+      }
+
+      if (toUpdate.length) {
+        const updateValues = toUpdate.map((_, idx) => {
+          const offset = idx * 3;
+          return `($${offset + 1},$${offset + 2},$${offset + 3})`;
+        });
+        const updateParams = toUpdate.flatMap((variant) => [
+          variant.id,
+          variant.sku,
+          variant.price,
+        ]);
+        await db.query(
+          `
+          UPDATE listing_variants AS lv
+          SET sku = v.sku,
+              price = v.price,
+              updated_at = NOW()
+          FROM (VALUES ${updateValues.join(",")}) AS v(id, sku, price)
+          WHERE lv.id = v.id
+          `,
+          updateParams
+        );
+      }
+
+      if (toInsert.length) {
+        const insertValues = toInsert.map((_, idx) => {
+          const offset = idx * 5;
+          return `($${offset + 1},$${offset + 2},$${offset + 3},$${offset + 4},$${offset + 5})`;
+        });
+        const insertParams = toInsert.flatMap((variant) => [
+          variant.listing_id,
+          variant.sku,
+          variant.size,
+          variant.color,
+          variant.price,
+        ]);
+        await db.query(
+          `
+          INSERT INTO listing_variants (listing_id, sku, size, color, price)
+          VALUES ${insertValues.join(",")}
+          `,
+          insertParams
+        );
+      }
+
       if (Array.isArray(images)) {
         await db.query("DELETE FROM listing_images WHERE listing_id = $1", [listingId]);
 
