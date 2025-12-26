@@ -10,9 +10,11 @@ export default function CartPage() {
   const { user } = useAuth();
   const { items, loading, syncing, removeItem, checkoutClassic, checkoutOffer } =
     useCart();
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [selectedVariantIds, setSelectedVariantIds] = useState<number[]>([]);
   const [offerInputs, setOfferInputs] = useState<Record<number, string>>({});
-  const [submittingOfferId, setSubmittingOfferId] = useState<number | null>(null);
+  const [submittingVariantId, setSubmittingVariantId] = useState<number | null>(
+    null
+  );
 
   const isClient = user?.role?.toLowerCase() === "client";
 
@@ -20,32 +22,32 @@ export default function CartPage() {
     return items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   }, [items]);
 
-  const toggleSelection = (productId: number) => {
-    setSelectedIds((prev) =>
-      prev.includes(productId)
-        ? prev.filter((id) => id !== productId)
-        : [...prev, productId]
+  const toggleSelection = (variantId: number) => {
+    setSelectedVariantIds((prev) =>
+      prev.includes(variantId)
+        ? prev.filter((id) => id !== variantId)
+        : [...prev, variantId]
     );
   };
 
   const handleCheckout = async () => {
-    await checkoutClassic(selectedIds);
-    setSelectedIds([]);
+    await checkoutClassic(selectedVariantIds);
+    setSelectedVariantIds([]);
   };
 
-  const handleOfferSubmit = async (productId: number) => {
-    const raw = offerInputs[productId] ?? "";
+  const handleOfferSubmit = async (variantId: number) => {
+    const raw = offerInputs[variantId] ?? "";
     const offeredPrice = Number(raw);
     if (!Number.isFinite(offeredPrice) || offeredPrice <= 0) {
       return;
     }
-    setSubmittingOfferId(productId);
+    setSubmittingVariantId(variantId);
     try {
-      await checkoutOffer(productId, offeredPrice);
-      setOfferInputs((prev) => ({ ...prev, [productId]: "" }));
-      setSelectedIds((prev) => prev.filter((id) => id !== productId));
+      await checkoutOffer(variantId, offeredPrice);
+      setOfferInputs((prev) => ({ ...prev, [variantId]: "" }));
+      setSelectedVariantIds((prev) => prev.filter((id) => id !== variantId));
     } finally {
-      setSubmittingOfferId(null);
+      setSubmittingVariantId(null);
     }
   };
 
@@ -110,14 +112,14 @@ export default function CartPage() {
 
             return (
               <div
-                key={item.productId}
+                key={item.variantId}
                 className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm"
               >
                 <div className="flex flex-wrap items-start gap-4">
                   <input
                     type="checkbox"
-                    checked={selectedIds.includes(item.productId)}
-                    onChange={() => toggleSelection(item.productId)}
+                    checked={selectedVariantIds.includes(item.variantId)}
+                    onChange={() => toggleSelection(item.variantId)}
                     className="mt-1 h-4 w-4 accent-primary"
                   />
                   {item.product.imageUrl ? (
@@ -143,7 +145,7 @@ export default function CartPage() {
                   <div className="flex flex-col items-end gap-2">
                     <button
                       type="button"
-                      onClick={() => removeItem(item.productId)}
+                      onClick={() => removeItem(item.variantId)}
                       className="text-sm text-gray-500 hover:text-red-600"
                       disabled={loading}
                     >
@@ -157,16 +159,6 @@ export default function CartPage() {
                     </div>
                   </div>
                 </div>
-{(() => {
-  console.log("[Cart][Offer Debug]", {
-    productId: item.productId,
-    acceptOffers: item.product.acceptOffers,
-    canOffer,
-    selectedIds,
-    selectedCount: selectedIds.length,
-  });
-  return null;
-})()}
                 {canOffer && (
                   <div className="mt-4 flex flex-wrap items-center gap-3">
                     <div className="flex items-center gap-2">
@@ -174,30 +166,30 @@ export default function CartPage() {
                         type="number"
                         min="1"
                         step="0.01"
-                        value={offerInputs[item.productId] ?? ""}
+                        value={offerInputs[item.variantId] ?? ""}
                         onChange={(event) =>
                           setOfferInputs((prev) => ({
                             ...prev,
-                            [item.productId]: event.target.value,
+                            [item.variantId]: event.target.value,
                           }))
                         }
                         placeholder="Prix proposé"
                         className="w-32 rounded-md border border-gray-200 px-3 py-2 text-sm"
-                        disabled={selectedIds.length > 0}
+                        disabled={selectedVariantIds.length > 0}
                       />
                       <button
                         type="button"
-                        onClick={() => handleOfferSubmit(item.productId)}
+                        onClick={() => handleOfferSubmit(item.variantId)}
                         className="rounded-md border border-primary px-3 py-2 text-sm font-medium text-primary transition hover:bg-primary hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
                         disabled={
-                          selectedIds.length > 0 ||
-                          submittingOfferId === item.productId
+                          selectedVariantIds.length > 0 ||
+                          submittingVariantId === item.variantId
                         }
                       >
                         Faire une offre
                       </button>
                     </div>
-                    {selectedIds.length > 0 && (
+                    {selectedVariantIds.length > 0 && (
                       <p className="text-xs text-gray-500">
                         Terminez la commande classique avant d'envoyer une offre.
                       </p>
@@ -217,7 +209,7 @@ export default function CartPage() {
         <button
           type="button"
           onClick={handleCheckout}
-          disabled={selectedIds.length === 0 || loading}
+          disabled={selectedVariantIds.length === 0 || loading}
           className="rounded-md bg-primary px-6 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
         >
           Commander

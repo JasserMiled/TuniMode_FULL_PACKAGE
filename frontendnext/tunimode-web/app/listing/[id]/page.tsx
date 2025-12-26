@@ -136,10 +136,27 @@ const {
 
   const isListingActive = listing?.status ? listing.status === "active" : true;
   const isListingCommandable = Boolean(listing && isListingActive && !listing.isDeleted && unitPrice > 0);
+  const requiresSize = Boolean(listing?.sizes?.length);
+  const requiresColor = Boolean(listing?.colors?.length);
   const hasValidQuantity = orderQuantity > 0;
   const canAcceptOffers = listing?.acceptOffers ?? true;
   const canShowOfferButton = isListingCommandable && hasValidQuantity && canAcceptOffers;
   const orderButtonDisabled = Boolean(user && !isClient) || !isListingCommandable;
+
+  const selectedVariantId = useMemo(() => {
+    const variants = listing?.variants ?? [];
+    if (variants.length === 0) return null;
+    if (requiresSize && !selectedSize) return null;
+    if (requiresColor && !selectedColor) return null;
+
+    const match = variants.find((variant) => {
+      const sizeMatch = !requiresSize || variant.size === selectedSize;
+      const colorMatch = !requiresColor || variant.color === selectedColor;
+      return sizeMatch && colorMatch;
+    });
+
+    return match?.id ?? null;
+  }, [listing?.variants, requiresSize, requiresColor, selectedSize, selectedColor]);
 
   useEffect(() => {
     if (listing) {
@@ -697,12 +714,15 @@ await offersClient.createOffer({
   <div className="flex flex-col gap-3 mt-5">
     
     <AddToCartButton
-      productId={listing.id}
       sellerId={listing.sellerId}
-      price={unitPrice}
+      variantId={selectedVariantId}
       currentUser={user}
       sizes={listing.sizes}
       colors={listing.colors}
+      selectedSize={selectedSize}
+      selectedColor={selectedColor}
+      onSelectSize={setSelectedSize}
+      onSelectColor={setSelectedColor}
     />
     {/* COMMANDER */}
     <Button

@@ -9,12 +9,15 @@ import { User } from "@/src/models/User";
 import { sanitizeText } from "@/src/utils/sanitize";
 
 type AddToCartButtonProps = {
-  productId: number;
+  variantId: number | null;
   sellerId: number;
-  price: number;
   currentUser: User | null;
   sizes?: string[] | null;
   colors?: string[] | null;
+  selectedSize: string | null;
+  selectedColor: string | null;
+  onSelectSize: (size: string | null) => void;
+  onSelectColor: (color: string | null) => void;
 };
 
 type FeedbackState = {
@@ -23,20 +26,21 @@ type FeedbackState = {
 } | null;
 
 export default function AddToCartButton({
-  productId,
+  variantId,
   sellerId,
-  price,
   currentUser,
   sizes,
   colors,
+  selectedSize,
+  selectedColor,
+  onSelectSize,
+  onSelectColor,
 }: AddToCartButtonProps) {
   const router = useRouter();
   const { addItem, loading } = useCart();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<FeedbackState>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedSize, setSelectedSize] = useState<string | null>(null);
-  const [selectedColor, setSelectedColor] = useState<string | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState(false);
 
@@ -70,11 +74,16 @@ export default function AddToCartButton({
 
   const handleAddToCart = async () => {
     if (isSameSeller || isSubmitting || loading) return;
+    if (!variantId) {
+      setFeedback({ type: "error", message: "Veuillez choisir une variante." });
+      return;
+    }
     setIsSubmitting(true);
     setFeedback(null);
 
     try {
-      await addItem({ productId, sellerId, price, quantity: 1 });
+      // ✅ Le panier travaille uniquement avec variantId.
+      await addItem({ variantId, quantity: 1 });
       setFeedback({ type: "success", message: "Ajouté au panier" });
       setTimeout(() => setFeedback(null), 2000);
     } catch (error) {
@@ -101,8 +110,6 @@ export default function AddToCartButton({
       void handleAddToCart();
       return;
     }
-    setSelectedSize(null);
-    setSelectedColor(null);
     setModalError(null);
     setIsModalOpen(true);
   };
@@ -116,12 +123,17 @@ export default function AddToCartButton({
       setModalError("Merci de sélectionner une couleur.");
       return;
     }
+    if (!variantId) {
+      setModalError("Variante indisponible pour cette sélection.");
+      return;
+    }
     setModalError(null);
     await handleAddToCart();
     setIsModalOpen(false);
   };
 
-  const disabled = isSameSeller || isSubmitting || loading;
+  const disabled =
+    isSameSeller || isSubmitting || loading || (!hasOptions && !variantId);
 
   return (
     <div className="space-y-2">
@@ -141,6 +153,11 @@ export default function AddToCartButton({
       {isSameSeller && (
         <p className="text-xs text-gray-500">
           Vous ne pouvez pas ajouter vos propres articles.
+        </p>
+      )}
+      {!hasOptions && !variantId && (
+        <p className="text-xs text-red-600">
+          Variante introuvable pour cet article.
         </p>
       )}
       {feedback && (
@@ -178,7 +195,7 @@ export default function AddToCartButton({
                         <button
                           key={size.raw}
                           type="button"
-                          onClick={() => setSelectedSize(size.raw)}
+                          onClick={() => onSelectSize(size.raw)}
                           className={`rounded-lg border px-4 py-2 text-sm font-medium transition ${
                             selectedSize === size.raw
                               ? "border-blue-500 bg-blue-50 text-blue-700"
@@ -200,7 +217,7 @@ export default function AddToCartButton({
                         <button
                           key={color.raw}
                           type="button"
-                          onClick={() => setSelectedColor(color.raw)}
+                          onClick={() => onSelectColor(color.raw)}
                           className={`rounded-lg border px-4 py-2 text-sm font-medium transition ${
                             selectedColor === color.raw
                               ? "border-blue-500 bg-blue-50 text-blue-700"

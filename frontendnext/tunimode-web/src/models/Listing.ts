@@ -1,3 +1,11 @@
+export type ListingVariant = {
+  id: number;
+  sku?: string | null;
+  color?: string | null;
+  size?: string | null;
+  price?: number | null;
+};
+
 export interface Listing {
   id: number;
   sellerId: number;
@@ -23,4 +31,5 @@ export interface Listing {
   sellerRating?: number | null;
   sellerReviewsCount?: number | null;
   createdAt?: string | null;
+  variants?: ListingVariant[];
 }

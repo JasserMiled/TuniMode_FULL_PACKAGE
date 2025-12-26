@@ -7,12 +7,19 @@ import { normalizeListing } from "@/src/services/normalizers";
 type CartItemLike = {
   id: number;
   user_id: number;
+  variant_id: number;
   product_id: number;
   seller_id: number;
   quantity: number;
   price: number;
   created_at: string;
   updated_at: string;
+  variant?: {
+    id: number;
+    sku?: string | null;
+    color?: string | null;
+    size?: string | null;
+  };
   product: {
     id: number;
     title: string;
@@ -55,12 +62,21 @@ type CheckoutOfferResponse = {
 const normalizeCartItem = (item: CartItemLike): CartItem => ({
   id: item.id,
   userId: item.user_id,
+  variantId: item.variant_id,
   productId: item.product_id,
   sellerId: item.seller_id,
   quantity: item.quantity,
   price: Number(item.price),
   createdAt: item.created_at,
   updatedAt: item.updated_at,
+  variant: item.variant
+    ? {
+        id: item.variant.id,
+        sku: item.variant.sku ?? null,
+        color: item.variant.color ?? null,
+        size: item.variant.size ?? null,
+      }
+    : undefined,
   product: normalizeListing({
     id: item.product.id,
     title: item.product.title,
@@ -88,17 +104,13 @@ export const cartClient = {
   },
 
   async addToCart(payload: {
-    productId: number;
-    sellerId: number;
-    price: number;
+    variantId: number;
     quantity?: number;
   }): Promise<CartItem[]> {
     const res = await apiFetch(`${API_BASE_URL}/api/cart/add`, {
       method: "POST",
       json: {
-        productId: payload.productId,
-        sellerId: payload.sellerId,
-        price: payload.price,
+        variantId: payload.variantId,
         quantity: payload.quantity ?? 1,
       },
     });
@@ -118,10 +130,10 @@ export const cartClient = {
     return normalizeCartPayload(data.items);
   },
 
-  async removeFromCart(productId: number): Promise<CartItem[]> {
+  async removeFromCart(variantId: number): Promise<CartItem[]> {
     const res = await apiFetch(`${API_BASE_URL}/api/cart/remove`, {
       method: "DELETE",
-      json: { product_id: productId },
+      json: { variant_id: variantId },
     });
     const data = await handleResponse<CartResponse>(
       res,
@@ -131,13 +143,13 @@ export const cartClient = {
   },
 
   async syncCart(
-    items: Array<{ productId: number; quantity: number }>
+    items: Array<{ variantId: number; quantity: number }>
   ): Promise<CartItem[]> {
     const res = await apiFetch(`${API_BASE_URL}/api/cart/sync`, {
       method: "POST",
       json: {
         items: items.map((i) => ({
-          product_id: i.productId,
+          variant_id: i.variantId,
           quantity: i.quantity,
         })),
       },
@@ -149,14 +161,12 @@ export const cartClient = {
     return normalizeCartPayload(data.items);
   },
 
-  async checkoutClassic(
-    productIds: number[]
-  ): Promise<CheckoutClassicResponse> {
+  async checkoutClassic(variantIds: number[]): Promise<CheckoutClassicResponse> {
     const res = await apiFetch(
       `${API_BASE_URL}/api/cart/checkout/classic`,
       {
         method: "POST",
-        json: { product_ids: productIds },
+        json: { variant_ids: variantIds },
       }
     );
 
@@ -172,7 +182,7 @@ export const cartClient = {
   },
 
   async checkoutOffer(payload: {
-    productId: number;
+    variantId: number;
     offeredPrice: number;
   }): Promise<CheckoutOfferResponse> {
     const res = await apiFetch(
@@ -180,7 +190,7 @@ export const cartClient = {
       {
         method: "POST",
         json: {
-          product_id: payload.productId,
+          variant_id: payload.variantId,
           offered_price: payload.offeredPrice,
         },
       }
