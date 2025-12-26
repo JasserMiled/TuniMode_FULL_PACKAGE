@@ -80,9 +80,9 @@ const normalizeCartItem = (item: CartItemLike): CartItem => ({
   product: normalizeListing({
     id: item.product.id,
     title: item.product.title,
-    referenceCode: item.product.reference_code,
+    referenceCode: item.product.reference_code ?? null,
     price: Number(item.product.price),
-    status: item.product.status,
+     status: item.product.status || "active",
     image_url: item.product.image_url,
     accept_offers: item.product.accept_offers, // 🔥 TRANSMIS
   }),

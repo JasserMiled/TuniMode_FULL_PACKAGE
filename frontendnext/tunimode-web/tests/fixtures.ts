@@ -24,19 +24,39 @@ export const listingFixture: Listing = {
   userId: sellerUser.id,
   title: "Robe d'été",
   description: "Une jolie robe",
+
   price: 120,
+
   imageUrl: "",
   imageUrls: [],
+
+  sizes: ["M", "L"],
+  colors: ["Bleu"],
+
   city: "Tunis",
   condition: "neuf",
   status: "active",
-  sizes: ["M", "L"],
-  colors: ["Bleu"],
+
   deliveryAvailable: true,
+  acceptOffers: true,
+
   categoryId: 5,
+  categoryName: null,
+
+  gender: null,
+
+  sellerName: sellerUser.name,
+  sellerRating: null,
+  sellerReviewsCount: null,
+
+  referenceCode: null,
+
   createdAt: "2024-01-01",
   isDeleted: false,
+
+  variants: [],
 };
+
 
 export const sellerOrder: Order = {
   id: 30,

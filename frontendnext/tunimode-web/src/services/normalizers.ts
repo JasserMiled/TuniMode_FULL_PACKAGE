@@ -187,42 +187,69 @@ export const normalizeListing = (listing: ListingLike): Listing => {
     .filter((variant) => Number.isInteger(variant.id) && variant.id > 0);
 
   return {
-    ...listing,
-    id: listing.id ?? listing.listing_id ?? 0,
-    sellerId,
-    userId: sellerId,
-    title: listing.title ?? "",
-    createdAt:
-      listing.createdAt ??
-      (listing as { created_at?: string | null }).created_at ??
-      null,
-    price: listing.price ?? 0,
-    sizes: listing.sizes ?? [],
-    colors: listing.colors ?? [],
-    categoryId:
-      listing.categoryId ??
-      (listing as { category_id?: number | null })?.category_id ??
-      null,
-    deliveryAvailable:
-      listing.deliveryAvailable ?? listing.delivery_available ?? false,
-    acceptOffers: Boolean(
-  listing.acceptOffers ?? listing.accept_offers ?? false
-),
-    categoryName: listing.categoryName ?? listing.category_name ?? null,
-    sellerName: listing.sellerName ?? listing.seller_name ?? null,
-    status: listing.status ?? null,
-    isDeleted:
-      listing.isDeleted ??
-      listing.is_deleted ??
-      (listing.status ? listing.status === "deleted" : false),
-    referenceCode:
-      listing.referenceCode ??
-      (listing as { reference_code?: string | null }).reference_code ??
-      null,
-    imageUrl: primaryImage ?? imageUrls[0] ?? "",
-    imageUrls,
-    variants,
-  };
+  id: listing.id ?? listing.listing_id ?? 0,
+
+  sellerId,
+  userId: sellerId,
+
+  title: listing.title ?? "",
+
+  description: listing.description ?? null,
+  gender: listing.gender ?? null,
+  condition: listing.condition ?? null,
+  city: listing.city ?? null,
+
+  createdAt:
+    listing.createdAt ??
+    (listing as { created_at?: string | null }).created_at ??
+    null,
+
+  price: listing.price ?? 0,
+  sizes: listing.sizes ?? [],
+  colors: listing.colors ?? [],
+
+  categoryId:
+    listing.categoryId ??
+    (listing as { category_id?: number | null }).category_id ??
+    null,
+
+  deliveryAvailable:
+    listing.deliveryAvailable ?? listing.delivery_available ?? false,
+
+  acceptOffers: Boolean(
+    listing.acceptOffers ?? listing.accept_offers ?? false
+  ),
+
+  categoryName:
+    listing.categoryName ??
+    (listing as { category_name?: string | null }).category_name ??
+    null,
+
+  sellerName:
+    listing.sellerName ??
+    (listing as { seller_name?: string | null }).seller_name ??
+    null,
+
+  sellerRating: listing.sellerRating ?? null,          // ✅ FIX
+  sellerReviewsCount: listing.sellerReviewsCount ?? null, // ✅ FIX
+
+  status: listing.status ?? null,
+
+  isDeleted:
+    listing.isDeleted ??
+    listing.is_deleted ??
+    (listing.status ? listing.status === "deleted" : false),
+
+  referenceCode:
+    listing.referenceCode ??
+    (listing as { reference_code?: string | null }).reference_code ??
+    null,
+
+  imageUrl: primaryImage ?? imageUrls[0] ?? "",
+  imageUrls,
+
+  variants,
+};
 };
 
 export type OrderLike = Partial<Order> & {
