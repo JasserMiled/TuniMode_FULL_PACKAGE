@@ -51,6 +51,7 @@ export default function CartPage() {
 
   if (!user) {
     return (
+	
       <main className="mx-auto max-w-4xl px-4 py-10">
         <h1 className="text-2xl font-semibold text-gray-900">Votre panier</h1>
         <p className="mt-4 text-gray-600">
@@ -78,9 +79,11 @@ export default function CartPage() {
   }
 
   return (
-    <main className="bg-background text-foreground min-h-screen">
+  <main className="bg-background text-foreground min-h-screen">
       <AppHeader />
 	
+    <div className="max-w-6xl mx-auto px-4 py-8">
+      {/* HEADER */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">Votre panier</h1>
@@ -154,7 +157,16 @@ export default function CartPage() {
                     </div>
                   </div>
                 </div>
-
+{(() => {
+  console.log("[Cart][Offer Debug]", {
+    productId: item.productId,
+    acceptOffers: item.product.acceptOffers,
+    canOffer,
+    selectedIds,
+    selectedCount: selectedIds.length,
+  });
+  return null;
+})()}
                 {canOffer && (
                   <div className="mt-4 flex flex-wrap items-center gap-3">
                     <div className="flex items-center gap-2">
@@ -211,6 +223,7 @@ export default function CartPage() {
           Commander
         </button>
       </div>
+	      </div>
     </main>
   );
 }

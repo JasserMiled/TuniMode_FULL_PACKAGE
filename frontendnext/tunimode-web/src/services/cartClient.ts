@@ -1,5 +1,6 @@
 import { CartItem } from "@/src/models/CartItem";
 import { API_BASE_URL, apiFetch, handleResponse } from "@/src/services/httpClient";
+import { normalizeListing } from "@/src/services/normalizers";
 
 /* ================= BACKEND TYPES ================= */
 
@@ -19,6 +20,7 @@ type CartItemLike = {
     price: number;
     status: string;
     image_url: string | null;
+    accept_offers?: boolean; // ✅ AJOUT
   };
 };
 
@@ -59,14 +61,15 @@ const normalizeCartItem = (item: CartItemLike): CartItem => ({
   price: Number(item.price),
   createdAt: item.created_at,
   updatedAt: item.updated_at,
-  product: {
+  product: normalizeListing({
     id: item.product.id,
     title: item.product.title,
     referenceCode: item.product.reference_code,
     price: Number(item.product.price),
     status: item.product.status,
-    imageUrl: item.product.image_url,
-  },
+    image_url: item.product.image_url,
+    accept_offers: item.product.accept_offers, // 🔥 TRANSMIS
+  }),
 });
 
 const normalizeCartPayload = (items?: CartItemLike[]): CartItem[] =>

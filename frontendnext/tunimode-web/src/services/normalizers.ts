@@ -177,7 +177,9 @@ export const normalizeListing = (listing: ListingLike): Listing => {
       null,
     deliveryAvailable:
       listing.deliveryAvailable ?? listing.delivery_available ?? false,
-    acceptOffers: listing.acceptOffers ?? listing.accept_offers ?? true,
+    acceptOffers: Boolean(
+  listing.acceptOffers ?? listing.accept_offers ?? false
+),
     categoryName: listing.categoryName ?? listing.category_name ?? null,
     sellerName: listing.sellerName ?? listing.seller_name ?? null,
     status: listing.status ?? null,

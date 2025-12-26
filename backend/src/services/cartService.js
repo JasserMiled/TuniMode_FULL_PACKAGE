@@ -11,14 +11,15 @@ const buildCartItemPayload = (row) => ({
   price: Number(row.price),
   created_at: row.created_at,
   updated_at: row.updated_at,
-  product: {
-    id: row.product_id,
-    title: row.product_title,
-    reference_code: row.product_reference_code,
-    price: row.product_price,
-    status: row.product_status,
-    image_url: row.product_image_url,
-  },
+product: {
+  id: row.product_id,
+  title: row.product_title,
+  reference_code: row.product_reference_code,
+  price: row.product_price,
+  status: row.product_status,
+  image_url: row.product_image_url,
+  accept_offers: row.product_accept_offers, // ✅ IMPORTANT
+},
 });
 
 const fetchListing = async (client, productId) => {
@@ -41,6 +42,7 @@ const getCartItems = async (userId, client = db) => {
            l.reference_code AS product_reference_code,
            l.price AS product_price,
            l.status AS product_status,
+		   l.accept_offers AS product_accept_offers,
            (
              SELECT li.url
              FROM listing_images li
