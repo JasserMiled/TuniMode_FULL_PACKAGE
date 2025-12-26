@@ -135,7 +135,8 @@ const {
   const isListingActive = listing?.status ? listing.status === "active" : true;
   const isListingCommandable = Boolean(listing && isListingActive && !listing.isDeleted && unitPrice > 0);
   const hasValidQuantity = orderQuantity > 0;
-  const canShowOfferButton = isListingCommandable && hasValidQuantity;
+  const canAcceptOffers = listing?.acceptOffers ?? true;
+  const canShowOfferButton = isListingCommandable && hasValidQuantity && canAcceptOffers;
   const orderButtonDisabled = Boolean(user && !isClient) || !isListingCommandable;
 
   useEffect(() => {
@@ -198,6 +199,11 @@ const {
 
     if (!isListingCommandable || !hasValidQuantity) {
       setActionError("Cette annonce n'est pas disponible pour une offre.");
+      return;
+    }
+
+    if (!canAcceptOffers) {
+      setActionError("Le vendeur n'accepte pas les offres pour cette annonce.");
       return;
     }
 

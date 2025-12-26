@@ -120,6 +120,7 @@ export const listingsClient = {
     categoryId?: number;
     city?: string;
     deliveryAvailable?: boolean;
+    acceptOffers?: boolean;
     status?: string;
     images?: string[];
   }): Promise<boolean> {
@@ -135,6 +136,7 @@ export const listingsClient = {
         category_id: payload.categoryId,
         city: payload.city,
         delivery_available: payload.deliveryAvailable,
+        accept_offers: payload.acceptOffers,
         status: payload.status,
         images: payload.images,
       },
@@ -167,6 +169,7 @@ export const listingsClient = {
     city?: string;
     images?: string[];
     deliveryAvailable?: boolean;
+    acceptOffers?: boolean;
   }): Promise<boolean> {
     const res = await apiFetch(`${API_BASE_URL}/api/listings`, {
       method: "POST",
@@ -180,6 +183,7 @@ export const listingsClient = {
         category_id: payload.categoryId,
         city: payload.city,
         delivery_available: payload.deliveryAvailable ?? false,
+        accept_offers: payload.acceptOffers ?? true,
         images: payload.images ?? [],
       },
     });

@@ -79,6 +79,7 @@ export type ListingLike = Partial<Listing> & {
   mainImage?: string | null;
   thumbnailUrl?: string | null;
   delivery_available?: boolean;
+  accept_offers?: boolean;
   category_name?: string | null;
   seller_name?: string | null;
   seller_id?: number;
@@ -176,6 +177,7 @@ export const normalizeListing = (listing: ListingLike): Listing => {
       null,
     deliveryAvailable:
       listing.deliveryAvailable ?? listing.delivery_available ?? false,
+    acceptOffers: listing.acceptOffers ?? listing.accept_offers ?? true,
     categoryName: listing.categoryName ?? listing.category_name ?? null,
     sellerName: listing.sellerName ?? listing.seller_name ?? null,
     status: listing.status ?? null,

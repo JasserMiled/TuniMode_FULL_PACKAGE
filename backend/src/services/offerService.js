@@ -90,7 +90,7 @@ const buildOfferPayload = (offer) => ({
 const createOffer = async ({ buyerId, productId, price, expiresAt }) =>
   db.withTransaction(async (client) => {
     const listingRes = await client.query(
-      "SELECT id, seller_id, status FROM listings WHERE id = $1",
+      "SELECT id, seller_id, status, accept_offers FROM listings WHERE id = $1",
       [productId]
     );
     const listing = listingRes.rows[0];
@@ -102,6 +102,12 @@ const createOffer = async ({ buyerId, productId, price, expiresAt }) =>
 
     if (listing.status !== "active") {
       const err = new Error("Cette annonce n'est pas disponible pour une offre");
+      err.status = 400;
+      throw err;
+    }
+
+    if (listing.accept_offers === false) {
+      const err = new Error("Le vendeur n'accepte pas les offres pour cette annonce");
       err.status = 400;
       throw err;
     }
