@@ -9,8 +9,10 @@ type OrderModalProps = {
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
   selectedSize: string | null;
+  selectedColor: string | null;
   setOrderQuantity: (value: number) => void;
   setSelectedSize: (value: string | null) => void;
+  setSelectedColor: (value: string | null) => void;
   deliveryMode: "retrait" | "livraison";
   setDeliveryMode: (value: "retrait" | "livraison") => void;
   deliveryAddress: string;
@@ -30,8 +32,10 @@ const OrderModal: React.FC<OrderModalProps> = ({
   onClose,
   onSubmit,
   selectedSize,
+  selectedColor,
   setOrderQuantity,
   setSelectedSize,
+  setSelectedColor,
   deliveryMode,
   setDeliveryMode,
   deliveryAddress,
@@ -47,6 +51,10 @@ const OrderModal: React.FC<OrderModalProps> = ({
   const sanitizedSizes = listing.sizes?.map((size) => ({
     raw: size,
     label: sanitizeText(size),
+  }));
+  const sanitizedColors = listing.colors?.map((color) => ({
+    raw: color,
+    label: sanitizeText(color),
   }));
 
   return (
@@ -100,6 +108,34 @@ const OrderModal: React.FC<OrderModalProps> = ({
                       className="hidden"
                     />
                     {size.label}
+                  </label>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {sanitizedColors?.length ? (
+            <div className="space-y-2">
+              <p className="text-sm font-medium">Couleur</p>
+              <div className="flex flex-wrap gap-2">
+                {sanitizedColors.map((color) => (
+                  <label
+                    key={color.raw}
+                    className={`px-4 py-2 rounded-lg border cursor-pointer transition ${
+                      selectedColor === color.raw
+                        ? "bg-blue-50 border-blue-500 text-blue-700"
+                        : "bg-white border-gray-300"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="color"
+                      value={color.raw}
+                      checked={selectedColor === color.raw}
+                      onChange={() => setSelectedColor(color.raw)}
+                      className="hidden"
+                    />
+                    {color.label}
                   </label>
                 ))}
               </div>

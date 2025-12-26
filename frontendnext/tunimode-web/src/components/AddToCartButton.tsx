@@ -11,6 +11,10 @@ type AddToCartButtonProps = {
   sellerId: number;
   price: number;
   currentUser: User | null;
+  selectedSize: string | null;
+  selectedColor: string | null;
+  requiresSize: boolean;
+  requiresColor: boolean;
 };
 
 type FeedbackState = {
@@ -23,6 +27,10 @@ export default function AddToCartButton({
   sellerId,
   price,
   currentUser,
+  selectedSize,
+  selectedColor,
+  requiresSize,
+  requiresColor,
 }: AddToCartButtonProps) {
   const router = useRouter();
   const { addItem, loading } = useCart();
@@ -41,8 +49,19 @@ export default function AddToCartButton({
 
   if (!isClient) return null;
 
+  const isSizeMissing = requiresSize && !selectedSize;
+  const isColorMissing = requiresColor && !selectedColor;
+  const selectionMissing = isSizeMissing || isColorMissing;
+  const selectionMessage = isSizeMissing && isColorMissing
+    ? "Sélectionnez une taille et une couleur avant d'ajouter au panier."
+    : isSizeMissing
+    ? "Sélectionnez une taille avant d'ajouter au panier."
+    : isColorMissing
+    ? "Sélectionnez une couleur avant d'ajouter au panier."
+    : null;
+
   const handleClick = async () => {
-    if (isSameSeller || isSubmitting || loading) return;
+    if (isSameSeller || isSubmitting || loading || selectionMissing) return;
     setIsSubmitting(true);
     setFeedback(null);
 
@@ -68,7 +87,7 @@ export default function AddToCartButton({
     }
   };
 
-  const disabled = isSameSeller || isSubmitting || loading;
+  const disabled = isSameSeller || isSubmitting || loading || selectionMissing;
 
   return (
     <div className="space-y-2">
@@ -89,6 +108,9 @@ export default function AddToCartButton({
         <p className="text-xs text-gray-500">
           Vous ne pouvez pas ajouter vos propres articles.
         </p>
+      )}
+      {selectionMessage && (
+        <p className="text-xs text-red-600">{selectionMessage}</p>
       )}
       {feedback && (
         <p
