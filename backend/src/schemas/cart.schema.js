@@ -14,19 +14,19 @@ const quantitySchema = z
   .default(1);
 
 const addSchema = z.object({
-  product_id: toPositiveInt,
+  variant_id: toPositiveInt,
   quantity: quantitySchema,
 });
 
 const removeSchema = z.object({
-  product_id: toPositiveInt,
+  variant_id: toPositiveInt,
 });
 
 const syncSchema = z.object({
   items: z
     .array(
       z.object({
-        product_id: toPositiveInt,
+        variant_id: toPositiveInt,
         quantity: quantitySchema,
       })
     )

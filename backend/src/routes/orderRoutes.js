@@ -38,7 +38,7 @@ const allowedOrderTypes = ["STANDARD_ORDER", "OFFER_ORDER"];
 
 const orderCreateSchema = z
   .object({
-    listing_id: toPositiveInt,
+    variant_id: toPositiveInt,
     quantity: z
       .preprocess((val) => {
         if (val === undefined || val === null || val === "") return 1;
@@ -50,8 +50,6 @@ const orderCreateSchema = z
       .preprocess((val) => (val ? String(val).toLowerCase() : "retrait"), z.enum(["livraison", "retrait"]))
       .default("retrait"),
     buyer_note: toOptionalString,
-    color: toOptionalString,
-    size: toOptionalString,
     shipping_address: toOptionalString,
     phone: toOptionalString,
     order_type: z
@@ -97,29 +95,41 @@ router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema
   let transactionStarted = false;
   try {
     const {
-      listing_id,
+      variant_id,
       quantity,
       reception_mode,
       buyer_note,
-      color,
-      size,
       shipping_address,
       phone,
       order_type,
       proposed_total_amount,
     } = req.body;
 
-    const listingRes = await db.query(
-      "SELECT id, seller_id, price, title, colors, sizes, reference_code, status FROM listings WHERE id = $1",
-      [listing_id]
+    const variantRes = await db.query(
+      `
+      SELECT lv.id AS variant_id,
+             lv.sku AS variant_sku,
+             lv.color AS variant_color,
+             lv.size AS variant_size,
+             l.id AS listing_id,
+             l.seller_id,
+             l.price,
+             l.title,
+             l.reference_code,
+             l.status
+      FROM listing_variants lv
+      JOIN listings l ON l.id = lv.listing_id
+      WHERE lv.id = $1
+      `,
+      [variant_id]
     );
-    const listing = listingRes.rows[0];
+    const variant = variantRes.rows[0];
 
-    if (!listing) {
-      return res.status(404).json({ message: "Annonce introuvable" });
+    if (!variant) {
+      return res.status(404).json({ message: "Variante introuvable" });
     }
 
-    if (listing.status && listing.status !== "active") {
+    if (variant.status && variant.status !== "active") {
       return res.status(400).json({ message: "Cette annonce n'est pas disponible pour commande." });
     }
 
@@ -127,21 +137,7 @@ router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema
     const normalizedMode = reception_mode;
     const normalizedOrderType = order_type || "STANDARD_ORDER";
 
-    if (color && Array.isArray(listing.colors)) {
-      const allowed = listing.colors.map((c) => c.toLowerCase());
-      if (!allowed.includes(String(color).toLowerCase())) {
-        return res.status(400).json({ message: "Couleur indisponible" });
-      }
-    }
-
-    if (size && Array.isArray(listing.sizes)) {
-      const allowed = listing.sizes.map((s) => s.toLowerCase());
-      if (!allowed.includes(String(size).toLowerCase())) {
-        return res.status(400).json({ message: "Taille indisponible" });
-      }
-    }
-
-    const unitPrice = Number(listing.price);
+    const unitPrice = Number(variant.price);
     if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
       return res.status(400).json({ message: "Produit non commandable" });
     }
@@ -176,16 +172,17 @@ router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema
       INSERT INTO orders
       (buyer_id, seller_id, listing_id, listing_title, listing_reference_code,
        quantity, total_amount, default_total_amount, proposed_total_amount, order_type,
-       reception_mode, shipping_address, phone, color, size, buyer_note)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+       reception_mode, shipping_address, phone, color, size, buyer_note,
+       variant_id, variant_sku, variant_color, variant_size, variant_price)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
       RETURNING *
       `,
       [
         req.user.id,
-        listing.seller_id, // ✅ users.id
-        listing.id,
-        listing.title,
-        listing.reference_code || null,
+        variant.seller_id, // ✅ users.id
+        variant.listing_id,
+        variant.title,
+        variant.reference_code || null,
         normalizedQuantity,
         finalTotal,
         defaultTotal,
@@ -194,16 +191,21 @@ router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema
         normalizedMode,
         normalizedMode === "livraison" ? shipping_address : null,
         normalizedMode === "livraison" ? phone : null,
-        color || null,
-        size || null,
+        variant.variant_color || null,
+        variant.variant_size || null,
         buyer_note || null,
+        variant.variant_id,
+        variant.variant_sku || null,
+        variant.variant_color || null,
+        variant.variant_size || null,
+        unitPrice,
       ]
     );
 
     const createdOrder = orderRes.rows[0];
     const reference = generateOrderReference({
       orderId: createdOrder.id,
-      sellerId: listing.seller_id,
+      sellerId: variant.seller_id,
       clientId: req.user.id,
       createdAt: createdOrder.created_at,
     });
@@ -218,7 +220,7 @@ router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema
 
     const order = addClientAlias({
       ...withReferenceRes.rows[0],
-      listing_reference_code: listing.reference_code,
+      listing_reference_code: variant.reference_code,
     });
 
     // Emails
@@ -228,15 +230,15 @@ router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema
     );
     const sellerEmailRes = await db.query(
       "SELECT email FROM users WHERE id = $1",
-      [listing.seller_id]
+      [variant.seller_id]
     );
 
     const buyerEmail = buyerEmailRes.rows[0]?.email;
     const sellerEmail = sellerEmailRes.rows[0]?.email;
 
     try {
-      if (buyerEmail) await notifyBuyer(order, listing.title, buyerEmail);
-      if (sellerEmail) await notifySeller(order, listing.title, sellerEmail);
+      if (buyerEmail) await notifyBuyer(order, variant.title, buyerEmail);
+      if (sellerEmail) await notifySeller(order, variant.title, sellerEmail);
     } catch (e) {
       console.warn("Email error:", e);
     }
@@ -269,6 +271,11 @@ const defaultOrderFields = [
   "total_amount",
   "default_total_amount",
   "proposed_total_amount",
+  "variant_id",
+  "variant_sku",
+  "variant_color",
+  "variant_size",
+  "variant_price",
   "reception_mode",
   "shipping_address",
   "phone",

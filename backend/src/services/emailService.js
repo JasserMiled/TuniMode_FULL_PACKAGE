@@ -44,8 +44,8 @@ function orderSummaryHtml(order, listingTitle) {
     <p><strong>Produit :</strong> ${listingTitle}</p>
     <p><strong>Type :</strong> ${isOfferOrder ? "Commande avec offre" : "Commande classique"}</p>
     <p><strong>Quantité :</strong> ${order.quantity}</p>
-    <p><strong>Couleur :</strong> ${order.color || "Non précisé"}</p>
-    <p><strong>Taille :</strong> ${order.size || "Non précisé"}</p>
+    <p><strong>Couleur :</strong> ${order.variant_color || order.color || "Non précisé"}</p>
+    <p><strong>Taille :</strong> ${order.variant_size || order.size || "Non précisé"}</p>
     <p><strong>Mode de réception :</strong> ${order.reception_mode}</p>
     ${order.reception_mode === "livraison" ? `<p><strong>Adresse :</strong> ${order.shipping_address || ""}</p>` : ""}
     ${order.reception_mode === "livraison" ? `<p><strong>Téléphone :</strong> ${order.phone || ""}</p>` : ""}

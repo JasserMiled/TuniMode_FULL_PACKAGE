@@ -30,11 +30,11 @@ const toPositiveNumber = z.preprocess((val) => {
 }, z.number().positive());
 
 const checkoutClassicSchema = z.object({
-  product_ids: z.array(toPositiveInt).min(1),
+  variant_ids: z.array(toPositiveInt).min(1),
 });
 
 const checkoutOfferSchema = z.object({
-  product_id: toPositiveInt,
+  variant_id: toPositiveInt,
   offered_price: toPositiveNumber,
 });
 
@@ -50,11 +50,11 @@ router.get("/", async (req, res) => {
   }
 });
 
-router.post("/add", mapBody({ productId: "product_id" }), validate(addSchema), async (req, res) => {
+router.post("/add", mapBody({ variantId: "variant_id" }), validate(addSchema), async (req, res) => {
   try {
     const items = await addToCart({
       userId: req.user.id,
-      productId: req.body.product_id,
+      variantId: req.body.variant_id,
       quantity: req.body.quantity,
     });
     res.status(201).json({ items });
@@ -66,13 +66,13 @@ router.post("/add", mapBody({ productId: "product_id" }), validate(addSchema), a
 
 router.delete(
   "/remove",
-  mapBody({ productId: "product_id" }),
+  mapBody({ variantId: "variant_id" }),
   validate(removeSchema),
   async (req, res) => {
     try {
       const items = await removeFromCart({
         userId: req.user.id,
-        productId: req.body.product_id,
+        variantId: req.body.variant_id,
       });
       res.json({ items });
     } catch (err) {
@@ -82,7 +82,7 @@ router.delete(
   }
 );
 
-router.post("/sync", mapBody({ productId: "product_id" }), validate(syncSchema), async (req, res) => {
+router.post("/sync", mapBody({ variantId: "variant_id" }), validate(syncSchema), async (req, res) => {
   try {
     const items = await syncCart({
       userId: req.user.id,
@@ -99,7 +99,7 @@ router.post("/checkout/classic", validate(checkoutClassicSchema), async (req, re
   try {
     const result = await checkoutClassic({
       userId: req.user.id,
-      productIds: req.body.product_ids,
+      variantIds: req.body.variant_ids,
     });
     res.status(201).json({
       orders: result.orders,
@@ -115,7 +115,7 @@ router.post("/checkout/offer", validate(checkoutOfferSchema), async (req, res) =
   try {
     const result = await checkoutOffer({
       userId: req.user.id,
-      productId: req.body.product_id,
+      variantId: req.body.variant_id,
       offeredPrice: req.body.offered_price,
     });
     res.status(201).json(result);
