@@ -100,7 +100,7 @@ export default function CartPage() {
           </div>
         ) : (
           items.map((item) => {
-            const canOffer = item.product.acceptOffers ?? true;
+            const canOffer = item.product.acceptOffers === true;
 
             return (
               <div
@@ -152,8 +152,8 @@ export default function CartPage() {
                   </div>
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center gap-3">
-                  {canOffer ? (
+                {canOffer && (
+                  <div className="mt-4 flex flex-wrap items-center gap-3">
                     <div className="flex items-center gap-2">
                       <input
                         type="number"
@@ -182,17 +182,13 @@ export default function CartPage() {
                         Faire une offre
                       </button>
                     </div>
-                  ) : (
-                    <p className="text-xs text-gray-500">
-                      Les offres ne sont pas autorisées pour cet article.
-                    </p>
-                  )}
-                  {canOffer && selectedIds.length > 0 && (
-                    <p className="text-xs text-gray-500">
-                      Terminez la commande classique avant d'envoyer une offre.
-                    </p>
-                  )}
-                </div>
+                    {selectedIds.length > 0 && (
+                      <p className="text-xs text-gray-500">
+                        Terminez la commande classique avant d'envoyer une offre.
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })
