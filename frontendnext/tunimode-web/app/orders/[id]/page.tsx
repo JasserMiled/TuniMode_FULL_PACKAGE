@@ -392,6 +392,8 @@ const renderActions = () => {
   const safeListingReference = sanitizeText(listing?.referenceCode ?? order?.listingReferenceCode);
   const safeSellerName = sanitizeText(sellerName);
   const safeClientName = sanitizeText(order?.clientName);
+  const safeOrderColor = sanitizeText(order?.color);
+  const safeOrderSize = sanitizeText(order?.size);
   const isOfferOrder = order?.orderType === "OFFER_ORDER";
   const referenceTotal = order?.defaultTotalAmount ?? order?.totalAmount ?? 0;
   const proposedTotal = order?.proposedTotalAmount ?? order?.totalAmount ?? 0;
@@ -603,6 +605,18 @@ const sellerRating = listing?.sellerRating ?? 0;
                           {order.receptionMode === "livraison"
                             ? "Livraison"
                             : "Retrait"}
+                        </span>
+                      </p>
+                      <p>
+                        Couleur :{" "}
+                        <span className="text-gray-800 font-medium">
+                          {safeOrderColor || "—"}
+                        </span>
+                      </p>
+                      <p>
+                        Taille :{" "}
+                        <span className="text-gray-800 font-medium">
+                          {safeOrderSize || "—"}
                         </span>
                       </p>
 					
