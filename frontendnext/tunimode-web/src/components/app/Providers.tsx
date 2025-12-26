@@ -1,6 +1,7 @@
 "use client";
 
 import { AuthProvider } from "@/src/context/AuthContext";
+import { CartProvider } from "@/src/context/CartContext";
 import { SearchProvider } from "@/src/context/SearchContext";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
@@ -23,7 +24,9 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
       <QueryClientProvider client={queryClient}>
-        <SearchProvider>{children}</SearchProvider>
+        <CartProvider>
+          <SearchProvider>{children}</SearchProvider>
+        </CartProvider>
       </QueryClientProvider>
     </AuthProvider>
   );
