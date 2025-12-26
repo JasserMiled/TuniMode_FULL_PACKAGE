@@ -1,4 +1,4 @@
-import { Listing } from "@/src/models/Listing";
+import { Listing, ListingVariant } from "@/src/models/Listing";
 import { Offer } from "@/src/models/Offer";
 import { Order } from "@/src/models/Order";
 import { Review } from "@/src/models/Review";
@@ -30,6 +30,11 @@ export const normalizeImageUrl = (url?: string | null) => {
 export const resolveImageUrl = (url?: string | null) => normalizeImageUrl(url);
 
 type ImageLike = { url?: string | null } | string;
+
+const parseOptionalNumber = (value: unknown) => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+};
 
 export type UserLike = Partial<User> & {
   avatar_url?: string | null;
@@ -89,6 +94,17 @@ export type ListingLike = Partial<Listing> & {
   status?: string | null;
   reference_code?: string | null;
   category_id?: number | null;
+  variants?: ListingVariantLike[];
+  listing_variants?: ListingVariantLike[];
+  listingVariants?: ListingVariantLike[];
+};
+
+type ListingVariantLike = Partial<ListingVariant> & {
+  variant_id?: number;
+  variant_sku?: string | null;
+  variant_color?: string | null;
+  variant_size?: string | null;
+  variant_price?: number | string | null;
 };
 
 export type ColorOption = {
@@ -158,6 +174,18 @@ export const normalizeListing = (listing: ListingLike): Listing => {
     listing.user_id ??
     0;
 
+  const rawVariants =
+    listing.variants ?? listing.listingVariants ?? listing.listing_variants ?? [];
+  const variants = rawVariants
+    .map((variant) => ({
+      id: Number(variant.id ?? variant.variant_id ?? 0),
+      sku: variant.sku ?? variant.variant_sku ?? null,
+      color: variant.color ?? variant.variant_color ?? null,
+      size: variant.size ?? variant.variant_size ?? null,
+      price: parseOptionalNumber(variant.price ?? variant.variant_price),
+    }))
+    .filter((variant) => Number.isInteger(variant.id) && variant.id > 0);
+
   return {
     ...listing,
     id: listing.id ?? listing.listing_id ?? 0,
@@ -193,6 +221,7 @@ export const normalizeListing = (listing: ListingLike): Listing => {
       null,
     imageUrl: primaryImage ?? imageUrls[0] ?? "",
     imageUrls,
+    variants,
   };
 };
 

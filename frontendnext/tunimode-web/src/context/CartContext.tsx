@@ -18,14 +18,12 @@ type CartContextValue = {
   loading: boolean;
   syncing: boolean;
   addItem: (payload: {
-    productId: number;
-    sellerId: number;
-    price: number;
+    variantId: number;
     quantity?: number;
   }) => Promise<void>;
-  removeItem: (productId: number) => Promise<void>;
-  checkoutClassic: (productIds: number[]) => Promise<void>;
-  checkoutOffer: (productId: number, offeredPrice: number) => Promise<void>;
+  removeItem: (variantId: number) => Promise<void>;
+  checkoutClassic: (variantIds: number[]) => Promise<void>;
+  checkoutOffer: (variantId: number, offeredPrice: number) => Promise<void>;
   refresh: () => Promise<void>;
 };
 
@@ -33,16 +31,19 @@ const CartContext = createContext<CartContextValue | undefined>(undefined);
 
 const CART_STORAGE_KEY = "tunimode_cart_v1";
 
-const readLocalCart = (): Array<{ productId: number; quantity: number }> => {
+const readLocalCart = (): Array<{ variantId: number; quantity: number }> => {
   if (typeof window === "undefined") return [];
   const raw = window.localStorage.getItem(CART_STORAGE_KEY);
   if (!raw) return [];
   try {
     const data = JSON.parse(raw) as Array<{
-      productId: number;
+      variantId: number;
       quantity: number;
     }>;
-    return Array.isArray(data) ? data : [];
+    if (!Array.isArray(data)) return [];
+    return data.filter(
+      (item) => Number.isInteger(item.variantId) && item.variantId > 0
+    );
   } catch {
     return [];
   }
@@ -51,7 +52,7 @@ const readLocalCart = (): Array<{ productId: number; quantity: number }> => {
 const writeLocalCart = (items: CartItem[]) => {
   if (typeof window === "undefined") return;
   const payload = items.map((item) => ({
-    productId: item.productId,
+    variantId: item.variantId,
     quantity: item.quantity,
   }));
   window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(payload));
@@ -73,7 +74,7 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
   const isClient = user?.role?.toLowerCase() === "client";
 
   const syncWithBackend = useCallback(
-    async (localItems: Array<{ productId: number; quantity: number }>) => {
+    async (localItems: Array<{ variantId: number; quantity: number }>) => {
       if (!isClient) return;
       setSyncing(true);
       try {
@@ -136,61 +137,37 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
 
   const addItem = useCallback(
     async (payload: {
-      productId: number;
-      sellerId: number;
-      price: number;
+      variantId: number;
       quantity?: number;
     }) => {
       if (!isClient) return;
       const quantity = payload.quantity ?? 1;
       const now = new Date().toISOString();
-      const userId = user?.id ?? 0;
 
       setItems((prev) => {
         const existing = prev.find(
-          (item) => item.productId === payload.productId
+          (item) => item.variantId === payload.variantId
         );
-        if (existing) {
-          return prev.map((item) =>
-            item.productId === payload.productId
-              ? {
-                  ...item,
-                  quantity: item.quantity + quantity,
-                  updatedAt: now,
-                }
-              : item
-          );
+        if (!existing) {
+          // ✅ Variante inconnue localement : on laisse le backend hydrater.
+          return prev;
         }
 
-        const localItem: CartItem = {
-          id: -Math.abs(Date.now()),
-          userId,
-          productId: payload.productId,
-          sellerId: payload.sellerId,
-          quantity,
-          price: payload.price,
-          createdAt: now,
-          updatedAt: now,
-          product: {
-            id: payload.productId,
-            title: "Article",
-            referenceCode: null,
-            price: payload.price,
-            status: "active",
-            imageUrl: null,
-			  acceptOffers: false, // ✅ AJOUTE CETTE LIGNE
-          },
-        };
-
-        return [...prev, localItem];
+        return prev.map((item) =>
+          item.variantId === payload.variantId
+            ? {
+                ...item,
+                quantity: item.quantity + quantity,
+                updatedAt: now,
+              }
+            : item
+        );
       });
 
       setLoading(true);
       try {
         const updated = await cartClient.addToCart({
-          productId: payload.productId,
-          sellerId: payload.sellerId,
-          price: payload.price,
+          variantId: payload.variantId,
           quantity,
         });
         setItems(updated);
@@ -209,15 +186,15 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
         setLoading(false);
       }
     },
-    [isClient, syncWithBackend, user?.id]
+    [isClient, syncWithBackend]
   );
 
   const removeItem = useCallback(
-    async (productId: number) => {
+    async (variantId: number) => {
       if (!isClient) return;
       setLoading(true);
       try {
-        const updated = await cartClient.removeFromCart(productId);
+        const updated = await cartClient.removeFromCart(variantId);
         setItems(updated);
       } finally {
         setLoading(false);
@@ -226,39 +203,39 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
     [isClient]
   );
 
-const checkoutClassic = useCallback(
-  async (productIds: number[]) => {
-    if (!isClient || productIds.length === 0) return;
-    setLoading(true);
-    try {
-      await cartClient.checkoutClassic(productIds);
+  const checkoutClassic = useCallback(
+    async (variantIds: number[]) => {
+      if (!isClient || variantIds.length === 0) return;
+      setLoading(true);
+      try {
+        await cartClient.checkoutClassic(variantIds);
 
-      // ✅ On resynchronise le panier depuis le backend
-      await refresh();
-    } finally {
-      setLoading(false);
-    }
-  },
-  [isClient, refresh]
-);
-const checkoutOffer = useCallback(
-  async (productId: number, offeredPrice: number) => {
-    if (!isClient) return;
-    setLoading(true);
-    try {
-      await cartClient.checkoutOffer({
-        productId,
-        offeredPrice,
-      });
+        // ✅ On resynchronise le panier depuis le backend
+        await refresh();
+      } finally {
+        setLoading(false);
+      }
+    },
+    [isClient, refresh]
+  );
+  const checkoutOffer = useCallback(
+    async (variantId: number, offeredPrice: number) => {
+      if (!isClient) return;
+      setLoading(true);
+      try {
+        await cartClient.checkoutOffer({
+          variantId,
+          offeredPrice,
+        });
 
-      // ✅ Resynchronisation du panier
-      await refresh();
-    } finally {
-      setLoading(false);
-    }
-  },
-  [isClient, refresh]
-);
+        // ✅ Resynchronisation du panier
+        await refresh();
+      } finally {
+        setLoading(false);
+      }
+    },
+    [isClient, refresh]
+  );
 
   const value = useMemo(
     () => ({
