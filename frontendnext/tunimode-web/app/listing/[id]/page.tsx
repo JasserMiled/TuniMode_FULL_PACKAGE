@@ -746,10 +746,8 @@ await offersClient.createOffer({
       sellerId={listing.sellerId}
       price={unitPrice}
       currentUser={user}
-      selectedSize={selectedSize}
-      selectedColor={selectedColor}
-      requiresSize={Boolean(listing.sizes?.length)}
-      requiresColor={Boolean(listing.colors?.length)}
+      sizes={listing.sizes}
+      colors={listing.colors}
     />
     {/* COMMANDER */}
     <Button
