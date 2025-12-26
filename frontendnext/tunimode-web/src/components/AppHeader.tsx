@@ -212,7 +212,7 @@ useEffect(() => {
 
  <div className="flex items-stretch h-8">
   {/* INPUT + LOUPE */}
-<div className="relative flex items-center bg-white rounded-l-sm overflow-hidden h-full focus-within:ring-1 focus-within:ring-[#5A1620]">
+<div className="relative flex items-center bg-white overflow-hidden h-full focus-within:ring-1 focus-within:ring-[#5A1620]">
   {/* INPUT */}
   <input
     ref={inputRef}
@@ -457,7 +457,7 @@ const MobileHeader = () => (
     {/* ===== ROW 2 : SEARCH BAR ===== */}
     <div className="px-4 pb-3">
       <div className="flex items-stretch h-8">
-        <div className="relative flex items-center bg-white rounded-l-sm overflow-hidden h-full w-full focus-within:ring-1 focus-within:ring-[#5A1620]">
+        <div className="relative flex items-center bg-white overflow-hidden h-full w-full focus-within:ring-1 focus-within:ring-[#5A1620]">
           <input
             ref={inputRef}
             value={query}

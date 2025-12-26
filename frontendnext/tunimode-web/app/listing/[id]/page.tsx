@@ -695,52 +695,7 @@ await offersClient.createOffer({
   ) : (
   /* 👤 CLIENT */
   <div className="flex flex-col gap-3 mt-5">
-    {(sanitizedSizeOptions?.length || sanitizedColorOptions?.length) && (
-      <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 space-y-4">
-        {sanitizedSizeOptions?.length ? (
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-gray-700">Taille</p>
-            <div className="flex flex-wrap gap-2">
-              {sanitizedSizeOptions.map((size) => (
-                <button
-                  key={size.raw}
-                  type="button"
-                  onClick={() => setSelectedSize(size.raw)}
-                  className={`px-4 py-2 rounded-lg border text-sm font-medium transition ${
-                    selectedSize === size.raw
-                      ? "bg-blue-50 border-blue-500 text-blue-700"
-                      : "bg-white border-gray-300 text-gray-700 hover:border-gray-400"
-                  }`}
-                >
-                  {size.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : null}
-        {sanitizedColorOptions?.length ? (
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-gray-700">Couleur</p>
-            <div className="flex flex-wrap gap-2">
-              {sanitizedColorOptions.map((color) => (
-                <button
-                  key={color.raw}
-                  type="button"
-                  onClick={() => setSelectedColor(color.raw)}
-                  className={`px-4 py-2 rounded-lg border text-sm font-medium transition ${
-                    selectedColor === color.raw
-                      ? "bg-blue-50 border-blue-500 text-blue-700"
-                      : "bg-white border-gray-300 text-gray-700 hover:border-gray-400"
-                  }`}
-                >
-                  {color.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : null}
-      </div>
-    )}
+    
     <AddToCartButton
       productId={listing.id}
       sellerId={listing.sellerId}

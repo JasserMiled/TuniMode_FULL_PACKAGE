@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/src/context/AuthContext";
 import { useCart } from "@/src/context/CartContext";
+import AppHeader from "@/src/components/AppHeader";
 
 export default function CartPage() {
   const { user } = useAuth();
@@ -77,7 +78,9 @@ export default function CartPage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-10">
+    <main className="bg-background text-foreground min-h-screen">
+      <AppHeader />
+	
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">Votre panier</h1>

@@ -178,6 +178,7 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
             price: payload.price,
             status: "active",
             imageUrl: null,
+			  acceptOffers: false, // ✅ AJOUTE CETTE LIGNE
           },
         };
 
@@ -225,36 +226,39 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
     [isClient]
   );
 
-  const checkoutClassic = useCallback(
-    async (productIds: number[]) => {
-      if (!isClient || productIds.length === 0) return;
-      setLoading(true);
-      try {
-        const result = await cartClient.checkoutClassic(productIds);
-        setItems(result.items ?? []);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [isClient]
-  );
+const checkoutClassic = useCallback(
+  async (productIds: number[]) => {
+    if (!isClient || productIds.length === 0) return;
+    setLoading(true);
+    try {
+      await cartClient.checkoutClassic(productIds);
 
-  const checkoutOffer = useCallback(
-    async (productId: number, offeredPrice: number) => {
-      if (!isClient) return;
-      setLoading(true);
-      try {
-        const result = await cartClient.checkoutOffer({
-          productId,
-          offeredPrice,
-        });
-        setItems(result.items ?? []);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [isClient]
-  );
+      // ✅ On resynchronise le panier depuis le backend
+      await refresh();
+    } finally {
+      setLoading(false);
+    }
+  },
+  [isClient, refresh]
+);
+const checkoutOffer = useCallback(
+  async (productId: number, offeredPrice: number) => {
+    if (!isClient) return;
+    setLoading(true);
+    try {
+      await cartClient.checkoutOffer({
+        productId,
+        offeredPrice,
+      });
+
+      // ✅ Resynchronisation du panier
+      await refresh();
+    } finally {
+      setLoading(false);
+    }
+  },
+  [isClient, refresh]
+);
 
   const value = useMemo(
     () => ({

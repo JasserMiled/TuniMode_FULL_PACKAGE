@@ -5,6 +5,11 @@ export type Offer = {
   productId: number;
   buyerId: number;
   sellerId: number;
+  buyerName?: string | null;   // ✅ AJOUT
+  sellerName?: string | null;  // ✅ AJOUT
+  defaultPrice?: number | null; 
+  receptionMode?: "livraison" | "retrait" | null;
+  quantity: number;
   status: string;
   lastPrice: number;
   lastSenderId?: number | null;

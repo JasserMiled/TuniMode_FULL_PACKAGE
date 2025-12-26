@@ -103,7 +103,7 @@ const pages = pageNumbers(page, totalPages);
   className="w-[100px] shrink-0"
   onClick={(e) => e.stopPropagation()}
 >
-  <ListingCard listing={listing} compact />
+  <ListingCard listing={listing.listing} compact />
 </div>
 
             <div className="flex-1 space-y-2">

@@ -1,6 +1,8 @@
 import { CartItem } from "@/src/models/CartItem";
 import { API_BASE_URL, apiFetch, handleResponse } from "@/src/services/httpClient";
 
+/* ================= BACKEND TYPES ================= */
+
 type CartItemLike = {
   id: number;
   user_id: number;
@@ -24,15 +26,29 @@ type CartResponse = {
   items: CartItemLike[];
 };
 
-type CheckoutClassicResponse = {
+type CheckoutClassicResponseRaw = {
   orders: Record<string, unknown>[];
   items: CartItemLike[];
 };
 
-type CheckoutOfferResponse = {
+type CheckoutOfferResponseRaw = {
   offer: Record<string, unknown>;
   items: CartItemLike[];
 };
+
+/* ================= FRONTEND TYPES ================= */
+
+type CheckoutClassicResponse = {
+  orders: Record<string, unknown>[];
+  items: CartItem[];
+};
+
+type CheckoutOfferResponse = {
+  offer: Record<string, unknown>;
+  items: CartItem[];
+};
+
+/* ================= NORMALIZATION ================= */
 
 const normalizeCartItem = (item: CartItemLike): CartItem => ({
   id: item.id,
@@ -53,8 +69,10 @@ const normalizeCartItem = (item: CartItemLike): CartItem => ({
   },
 });
 
-const normalizeCartPayload = (items?: CartItemLike[]) =>
+const normalizeCartPayload = (items?: CartItemLike[]): CartItem[] =>
   (items ?? []).map(normalizeCartItem);
+
+/* ================= CLIENT ================= */
 
 export const cartClient = {
   async fetchCart(): Promise<CartItem[]> {
@@ -81,18 +99,18 @@ export const cartClient = {
         quantity: payload.quantity ?? 1,
       },
     });
+
     if (!res.ok) {
       let message = "Impossible d'ajouter au panier";
       try {
         const data = (await res.json()) as Record<string, unknown>;
         message = (data.message as string) ?? message;
-      } catch {
-        // ignore
-      }
+      } catch {}
       const error = new Error(message) as Error & { status?: number };
       error.status = res.status;
       throw error;
     }
+
     const data = (await res.json()) as CartResponse;
     return normalizeCartPayload(data.items);
   },
@@ -109,13 +127,15 @@ export const cartClient = {
     return normalizeCartPayload(data.items);
   },
 
-  async syncCart(items: Array<{ productId: number; quantity: number }>): Promise<CartItem[]> {
+  async syncCart(
+    items: Array<{ productId: number; quantity: number }>
+  ): Promise<CartItem[]> {
     const res = await apiFetch(`${API_BASE_URL}/api/cart/sync`, {
       method: "POST",
       json: {
-        items: items.map((item) => ({
-          product_id: item.productId,
-          quantity: item.quantity,
+        items: items.map((i) => ({
+          product_id: i.productId,
+          quantity: i.quantity,
         })),
       },
     });
@@ -126,15 +146,22 @@ export const cartClient = {
     return normalizeCartPayload(data.items);
   },
 
-  async checkoutClassic(productIds: number[]): Promise<CheckoutClassicResponse> {
-    const res = await apiFetch(`${API_BASE_URL}/api/cart/checkout/classic`, {
-      method: "POST",
-      json: { product_ids: productIds },
-    });
-    const payload = await handleResponse<CheckoutClassicResponse>(
+  async checkoutClassic(
+    productIds: number[]
+  ): Promise<CheckoutClassicResponse> {
+    const res = await apiFetch(
+      `${API_BASE_URL}/api/cart/checkout/classic`,
+      {
+        method: "POST",
+        json: { product_ids: productIds },
+      }
+    );
+
+    const payload = await handleResponse<CheckoutClassicResponseRaw>(
       res,
       "Impossible de valider la commande"
     );
+
     return {
       ...payload,
       items: normalizeCartPayload(payload.items),
@@ -145,17 +172,22 @@ export const cartClient = {
     productId: number;
     offeredPrice: number;
   }): Promise<CheckoutOfferResponse> {
-    const res = await apiFetch(`${API_BASE_URL}/api/cart/checkout/offer`, {
-      method: "POST",
-      json: {
-        product_id: payload.productId,
-        offered_price: payload.offeredPrice,
-      },
-    });
-    const result = await handleResponse<CheckoutOfferResponse>(
+    const res = await apiFetch(
+      `${API_BASE_URL}/api/cart/checkout/offer`,
+      {
+        method: "POST",
+        json: {
+          product_id: payload.productId,
+          offered_price: payload.offeredPrice,
+        },
+      }
+    );
+
+    const result = await handleResponse<CheckoutOfferResponseRaw>(
       res,
       "Impossible d'envoyer l'offre"
     );
+
     return {
       ...result,
       items: normalizeCartPayload(result.items),

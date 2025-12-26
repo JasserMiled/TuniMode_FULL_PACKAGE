@@ -14,5 +14,6 @@ export type CartItem = {
     price: number;
     status: string;
     imageUrl: string | null;
+    acceptOffers?: boolean;
   };
 };

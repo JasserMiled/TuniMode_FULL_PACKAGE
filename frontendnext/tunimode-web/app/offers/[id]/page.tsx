@@ -112,15 +112,16 @@ export default function OfferDetailPage() {
     () => (offer ? orders.find((order) => order.offerId === offer.id) ?? null : null),
     [offer, orders]
   );
-  const canShowActions =
-    Boolean(offer) &&
-    !orderForOffer &&
-    !isTerminal &&
-    !isAccepted &&
-    (isBuyerOffer || isSellerOffer) &&
-    (offer.status === "OFFER_SUBMITTED" ||
-      offer.status === "COUNTER_OFFER_SENT" ||
-      offer.status === "WAITING_FOR_BUYER_CONFIRMATION");
+  const offerStatus = offer?.status;
+const canShowActions =
+  Boolean(offer) &&
+  !orderForOffer &&
+  !isTerminal &&
+  !isAccepted &&
+  (isBuyerOffer || isSellerOffer) &&
+  (offerStatus === "OFFER_SUBMITTED" ||
+    offerStatus === "COUNTER_OFFER_SENT" ||
+    offerStatus === "WAITING_FOR_BUYER_CONFIRMATION");
   const isAwaitingResponse =
     offer?.status === "COUNTER_OFFER_SENT" && offer?.lastSenderId === user?.id;
   const canRespond = canShowActions && !isAwaitingResponse;

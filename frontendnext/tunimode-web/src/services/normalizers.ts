@@ -235,6 +235,7 @@ export const normalizeOffer = (offer: OfferLike): Offer => ({
   productId: toNumberOr(offer.productId ?? offer.product_id, 0) ?? 0,
   buyerId: toNumberOr(offer.buyerId ?? offer.buyer_id, 0) ?? 0,
   sellerId: toNumberOr(offer.sellerId ?? offer.seller_id, 0) ?? 0,
+    quantity: toNumberOr(offer.quantity, 1) ?? 1, 
   status: offer.status ?? "OFFER_SUBMITTED",
   lastPrice: Number(offer.lastPrice ?? offer.last_price ?? 0),
   lastSenderId:
