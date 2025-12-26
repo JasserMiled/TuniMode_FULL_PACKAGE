@@ -105,6 +105,7 @@ router.get("/users/:id/listings", async (req, res) => {
     "category_id",
     "city",
     "delivery_available",
+    "accept_offers",
     "reference_code",
     "status",
     "created_at",

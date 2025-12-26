@@ -109,11 +109,13 @@ const listingCreateSchema = z.object({
     return String(val).trim();
   }, z.string().trim().optional().nullable()),
   delivery_available: booleanInputSchema.default(false),
+  accept_offers: booleanInputSchema.default(true),
   images: z.array(z.string().trim().min(1)).optional(),
 });
 
 const listingUpdateSchema = listingCreateSchema.partial().extend({
   delivery_available: booleanInputSchema.optional(),
+  accept_offers: booleanInputSchema.optional(),
   status: z.preprocess((val) => {
     if (val === undefined || val === null) return val;
     return String(val).toLowerCase();
@@ -126,24 +128,25 @@ router.get("/", async (req, res) => {
   try {
     const { q, category_id, city, min_price, max_price, gender } = req.query;
     const { page, limit, offset } = parsePaginationParams(req.query);
-    const allowedFields = [
-      "id",
-      "seller_id",
-      "title",
-      "description",
-      "price",
-      "sizes",
-      "colors",
-      "gender",
-      "condition",
-      "category_id",
-      "city",
-      "delivery_available",
-      "reference_code",
-      "status",
-      "created_at",
-      "updated_at",
-      "seller_name",
+  const allowedFields = [
+    "id",
+    "seller_id",
+    "title",
+    "description",
+    "price",
+    "sizes",
+    "colors",
+    "gender",
+    "condition",
+    "category_id",
+    "city",
+    "delivery_available",
+    "accept_offers",
+    "reference_code",
+    "status",
+    "created_at",
+    "updated_at",
+    "seller_name",
       "category_name",
       "images",
     ];
@@ -283,6 +286,7 @@ router.post(
         category_id,
         city,
         delivery_available,
+        accept_offers,
         images,
       } = req.body;
 
@@ -308,8 +312,8 @@ router.post(
           `
           INSERT INTO listings
           (seller_id, title, description, price, sizes, colors, gender, condition,
-           category_id, city, delivery_available, reference_code)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+           category_id, city, delivery_available, accept_offers, reference_code)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
           RETURNING *
           `,
           [
@@ -324,6 +328,7 @@ router.post(
             category_id || null,
             city || null,
             Boolean(delivery_available),
+            accept_offers ?? true,
             referenceCode,
           ]
         );
@@ -395,6 +400,7 @@ router.put(
         category_id,
         city,
         delivery_available,
+        accept_offers,
         status,
         images,
       } = req.body;
@@ -412,6 +418,9 @@ router.put(
         delivery_available !== undefined
           ? Boolean(delivery_available)
           : existing.delivery_available;
+
+      const acceptOffers =
+        accept_offers !== undefined ? Boolean(accept_offers) : existing.accept_offers;
 
       const normalizedStatus = status ?? existing.status;
 
@@ -433,10 +442,11 @@ router.put(
              category_id = $7,
              city = $8,
              delivery_available = $9,
-             gender = $10,
-             status = $11,
+             accept_offers = $10,
+             gender = $11,
+             status = $12,
              updated_at = NOW()
-         WHERE id = $12
+         WHERE id = $13
          RETURNING *`,
         [
           title ?? existing.title,
@@ -448,6 +458,7 @@ router.put(
           parsedCategoryId,
           city ?? existing.city,
           deliveryAvailable,
+          acceptOffers,
           gender,
           normalizedStatus,
           listingId,

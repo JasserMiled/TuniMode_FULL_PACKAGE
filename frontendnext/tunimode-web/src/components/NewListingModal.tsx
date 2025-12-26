@@ -36,6 +36,7 @@ export default function NewListingModal({
   const [city, setCity] = useState("");
   const [condition, setCondition] = useState("neuf");
   const [deliveryAvailable, setDeliveryAvailable] = useState(false);
+  const [acceptOffers, setAcceptOffers] = useState(true);
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [sizes, setSizes] = useState<string[]>([]);
   const [colors, setColors] = useState<string[]>([]);
@@ -65,6 +66,7 @@ export default function NewListingModal({
       setCity(listing.city ?? "");
       setCondition(listing.condition ?? "neuf");
       setDeliveryAvailable(Boolean(listing.deliveryAvailable));
+      setAcceptOffers(Boolean(listing.acceptOffers ?? true));
       setCategoryId(listing.categoryId ?? null);
       setSizes(listing.sizes ?? []);
       setColors(listing.colors ?? []);
@@ -128,6 +130,7 @@ export default function NewListingModal({
     setCity("");
     setCondition("neuf");
     setDeliveryAvailable(false);
+    setAcceptOffers(true);
     setCategoryId(null);
     setSizes([]);
     setColors([]);
@@ -178,6 +181,7 @@ export default function NewListingModal({
       city: city.trim() || undefined,
       images: imageUrls,
       deliveryAvailable,
+      acceptOffers,
     };
 
     const ok = isEditMode && listing
@@ -427,6 +431,21 @@ export default function NewListingModal({
               />
               <label htmlFor="delivery" className="text-sm text-neutral-700">
                 Livraison disponible
+              </label>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-neutral-700">Offres</label>
+            <div className="flex items-center gap-2">
+              <input
+                id="accept-offers"
+                type="checkbox"
+                checked={acceptOffers}
+                onChange={(e) => setAcceptOffers(e.target.checked)}
+              />
+              <label htmlFor="accept-offers" className="text-sm text-neutral-700">
+                Accepte les offres
               </label>
             </div>
           </div>

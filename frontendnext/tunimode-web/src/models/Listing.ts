@@ -13,6 +13,7 @@ export interface Listing {
   categoryId?: number | null;
   city?: string | null;
   deliveryAvailable: boolean;
+  acceptOffers?: boolean;
   categoryName?: string | null;
   sellerName?: string | null;
   imageUrls: string[];
