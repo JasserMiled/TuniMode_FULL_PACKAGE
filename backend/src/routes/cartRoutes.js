@@ -1,7 +1,13 @@
 const express = require("express");
 const { z } = require("zod");
 const { authRequired, requireRole } = require("../middleware/auth");
+const { mapBody } = require("../middleware/mapBody");
 const { validate } = require("../middleware/validation");
+const {
+  addSchema,
+  removeSchema,
+  syncSchema,
+} = require("../schemas/cart.schema");
 const {
   addToCart,
   checkoutClassic,
@@ -22,38 +28,6 @@ const toPositiveNumber = z.preprocess((val) => {
   const num = Number(val);
   return Number.isNaN(num) ? val : Number(num.toFixed(2));
 }, z.number().positive());
-
-const addSchema = z.object({
-  product_id: toPositiveInt,
-  quantity: z
-    .preprocess((val) => {
-      if (val === undefined || val === null || val === "") return 1;
-      const num = Number(val);
-      return Number.isNaN(num) ? val : num;
-    }, z.number().int().min(1))
-    .default(1),
-});
-
-const removeSchema = z.object({
-  product_id: toPositiveInt,
-});
-
-const syncSchema = z.object({
-  items: z
-    .array(
-      z.object({
-        product_id: toPositiveInt,
-        quantity: z
-          .preprocess((val) => {
-            if (val === undefined || val === null || val === "") return 1;
-            const num = Number(val);
-            return Number.isNaN(num) ? val : num;
-          }, z.number().int().min(1))
-          .default(1),
-      })
-    )
-    .default([]),
-});
 
 const checkoutClassicSchema = z.object({
   product_ids: z.array(toPositiveInt).min(1),
@@ -76,7 +50,7 @@ router.get("/", async (req, res) => {
   }
 });
 
-router.post("/add", validate(addSchema), async (req, res) => {
+router.post("/add", mapBody({ productId: "product_id" }), validate(addSchema), async (req, res) => {
   try {
     const items = await addToCart({
       userId: req.user.id,
@@ -90,20 +64,25 @@ router.post("/add", validate(addSchema), async (req, res) => {
   }
 });
 
-router.delete("/remove", validate(removeSchema), async (req, res) => {
-  try {
-    const items = await removeFromCart({
-      userId: req.user.id,
-      productId: req.body.product_id,
-    });
-    res.json({ items });
-  } catch (err) {
-    console.error(err);
-    res.status(err.status || 500).json({ message: err.message || "Erreur serveur" });
+router.delete(
+  "/remove",
+  mapBody({ productId: "product_id" }),
+  validate(removeSchema),
+  async (req, res) => {
+    try {
+      const items = await removeFromCart({
+        userId: req.user.id,
+        productId: req.body.product_id,
+      });
+      res.json({ items });
+    } catch (err) {
+      console.error(err);
+      res.status(err.status || 500).json({ message: err.message || "Erreur serveur" });
+    }
   }
-});
+);
 
-router.post("/sync", validate(syncSchema), async (req, res) => {
+router.post("/sync", mapBody({ productId: "product_id" }), validate(syncSchema), async (req, res) => {
   try {
     const items = await syncCart({
       userId: req.user.id,

@@ -8,11 +8,14 @@ const formatZodIssues = (error) =>
 
 const validate = (schema, property = "body") => (req, res, next) => {
   try {
+    console.log("RAW REQUEST BODY", req[property]);
     const parsed = schema.parse(req[property]);
+    console.log("PARSED BODY", parsed);
     req[property] = parsed;
     next();
   } catch (err) {
     if (err instanceof z.ZodError) {
+      console.log("ZOD ERROR", err);
       return res.status(400).json({
         message: "Données invalides",
         details: formatZodIssues(err),
