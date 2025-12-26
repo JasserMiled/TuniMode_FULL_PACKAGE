@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 import { useAuth } from "@/src/context/AuthContext";
 import { useSearch, SearchFilters } from "@/src/context/SearchContext";
+import { useCart } from "@/src/context/CartContext";
 import { MdAdd  } from "react-icons/md";
 
 import SegmentedSearchButton from "./SegmentedSearchButton";
@@ -79,6 +80,7 @@ const lastUrlQueryRef = useRef(urlQuery);
 const iconBtn =
   "w-10 h-10 flex items-center justify-center rounded-md transition";
   const { user, logout } = useAuth();
+  const { items: cartItems } = useCart();
   const { setSearch, lastSearch } = useSearch();
 const isTypingRef = useRef(false);
 
@@ -108,6 +110,11 @@ useEffect(() => {
 
   const canCreateListing = user?.role?.toLowerCase() === "seller";
   const isClient = user?.role?.toLowerCase() === "client";
+  const cartCount = useMemo(
+    () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
+    [cartItems]
+  );
+  const cartCountLabel = cartCount > 99 ? "99+" : cartCount.toString();
 
   /* ---------------- FILTER NORMALIZATION ---------------- */
   const normalizeSelection = (): QuickFiltersSelection => ({
@@ -279,7 +286,7 @@ useEffect(() => {
         className="
 	  h-[40px]
 	  px-4
-        flex items-center gap-1.5
+        relative flex items-center gap-1.5
         text-md
 	    rounded-md
         !text-white
@@ -288,6 +295,11 @@ useEffect(() => {
       "
       >
         <MdShoppingCart className="text-lg" />
+        {cartCount > 0 && (
+          <span className="absolute -top-2 -right-2 rounded-full bg-[#FFC107] px-1.5 py-0.5 text-[10px] font-semibold text-[#4A121A]">
+            {cartCountLabel}
+          </span>
+        )}
         <span>Panier</span>
       </Link>
 
@@ -390,9 +402,14 @@ const MobileHeader = () => (
             {isClient && (
               <Link
                 href="/cart"
-                className="w-10 h-10 flex items-center justify-center rounded-md hover:bg-[#4A121A]"
+                className="relative w-10 h-10 flex items-center justify-center rounded-md hover:bg-[#4A121A]"
               >
                 <MdShoppingCart className="text-xl text-white" />
+                {cartCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 rounded-full bg-[#FFC107] px-1.5 py-0.5 text-[10px] font-semibold text-[#4A121A]">
+                    {cartCountLabel}
+                  </span>
+                )}
               </Link>
             )}
 

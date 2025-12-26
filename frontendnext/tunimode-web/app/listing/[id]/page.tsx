@@ -16,6 +16,7 @@ import { FaHeart } from "react-icons/fa";
 import VendorCard from "@/src/components/VendorCard";
 import NewListingModal from "@/src/components/NewListingModal";
 import Button from "@/src/components/Button";
+import AddToCartButton from "@/src/components/AddToCartButton";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { offersClient } from "@/src/services/offersClient";
 import {
@@ -663,6 +664,12 @@ await offersClient.createOffer({
 ) : (
   /* 👤 CLIENT */
   <div className="flex flex-col gap-3 mt-5">
+    <AddToCartButton
+      productId={listing.id}
+      sellerId={listing.sellerId}
+      price={unitPrice}
+      currentUser={user}
+    />
     {/* COMMANDER */}
     <Button
       size="md"

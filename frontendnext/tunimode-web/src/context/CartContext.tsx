@@ -17,7 +17,12 @@ type CartContextValue = {
   items: CartItem[];
   loading: boolean;
   syncing: boolean;
-  addItem: (productId: number, quantity?: number) => Promise<void>;
+  addItem: (payload: {
+    productId: number;
+    sellerId: number;
+    price: number;
+    quantity?: number;
+  }) => Promise<void>;
   removeItem: (productId: number) => Promise<void>;
   checkoutClassic: (productIds: number[]) => Promise<void>;
   checkoutOffer: (productId: number, offeredPrice: number) => Promise<void>;
@@ -63,6 +68,7 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
   const [loading, setLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const hasBootstrapped = useRef(false);
+  const retryTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const isClient = user?.role?.toLowerCase() === "client";
 
@@ -129,17 +135,80 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
   }, [isClient]);
 
   const addItem = useCallback(
-    async (productId: number, quantity = 1) => {
+    async (payload: {
+      productId: number;
+      sellerId: number;
+      price: number;
+      quantity?: number;
+    }) => {
       if (!isClient) return;
+      const quantity = payload.quantity ?? 1;
+      const now = new Date().toISOString();
+      const userId = user?.id ?? 0;
+
+      setItems((prev) => {
+        const existing = prev.find(
+          (item) => item.productId === payload.productId
+        );
+        if (existing) {
+          return prev.map((item) =>
+            item.productId === payload.productId
+              ? {
+                  ...item,
+                  quantity: item.quantity + quantity,
+                  updatedAt: now,
+                }
+              : item
+          );
+        }
+
+        const localItem: CartItem = {
+          id: -Math.abs(Date.now()),
+          userId,
+          productId: payload.productId,
+          sellerId: payload.sellerId,
+          quantity,
+          price: payload.price,
+          createdAt: now,
+          updatedAt: now,
+          product: {
+            id: payload.productId,
+            title: "Article",
+            referenceCode: null,
+            price: payload.price,
+            status: "active",
+            imageUrl: null,
+          },
+        };
+
+        return [...prev, localItem];
+      });
+
       setLoading(true);
       try {
-        const updated = await cartClient.addToCart({ productId, quantity });
+        const updated = await cartClient.addToCart({
+          productId: payload.productId,
+          sellerId: payload.sellerId,
+          price: payload.price,
+          quantity,
+        });
         setItems(updated);
+      } catch (error) {
+        const status = (error as { status?: number })?.status;
+        if (status !== 401 && status !== 403) {
+          if (!retryTimeoutRef.current) {
+            retryTimeoutRef.current = setTimeout(() => {
+              retryTimeoutRef.current = null;
+              void syncWithBackend(readLocalCart());
+            }, 5000);
+          }
+        }
+        throw error;
       } finally {
         setLoading(false);
       }
     },
-    [isClient]
+    [isClient, syncWithBackend, user?.id]
   );
 
   const removeItem = useCallback(
