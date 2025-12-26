@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import Button from "@/src/components/Button";
 import { useCart } from "@/src/context/CartContext";
@@ -37,6 +38,11 @@ export default function AddToCartButton({
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [selectedColor, setSelectedColor] = useState<string | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const isClient = currentUser?.role?.toLowerCase() === "client";
 
@@ -146,89 +152,92 @@ export default function AddToCartButton({
           {feedback.message}
         </p>
       )}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-lg rounded-2xl border border-gray-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b px-6 py-4">
-              <h3 className="text-lg font-semibold">Ajouter au panier</h3>
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(false)}
-                className="text-2xl leading-none hover:text-red-600"
-                aria-label="Fermer"
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="space-y-5 p-6">
-              {requiresSize && (
-                <div className="space-y-2">
-                  <p className="text-sm font-medium">Taille</p>
-                  <div className="flex flex-wrap gap-2">
-                    {sanitizedSizes?.map((size) => (
-                      <button
-                        key={size.raw}
-                        type="button"
-                        onClick={() => setSelectedSize(size.raw)}
-                        className={`rounded-lg border px-4 py-2 text-sm font-medium transition ${
-                          selectedSize === size.raw
-                            ? "border-blue-500 bg-blue-50 text-blue-700"
-                            : "border-gray-300 bg-white text-gray-700 hover:border-gray-400"
-                        }`}
-                      >
-                        {size.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {requiresColor && (
-                <div className="space-y-2">
-                  <p className="text-sm font-medium">Couleur</p>
-                  <div className="flex flex-wrap gap-2">
-                    {sanitizedColors?.map((color) => (
-                      <button
-                        key={color.raw}
-                        type="button"
-                        onClick={() => setSelectedColor(color.raw)}
-                        className={`rounded-lg border px-4 py-2 text-sm font-medium transition ${
-                          selectedColor === color.raw
-                            ? "border-blue-500 bg-blue-50 text-blue-700"
-                            : "border-gray-300 bg-white text-gray-700 hover:border-gray-400"
-                        }`}
-                      >
-                        {color.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {modalError && <p className="text-sm text-red-600">{modalError}</p>}
-
-              <div className="flex justify-end gap-3">
+      {isModalOpen &&
+        isMounted &&
+        createPortal(
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40 p-4">
+            <div className="w-full max-w-lg rounded-2xl border border-gray-200 bg-white shadow-xl">
+              <div className="flex items-center justify-between border-b px-6 py-4">
+                <h3 className="text-lg font-semibold">Ajouter au panier</h3>
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="rounded-lg border border-gray-300 px-4 py-2 hover:bg-gray-100"
+                  className="text-2xl leading-none hover:text-red-600"
+                  aria-label="Fermer"
                 >
-                  Annuler
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleConfirm()}
-                  disabled={isSubmitting}
-                  className="rounded-lg bg-green-600 px-5 py-2 font-medium text-white hover:bg-green-700 disabled:opacity-60"
-                >
-                  {isSubmitting ? "Ajout..." : "Ajouter"}
+                  ×
                 </button>
               </div>
+
+              <div className="space-y-5 p-6">
+                {requiresSize && (
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium">Taille</p>
+                    <div className="flex flex-wrap gap-2">
+                      {sanitizedSizes?.map((size) => (
+                        <button
+                          key={size.raw}
+                          type="button"
+                          onClick={() => setSelectedSize(size.raw)}
+                          className={`rounded-lg border px-4 py-2 text-sm font-medium transition ${
+                            selectedSize === size.raw
+                              ? "border-blue-500 bg-blue-50 text-blue-700"
+                              : "border-gray-300 bg-white text-gray-700 hover:border-gray-400"
+                          }`}
+                        >
+                          {size.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {requiresColor && (
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium">Couleur</p>
+                    <div className="flex flex-wrap gap-2">
+                      {sanitizedColors?.map((color) => (
+                        <button
+                          key={color.raw}
+                          type="button"
+                          onClick={() => setSelectedColor(color.raw)}
+                          className={`rounded-lg border px-4 py-2 text-sm font-medium transition ${
+                            selectedColor === color.raw
+                              ? "border-blue-500 bg-blue-50 text-blue-700"
+                              : "border-gray-300 bg-white text-gray-700 hover:border-gray-400"
+                          }`}
+                        >
+                          {color.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {modalError && <p className="text-sm text-red-600">{modalError}</p>}
+
+                <div className="flex justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setIsModalOpen(false)}
+                    className="rounded-lg border border-gray-300 px-4 py-2 hover:bg-gray-100"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleConfirm()}
+                    disabled={isSubmitting}
+                    className="rounded-lg bg-green-600 px-5 py-2 font-medium text-white hover:bg-green-700 disabled:opacity-60"
+                  >
+                    {isSubmitting ? "Ajout..." : "Ajouter"}
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
