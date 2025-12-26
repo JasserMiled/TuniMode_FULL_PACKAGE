@@ -72,6 +72,19 @@ const normalizeStringArray = (value) => {
   return [];
 };
 
+const generateSku = (listingId, size, color) => {
+  const normalizePart = (value) => {
+    if (value === null || value === undefined || value === "") return "UNIQUE";
+    return String(value)
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "") || "UNIQUE";
+  };
+
+  return `L${listingId}-${normalizePart(size)}-${normalizePart(color)}`;
+};
+
 const stringArrayInput = z
   .union([z.array(z.string().trim().min(1)), z.string().trim().min(1)])
   .optional();
@@ -334,6 +347,48 @@ router.post(
         );
 
         const listing = listingRes.rows[0];
+
+        // Build variants from size/color combinations (fallback to single null when missing)
+        const variantSizes = parsedSizes.length ? parsedSizes : [null];
+        const variantColors = parsedColors.length ? parsedColors : [null];
+        const variantMap = new Map();
+
+        for (const size of variantSizes) {
+          for (const color of variantColors) {
+            const key = `${size ?? ""}::${color ?? ""}`;
+            if (variantMap.has(key)) continue;
+            variantMap.set(key, {
+              listing_id: listing.id,
+              sku: generateSku(listing.id, size, color),
+              size,
+              color,
+              price: listing.price,
+            });
+          }
+        }
+
+        const variants = Array.from(variantMap.values());
+        if (variants.length > 0) {
+          const variantValues = variants.map((_, idx) => {
+            const offset = idx * 5;
+            return `($${offset + 1},$${offset + 2},$${offset + 3},$${offset + 4},$${offset + 5})`;
+          });
+          const variantParams = variants.flatMap((variant) => [
+            variant.listing_id,
+            variant.sku,
+            variant.size,
+            variant.color,
+            variant.price,
+          ]);
+
+          await client.query(
+            `
+            INSERT INTO listing_variants (listing_id, sku, size, color, price)
+            VALUES ${variantValues.join(",")}
+            `,
+            variantParams
+          );
+        }
 
         if (Array.isArray(images) && images.length > 0) {
           const values = images.map(
