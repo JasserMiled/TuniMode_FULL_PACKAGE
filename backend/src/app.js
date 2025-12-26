@@ -96,11 +96,19 @@ if (config.security.session.redisUrl) {
 // DEV vs PROD session cookie examples:
 // - DEV (localhost/http):   secure: false, sameSite: "lax", domain undefined
 // - PROD (HTTPS + domain):  secure: true, sameSite: "none", domain from SESSION_COOKIE_DOMAIN
-const sessionSameSite = config.isProduction ? "none" : "lax";
+let frontendOriginProtocol = "http:";
+try {
+  frontendOriginProtocol = new URL(config.security.frontendOrigin).protocol;
+} catch {
+  // fallback to default protocol
+}
+
+const shouldUseSecureCookies = config.isProduction || frontendOriginProtocol === "https:";
+const sessionSameSite = shouldUseSecureCookies ? "none" : "lax";
 
 const sessionCookie = {
   httpOnly: true,
-  secure: config.isProduction,
+  secure: shouldUseSecureCookies,
   sameSite: sessionSameSite,
   maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
   domain: config.isProduction ? config.security.session.domain : undefined,
