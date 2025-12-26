@@ -68,19 +68,32 @@ export const cartClient = {
 
   async addToCart(payload: {
     productId: number;
+    sellerId: number;
+    price: number;
     quantity?: number;
   }): Promise<CartItem[]> {
     const res = await apiFetch(`${API_BASE_URL}/api/cart/add`, {
       method: "POST",
       json: {
-        product_id: payload.productId,
+        productId: payload.productId,
+        sellerId: payload.sellerId,
+        price: payload.price,
         quantity: payload.quantity ?? 1,
       },
     });
-    const data = await handleResponse<CartResponse>(
-      res,
-      "Impossible d'ajouter au panier"
-    );
+    if (!res.ok) {
+      let message = "Impossible d'ajouter au panier";
+      try {
+        const data = (await res.json()) as Record<string, unknown>;
+        message = (data.message as string) ?? message;
+      } catch {
+        // ignore
+      }
+      const error = new Error(message) as Error & { status?: number };
+      error.status = res.status;
+      throw error;
+    }
+    const data = (await res.json()) as CartResponse;
     return normalizeCartPayload(data.items);
   },
 
