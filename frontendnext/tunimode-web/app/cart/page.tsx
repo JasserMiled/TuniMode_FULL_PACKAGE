@@ -141,6 +141,19 @@ export default function CartPage() {
                     <p className="text-sm text-gray-500">
                       Prix unitaire : {item.price.toFixed(2)} TND
                     </p>
+                    {(item.variant?.color || item.variant?.size) && (
+                      <p className="text-sm text-gray-500">
+                        {item.variant?.color && (
+                          <span>Couleur : {item.variant.color}</span>
+                        )}
+                        {item.variant?.color && item.variant?.size && (
+                          <span className="px-1">•</span>
+                        )}
+                        {item.variant?.size && (
+                          <span>Taille : {item.variant.size}</span>
+                        )}
+                      </p>
+                    )}
                   </div>
                   <div className="flex flex-col items-end gap-2">
                     <button
