@@ -25,6 +25,7 @@ const sizeRoutes = require("./routes/sizeRoutes");
 const colorRoutes = require("./routes/colorRoutes");
 const adRoutes = require("./routes/adRoutes");
 const sellerRoutes = require("./routes/sellerRoutes");
+const cartRoutes = require("./routes/cartRoutes");
 const { authRequired } = require("./middleware/auth");
 const { uploadsDir } = require("./config/storage");
 
@@ -186,6 +187,7 @@ app.use("/api/sizes", sizeRoutes);
 app.use("/api/colors", colorRoutes);
 app.use("/api/ads", adRoutes);
 app.use("/api/sellers", sellerRoutes);
+app.use("/api/cart", cartRoutes);
 
 app.use((err, req, res, next) => {
   if (err && err.message === "Not allowed by CORS") {

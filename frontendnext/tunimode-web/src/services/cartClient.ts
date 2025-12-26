@@ -1,0 +1,151 @@
+import { CartItem } from "@/src/models/CartItem";
+import { API_BASE_URL, apiFetch, handleResponse } from "@/src/services/httpClient";
+
+type CartItemLike = {
+  id: number;
+  user_id: number;
+  product_id: number;
+  seller_id: number;
+  quantity: number;
+  price: number;
+  created_at: string;
+  updated_at: string;
+  product: {
+    id: number;
+    title: string;
+    reference_code: string | null;
+    price: number;
+    status: string;
+    image_url: string | null;
+  };
+};
+
+type CartResponse = {
+  items: CartItemLike[];
+};
+
+type CheckoutClassicResponse = {
+  orders: Record<string, unknown>[];
+  items: CartItemLike[];
+};
+
+type CheckoutOfferResponse = {
+  offer: Record<string, unknown>;
+  items: CartItemLike[];
+};
+
+const normalizeCartItem = (item: CartItemLike): CartItem => ({
+  id: item.id,
+  userId: item.user_id,
+  productId: item.product_id,
+  sellerId: item.seller_id,
+  quantity: item.quantity,
+  price: Number(item.price),
+  createdAt: item.created_at,
+  updatedAt: item.updated_at,
+  product: {
+    id: item.product.id,
+    title: item.product.title,
+    referenceCode: item.product.reference_code,
+    price: Number(item.product.price),
+    status: item.product.status,
+    imageUrl: item.product.image_url,
+  },
+});
+
+const normalizeCartPayload = (items?: CartItemLike[]) =>
+  (items ?? []).map(normalizeCartItem);
+
+export const cartClient = {
+  async fetchCart(): Promise<CartItem[]> {
+    const res = await apiFetch(`${API_BASE_URL}/api/cart`);
+    const payload = await handleResponse<CartResponse>(
+      res,
+      "Impossible de charger le panier"
+    );
+    return normalizeCartPayload(payload.items);
+  },
+
+  async addToCart(payload: {
+    productId: number;
+    quantity?: number;
+  }): Promise<CartItem[]> {
+    const res = await apiFetch(`${API_BASE_URL}/api/cart/add`, {
+      method: "POST",
+      json: {
+        product_id: payload.productId,
+        quantity: payload.quantity ?? 1,
+      },
+    });
+    const data = await handleResponse<CartResponse>(
+      res,
+      "Impossible d'ajouter au panier"
+    );
+    return normalizeCartPayload(data.items);
+  },
+
+  async removeFromCart(productId: number): Promise<CartItem[]> {
+    const res = await apiFetch(`${API_BASE_URL}/api/cart/remove`, {
+      method: "DELETE",
+      json: { product_id: productId },
+    });
+    const data = await handleResponse<CartResponse>(
+      res,
+      "Impossible de supprimer l'article"
+    );
+    return normalizeCartPayload(data.items);
+  },
+
+  async syncCart(items: Array<{ productId: number; quantity: number }>): Promise<CartItem[]> {
+    const res = await apiFetch(`${API_BASE_URL}/api/cart/sync`, {
+      method: "POST",
+      json: {
+        items: items.map((item) => ({
+          product_id: item.productId,
+          quantity: item.quantity,
+        })),
+      },
+    });
+    const data = await handleResponse<CartResponse>(
+      res,
+      "Impossible de synchroniser le panier"
+    );
+    return normalizeCartPayload(data.items);
+  },
+
+  async checkoutClassic(productIds: number[]): Promise<CheckoutClassicResponse> {
+    const res = await apiFetch(`${API_BASE_URL}/api/cart/checkout/classic`, {
+      method: "POST",
+      json: { product_ids: productIds },
+    });
+    const payload = await handleResponse<CheckoutClassicResponse>(
+      res,
+      "Impossible de valider la commande"
+    );
+    return {
+      ...payload,
+      items: normalizeCartPayload(payload.items),
+    };
+  },
+
+  async checkoutOffer(payload: {
+    productId: number;
+    offeredPrice: number;
+  }): Promise<CheckoutOfferResponse> {
+    const res = await apiFetch(`${API_BASE_URL}/api/cart/checkout/offer`, {
+      method: "POST",
+      json: {
+        product_id: payload.productId,
+        offered_price: payload.offeredPrice,
+      },
+    });
+    const result = await handleResponse<CheckoutOfferResponse>(
+      res,
+      "Impossible d'envoyer l'offre"
+    );
+    return {
+      ...result,
+      items: normalizeCartPayload(result.items),
+    };
+  },
+};

@@ -30,6 +30,7 @@ import {
   MdListAlt,
   MdAddBox,
   MdShoppingBag,
+  MdShoppingCart,
   MdBarChart,
   MdSettings,
   MdLogout,
@@ -106,6 +107,7 @@ useEffect(() => {
 }, [query]);
 
   const canCreateListing = user?.role?.toLowerCase() === "seller";
+  const isClient = user?.role?.toLowerCase() === "client";
 
   /* ---------------- FILTER NORMALIZATION ---------------- */
   const normalizeSelection = (): QuickFiltersSelection => ({
@@ -270,6 +272,29 @@ useEffect(() => {
   {/* SEPARATOR */}
   <span className="mx-3 h-4 w-px bg-white" />
 
+  {isClient && (
+    <>
+      <Link
+        href="/cart"
+        className="
+	  h-[40px]
+	  px-4
+        flex items-center gap-1.5
+        text-md
+	    rounded-md
+        !text-white
+	    hover:bg-[#4A121A]
+        transition
+      "
+      >
+        <MdShoppingCart className="text-lg" />
+        <span>Panier</span>
+      </Link>
+
+      <span className="mx-3 h-4 w-px bg-white" />
+    </>
+  )}
+
   {/* COMMANDES */}
   <Link
     href="/orders"
@@ -361,6 +386,15 @@ const MobileHeader = () => (
             >
               <MdFavorite className="text-xl text-white" />
             </Link>
+
+            {isClient && (
+              <Link
+                href="/cart"
+                className="w-10 h-10 flex items-center justify-center rounded-md hover:bg-[#4A121A]"
+              >
+                <MdShoppingCart className="text-xl text-white" />
+              </Link>
+            )}
 
             <Link
               href="/orders"
