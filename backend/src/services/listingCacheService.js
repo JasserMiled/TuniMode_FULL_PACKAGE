@@ -10,7 +10,7 @@ const buildMetaKey = (listingId) => `listing_meta:${listingId}`;
  * with a shared in-memory cache to avoid repeating the joins and aggregations.
  *
  * @param {number[]} listingIds
- * @returns {Promise<Record<number, { seller_name?: string, category_name?: string, images?: any[], listing_variants?: any[] }>>}
+ * @returns {Promise<Record<number, { seller_name?: string, category_name?: string, images?: any[] }>>}
  */
 const getListingMetaByIds = async (listingIds = []) => {
   const uniqueIds = Array.from(
@@ -54,31 +54,7 @@ const getListingMetaByIds = async (listingIds = []) => {
             WHERE li.listing_id = l.id
           ),
           '[]'::json
-        ) AS images,
-        COALESCE(
-          (
-            SELECT json_agg(
-              json_build_object(
-                'id',
-                lv.id,
-                'sku',
-                lv.sku,
-                'color',
-                lv.color,
-                'size',
-                lv.size,
-                'price',
-                lv.price,
-                'status',
-                lv.status
-              )
-              ORDER BY lv.id
-            )
-            FROM listing_variants lv
-            WHERE lv.listing_id = l.id
-          ),
-          '[]'::json
-        ) AS listing_variants
+        ) AS images
       FROM listings l
       JOIN users u ON u.id = l.seller_id
       LEFT JOIN sellers s ON s.user_id = u.id
@@ -93,7 +69,6 @@ const getListingMetaByIds = async (listingIds = []) => {
         seller_name: row.seller_name,
         category_name: row.category_name,
         images: row.images || [],
-        listing_variants: row.listing_variants || [],
       };
       cache.set(buildMetaKey(row.id), meta, LISTING_META_TTL_MS);
       metaMap[row.id] = meta;
@@ -119,7 +94,6 @@ const mergeListingsWithMeta = async (listings = []) => {
       seller_name: meta.seller_name,
       category_name: meta.category_name,
       images: meta.images ?? [],
-      listing_variants: meta.listing_variants ?? [],
     };
   });
 };
