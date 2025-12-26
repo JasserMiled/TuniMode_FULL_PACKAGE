@@ -45,6 +45,7 @@ export default function ListingDetailPage() {
   const [orderQuantity, setOrderQuantity] = useState(1);
   const [proposedTotalAmount, setProposedTotalAmount] = useState(0);
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
+  const [selectedColor, setSelectedColor] = useState<string | null>(null);
   const [deliveryMode, setDeliveryMode] = useState<"retrait" | "livraison">(
     "retrait"
   );
@@ -146,10 +147,9 @@ const {
     }
   }, [listing]);
   useEffect(() => {
-    if (listing?.sizes?.length) {
-      setSelectedSize(listing.sizes[0]);
-    }
-  }, [listing?.sizes]);
+    setSelectedSize(null);
+    setSelectedColor(null);
+  }, [listing?.id]);
 
   const hasProfileContact = Boolean(user?.address || user?.phone);
 
@@ -170,7 +170,8 @@ const {
     }
 
     setOrderQuantity(1);
-    setSelectedSize(listing?.sizes?.[0] ?? null);
+    setSelectedSize(null);
+    setSelectedColor(null);
     setDeliveryMode("retrait");
     setUseProfileContact(false);
     setDeliveryAddress(user?.address ?? "");
@@ -210,7 +211,8 @@ const {
 
     const initialQuantity = 1;
     setOrderQuantity(initialQuantity);
-    setSelectedSize(listing?.sizes?.[0] ?? null);
+    setSelectedSize(null);
+    setSelectedColor(null);
     setDeliveryMode("retrait");
     setUseProfileContact(false);
     setDeliveryAddress(user?.address ?? "");
@@ -297,6 +299,16 @@ const {
     e.preventDefault();
     if (!listing) return;
 
+    if (listing.sizes?.length && !selectedSize) {
+      setActionError("Merci de sélectionner une taille.");
+      return;
+    }
+
+    if (listing.colors?.length && !selectedColor) {
+      setActionError("Merci de sélectionner une couleur.");
+      return;
+    }
+
     if (!isListingCommandable) {
       setActionError("Cette annonce n'est pas disponible pour commande.");
       return;
@@ -320,6 +332,7 @@ const {
         listingId: listing.id,
         quantity: orderQuantity,
         receptionMode: deliveryMode,
+        color: selectedColor ?? undefined,
         size: selectedSize ?? undefined,
         shippingAddress: deliveryMode === "livraison" ? deliveryAddress : undefined,
         phone: deliveryMode === "livraison" ? deliveryPhone : undefined,
@@ -337,6 +350,16 @@ const {
   const handleSubmitOffer = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!listing) return;
+
+    if (listing.sizes?.length && !selectedSize) {
+      setOfferError("Merci de sélectionner une taille.");
+      return;
+    }
+
+    if (listing.colors?.length && !selectedColor) {
+      setOfferError("Merci de sélectionner une couleur.");
+      return;
+    }
 
     if (!isListingCommandable || !hasValidQuantity) {
       setOfferError("Cette annonce n'est pas disponible pour une offre.");
@@ -454,6 +477,14 @@ await offersClient.createOffer({
   const safeCondition = sanitizeText(listing.condition);
   const safeSizes = sanitizeList(listing.sizes, " / ");
   const safeColors = sanitizeList(listing.colors);
+  const sanitizedSizeOptions = listing.sizes?.map((size) => ({
+    raw: size,
+    label: sanitizeText(size),
+  }));
+  const sanitizedColorOptions = listing.colors?.map((color) => ({
+    raw: color,
+    label: sanitizeText(color),
+  }));
   const safeGender = sanitizeText(listing.gender);
   const safeCity = sanitizeText(listing.city);
 
@@ -661,14 +692,64 @@ await offersClient.createOffer({
       </Button>
     </div>
   )
-) : (
+  ) : (
   /* 👤 CLIENT */
   <div className="flex flex-col gap-3 mt-5">
+    {(sanitizedSizeOptions?.length || sanitizedColorOptions?.length) && (
+      <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 space-y-4">
+        {sanitizedSizeOptions?.length ? (
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-gray-700">Taille</p>
+            <div className="flex flex-wrap gap-2">
+              {sanitizedSizeOptions.map((size) => (
+                <button
+                  key={size.raw}
+                  type="button"
+                  onClick={() => setSelectedSize(size.raw)}
+                  className={`px-4 py-2 rounded-lg border text-sm font-medium transition ${
+                    selectedSize === size.raw
+                      ? "bg-blue-50 border-blue-500 text-blue-700"
+                      : "bg-white border-gray-300 text-gray-700 hover:border-gray-400"
+                  }`}
+                >
+                  {size.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+        {sanitizedColorOptions?.length ? (
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-gray-700">Couleur</p>
+            <div className="flex flex-wrap gap-2">
+              {sanitizedColorOptions.map((color) => (
+                <button
+                  key={color.raw}
+                  type="button"
+                  onClick={() => setSelectedColor(color.raw)}
+                  className={`px-4 py-2 rounded-lg border text-sm font-medium transition ${
+                    selectedColor === color.raw
+                      ? "bg-blue-50 border-blue-500 text-blue-700"
+                      : "bg-white border-gray-300 text-gray-700 hover:border-gray-400"
+                  }`}
+                >
+                  {color.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </div>
+    )}
     <AddToCartButton
       productId={listing.id}
       sellerId={listing.sellerId}
       price={unitPrice}
       currentUser={user}
+      selectedSize={selectedSize}
+      selectedColor={selectedColor}
+      requiresSize={Boolean(listing.sizes?.length)}
+      requiresColor={Boolean(listing.colors?.length)}
     />
     {/* COMMANDER */}
     <Button
@@ -774,6 +855,8 @@ await offersClient.createOffer({
         selectedSize={selectedSize}
         setOrderQuantity={setOrderQuantity}
         setSelectedSize={setSelectedSize}
+        selectedColor={selectedColor}
+        setSelectedColor={setSelectedColor}
         deliveryMode={deliveryMode}
         setDeliveryMode={setDeliveryMode}
         deliveryAddress={deliveryAddress}
@@ -803,6 +886,8 @@ await offersClient.createOffer({
         isSubmitting={isOrdering}
         selectedSize={selectedSize}
         setSelectedSize={setSelectedSize}
+        selectedColor={selectedColor}
+        setSelectedColor={setSelectedColor}
         deliveryMode={deliveryMode}
         setDeliveryMode={setDeliveryMode}
         deliveryAddress={deliveryAddress}
