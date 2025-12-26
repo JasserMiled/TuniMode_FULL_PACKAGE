@@ -247,6 +247,7 @@ router.get("/", async (req, res) => {
 
 router.get("/:id", async (req, res) => {
   try {
+    // 1️⃣ Récupération de l’annonce
     const listingRes = await db.query(
       `
       SELECT
@@ -260,22 +261,43 @@ router.get("/:id", async (req, res) => {
     );
 
     const listing = listingRes.rows[0];
-    if (!listing) return res.status(404).json({ message: "Annonce introuvable" });
+    if (!listing) {
+      return res.status(404).json({ message: "Annonce introuvable" });
+    }
 
+    // 2️⃣ Vérification propriétaire
     const isOwner = req.session?.user?.id === listing.seller_id;
-
     if (listing.status === "deleted" && !isOwner) {
       return res.status(404).json({ message: "Annonce supprimée" });
     }
 
+    // 3️⃣ Chargement des variants ✅ (LA PIÈCE MANQUANTE)
+    const variantsRes = await db.query(
+      `
+      SELECT
+        id,
+        sku,
+        size,
+        color,
+        price
+      FROM listing_variants
+      WHERE listing_id = $1
+      ORDER BY size NULLS LAST, color NULLS LAST
+      `,
+      [listing.id]
+    );
+
+    // 4️⃣ Enrichissement (images, seller, etc.)
     const [enrichedListing] = await mergeListingsWithMeta([listing]);
 
+    // 5️⃣ Réponse finale
     res.json({
       ...enrichedListing,
       seller_phone: listing.seller_phone,
+      variants: variantsRes.rows, // ✅ AJOUT CRUCIAL
     });
   } catch (err) {
-    console.error(err);
+    console.error("GET /api/listings/:id failed", err);
     res.status(500).json({ message: "Erreur serveur" });
   }
 });
@@ -430,7 +452,12 @@ router.put(
   requireRole("seller"),
   validate(listingUpdateSchema),
   async (req, res) => {
-    const listingId = req.params.id;
+    const listingId = Number(req.params.id);
+
+    if (!Number.isInteger(listingId) || listingId <= 0) {
+      return res.status(400).json({ message: "ID d'annonce invalide" });
+    }
+	
     let transactionStarted = false;
 
     try {
@@ -587,17 +614,20 @@ router.put(
           variant.sku,
           variant.price,
         ]);
-        await db.query(
-          `
-          UPDATE listing_variants AS lv
-          SET sku = v.sku,
-              price = v.price,
-              updated_at = NOW()
-          FROM (VALUES ${updateValues.join(",")}) AS v(id, sku, price)
-          WHERE lv.id = v.id
-          `,
-          updateParams
-        );
+await db.query(
+  `
+  UPDATE listing_variants AS lv
+  SET sku = v.sku,
+      price = v.price::NUMERIC,
+      updated_at = NOW()
+  FROM (
+    VALUES ${updateValues.join(",")}
+  ) AS v(id, sku, price)
+  WHERE lv.id = v.id::BIGINT
+  `,
+  updateParams
+);
+
       }
 
       if (toInsert.length) {

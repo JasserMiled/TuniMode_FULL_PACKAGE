@@ -157,7 +157,23 @@ const {
 
     return match?.id ?? null;
   }, [listing?.variants, requiresSize, requiresColor, selectedSize, selectedColor]);
-
+useEffect(() => {
+  console.log("🧩 VARIANT DEBUG (ListingDetailPage)", {
+    selectedSize,
+    selectedColor,
+    requiresSize,
+    requiresColor,
+    variants: listing?.variants,
+    selectedVariantId,
+  });
+}, [
+  selectedSize,
+  selectedColor,
+  selectedVariantId,
+  listing?.variants,
+  requiresSize,
+  requiresColor,
+]);
   useEffect(() => {
     if (listing) {
       setSelectedImage(listing.imageUrls?.[0] ?? listing.imageUrl ?? null);
