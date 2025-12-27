@@ -16,11 +16,9 @@ import {
 
 export const ordersClient = {
   async createOrder(payload: {
-    listingId: number;
+    variantId: number;
     quantity: number;
     receptionMode: string;
-    color?: string;
-    size?: string;
     shippingAddress?: string;
     phone?: string;
     clientNote?: string;
@@ -30,11 +28,9 @@ export const ordersClient = {
     const res = await apiFetch(`${API_BASE_URL}/api/orders`, {
       method: "POST",
       json: {
-        listing_id: payload.listingId,
+        variant_id: payload.variantId,
         quantity: payload.quantity,
         reception_mode: payload.receptionMode,
-        color: payload.color,
-        size: payload.size,
         shipping_address: payload.shippingAddress,
         phone: payload.phone,
         buyer_note: payload.clientNote,
