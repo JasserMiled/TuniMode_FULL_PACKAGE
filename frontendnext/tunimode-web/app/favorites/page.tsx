@@ -220,7 +220,9 @@ const removeSeller = async (sellerId?: number) => {
 <button
   onClick={(event) => {
     event.stopPropagation();
-    removeSeller(seller.sellerId);
+    if (seller.sellerId != null) {
+      removeSeller(seller.sellerId);
+    }
   }}
   className="absolute top-4 right-4 text-red-600 hover:scale-110 transition"
   title="Retirer ce vendeur"
