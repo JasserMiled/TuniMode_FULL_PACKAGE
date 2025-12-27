@@ -113,14 +113,18 @@ export default function OrderDetailPage() {
     switch (status) {
       case "confirmed": return "Confirmée";
       case "shipped": return "Expédiée";
-      case "delivred": return "Livrée";
+      case "delivered":
+      case "delivred":
+        return "Livrée";
       case "ready_for_pickup": return "À retirer";
       case "picked_up": return "Retirée";
       case "received": return "Reçue";
       case "completed": return "Terminée";
       case "cancelled": return "Annulée";
       case "refused": return "Refusée";
-      case "reception_refused": return "Réception refusée";
+      case "receipt_refused":
+      case "reception_refused":
+        return "Réception refusée";
       default: return "En attente";
     }
   };
@@ -129,13 +133,16 @@ export default function OrderDetailPage() {
     switch (status) {
       case "confirmed": return "bg-blue-100 text-blue-700";
       case "shipped": return "bg-purple-100 text-purple-700";
-      case "delivred": return "bg-indigo-100 text-indigo-700";
+      case "delivered":
+      case "delivred":
+        return "bg-indigo-100 text-indigo-700";
       case "ready_for_pickup": return "bg-orange-100 text-orange-700";
       case "picked_up": return "bg-teal-100 text-teal-700";
       case "received": return "bg-green-100 text-green-700";
       case "completed": return "bg-emerald-100 text-emerald-700";
       case "cancelled":
       case "refused":
+      case "receipt_refused":
       case "reception_refused":
         return "bg-red-100 text-red-700";
       default: return "bg-orange-100 text-orange-700";
@@ -244,40 +251,20 @@ const renderActions = () => {
         return (
           <Wrapper>
             <button
-              onClick={() => updateSellerStatus("delivred")}
+              onClick={() => updateSellerStatus("delivered")}
               className="w-full bg-indigo-600 text-white px-3 py-1.5 rounded-lg"
             >
               Marquer livrée
             </button>
-
-            <button
-              onClick={() => updateSellerStatus("reception_refused")}
-              className="w-full border border-red-500 text-red-600 px-3 py-1.5 rounded-lg"
-            >
-              Refus de réception
-            </button>
-
-            <button
-              onClick={() => updateSellerStatus("cancelled")}
-              className="w-full border border-red-500 text-red-600 px-3 py-1.5 rounded-lg"
-            >
-              Annuler
-            </button>
           </Wrapper>
         );
 
+      case "delivered":
       case "delivred":
         return (
           <Wrapper>
             <button
-              onClick={() => updateSellerStatus("received")}
-              className="w-full bg-green-600 text-white px-3 py-1.5 rounded-lg"
-            >
-              Marquer reçue
-            </button>
-
-            <button
-              onClick={() => updateSellerStatus("reception_refused")}
+              onClick={() => updateSellerStatus("receipt_refused")}
               className="w-full border border-red-500 text-red-600 px-3 py-1.5 rounded-lg"
             >
               Refus de réception
@@ -305,6 +292,17 @@ const renderActions = () => {
         );
 
       case "picked_up":
+        return (
+          <Wrapper>
+            <button
+              onClick={() => updateSellerStatus("completed")}
+              className="w-full bg-emerald-600 text-white px-3 py-1.5 rounded-lg"
+            >
+              Terminer
+            </button>
+          </Wrapper>
+        );
+
       case "received":
         return (
           <Wrapper>
@@ -313,6 +311,12 @@ const renderActions = () => {
               className="w-full bg-emerald-600 text-white px-3 py-1.5 rounded-lg"
             >
               Terminer
+            </button>
+            <button
+              onClick={() => updateSellerStatus("receipt_refused")}
+              className="w-full border border-red-500 text-red-600 px-3 py-1.5 rounded-lg"
+            >
+              Refus de réception
             </button>
           </Wrapper>
         );
@@ -340,6 +344,18 @@ const renderActions = () => {
         );
 
       case "shipped":
+        return (
+          <Wrapper>
+            <button
+              onClick={() => clientReceptionAction("receive")}
+              className="w-full bg-green-600 text-white px-3 py-1.5 rounded-lg"
+            >
+              Confirmer la réception
+            </button>
+          </Wrapper>
+        );
+
+      case "delivered":
       case "delivred":
         return (
           <Wrapper>
@@ -349,7 +365,18 @@ const renderActions = () => {
             >
               Confirmer la réception
             </button>
+            <button
+              onClick={() => clientReceptionAction("refuse")}
+              className="w-full border border-red-500 text-red-600 px-3 py-1.5 rounded-lg"
+            >
+              Refuser la réception
+            </button>
+          </Wrapper>
+        );
 
+      case "received":
+        return (
+          <Wrapper>
             <button
               onClick={() => clientReceptionAction("refuse")}
               className="w-full border border-red-500 text-red-600 px-3 py-1.5 rounded-lg"
@@ -371,6 +398,7 @@ const renderActions = () => {
   const eligibleForReviewStatuses = new Set([
     "confirmed",
     "shipped",
+    "delivered",
     "delivred",
     "ready_for_pickup",
     "picked_up",
