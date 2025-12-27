@@ -228,6 +228,9 @@ const createOrderFromCartItem = async ({
   cartItem,
   listing,
   variant,
+  receptionMode,
+  shippingAddress,
+  phone,
 }) => {
   const quantity = Number(cartItem.quantity);
   const unitPrice = Number(listing.price);
@@ -238,9 +241,9 @@ const createOrderFromCartItem = async ({
     INSERT INTO orders
     (buyer_id, seller_id, listing_id, listing_title, listing_reference_code,
      quantity, total_amount, default_total_amount, proposed_total_amount,
-     order_type, reception_mode, variant_id, variant_sku, variant_color,
-     variant_size, variant_price, color, size)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+     order_type, reception_mode, shipping_address, phone, variant_id, variant_sku,
+     variant_color, variant_size, variant_price, color, size)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)
     RETURNING *
     `,
     [
@@ -254,7 +257,9 @@ const createOrderFromCartItem = async ({
       defaultTotal,
       null,
       "STANDARD_ORDER",
-      "retrait",
+      receptionMode,
+      receptionMode === "livraison" ? shippingAddress : null,
+      receptionMode === "livraison" ? phone : null,
       variant.variant_id,
       variant.variant_sku,
       variant.variant_color,
@@ -281,8 +286,23 @@ const createOrderFromCartItem = async ({
   return updatedRes.rows[0];
 };
 
-const checkoutClassic = async ({ userId, variantIds }) =>
+const normalizeDeliveryMap = (value) => {
+  if (!value || typeof value !== "object") return {};
+  return value;
+};
+
+const checkoutClassic = async ({
+  userId,
+  variantIds,
+  deliveryModes,
+  deliveryAddresses,
+  deliveryPhones,
+}) =>
   db.withTransaction(async (client) => {
+    const normalizedDeliveryModes = normalizeDeliveryMap(deliveryModes);
+    const normalizedDeliveryAddresses = normalizeDeliveryMap(deliveryAddresses);
+    const normalizedDeliveryPhones = normalizeDeliveryMap(deliveryPhones);
+
     const { rows: cartRows } = await client.query(
       `
       SELECT *
@@ -343,12 +363,36 @@ const checkoutClassic = async ({ userId, variantIds }) =>
         reference_code: variant.reference_code,
         price: variant.price,
       };
+      const rawMode = normalizedDeliveryModes[cartItem.variant_id];
+      const receptionMode = rawMode === "livraison" ? "livraison" : "retrait";
+      const shippingAddress =
+        normalizedDeliveryAddresses[cartItem.variant_id];
+      const phone = normalizedDeliveryPhones[cartItem.variant_id];
+
+      if (receptionMode === "livraison") {
+        const trimmedAddress = String(shippingAddress ?? "").trim();
+        const trimmedPhone = String(phone ?? "").trim();
+        if (!trimmedAddress) {
+          const err = new Error("Adresse requise pour la livraison");
+          err.status = 400;
+          throw err;
+        }
+        if (!trimmedPhone) {
+          const err = new Error("Téléphone requis pour la livraison");
+          err.status = 400;
+          throw err;
+        }
+      }
+
       const order = await createOrderFromCartItem({
         client,
         buyerId: userId,
         cartItem,
         listing,
         variant,
+        receptionMode,
+        shippingAddress,
+        phone,
       });
       orders.push(order);
     }
