@@ -13,15 +13,20 @@ type Props = {
   value: number | null;
   onChange: (id: number | null) => void;
   placeholder?: string;
+  open?: boolean;
+  showTrigger?: boolean;
 };
 
 export default function CategoryTreePicker({
   value,
   onChange,
   placeholder = "Toutes les catégories",
+  open,
+  showTrigger = true,
 }: Props) {
   const [categories, setCategories] = useState<Category[]>([]);
-  const [categoryOpen, setCategoryOpen] = useState(false);
+  const isControlledOpen = open !== undefined;
+  const [categoryOpen, setCategoryOpen] = useState(open ?? false);
   const [categoryPath, setCategoryPath] = useState<Category[]>([]);
   const categoryRef = useRef<HTMLDivElement | null>(null);
 
@@ -58,7 +63,7 @@ export default function CategoryTreePicker({
 
   // click outside
   useEffect(() => {
-    if (!categoryOpen) return;
+    if (!categoryOpen || isControlledOpen || !showTrigger) return;
 
     const handleClickOutside = (e: MouseEvent) => {
       if (categoryRef.current && !categoryRef.current.contains(e.target as Node)) {
@@ -69,27 +74,41 @@ export default function CategoryTreePicker({
     document.addEventListener("mousedown", handleClickOutside);
     return () =>
       document.removeEventListener("mousedown", handleClickOutside);
-  }, [categoryOpen]);
+  }, [categoryOpen, isControlledOpen, showTrigger]);
+
+  useEffect(() => {
+    if (!isControlledOpen) return;
+    setCategoryOpen(open ?? false);
+  }, [isControlledOpen, open]);
+
+  const dropdownClassName = showTrigger
+    ? "absolute z-50 mt-1 w-full bg-white border border-neutral-300 rounded-md shadow-lg max-h-64 overflow-y-auto"
+    : "relative z-50 w-full bg-white border border-neutral-300 rounded-md shadow-lg max-h-64 overflow-y-auto";
 
   return (
     <section ref={categoryRef} className="relative">
       {/* Champ fermé */}
-      <button
-        type="button"
-        onClick={() => setCategoryOpen(v => !v)}
-        className="w-full border border-neutral-300 rounded-md px-3 py-2 text-sm bg-white flex justify-between items-center"
-      >
-        <span className="truncate">
-          {categoryPath.length === 0
-            ? placeholder
-            : categoryPath.map(c => c.name).join(" › ")}
-        </span>
-        <span className="text-neutral-400">▾</span>
-      </button>
+      {showTrigger && (
+        <button
+          type="button"
+          onClick={() => {
+            if (isControlledOpen) return;
+            setCategoryOpen(v => !v);
+          }}
+          className="w-full border border-neutral-300 rounded-md px-3 py-2 text-sm bg-white flex justify-between items-center"
+        >
+          <span className="truncate">
+            {categoryPath.length === 0
+              ? placeholder
+              : categoryPath.map(c => c.name).join(" › ")}
+          </span>
+          <span className="text-neutral-400">▾</span>
+        </button>
+      )}
 
       {/* Dropdown */}
       {categoryOpen && (
-        <div className="absolute z-50 mt-1 w-full bg-white border border-neutral-300 rounded-md shadow-lg max-h-64 overflow-y-auto">
+        <div className={dropdownClassName}>
 
           {/* Header */}
           <div className="flex items-center gap-2 px-3 py-2 border-b text-sm font-medium">
