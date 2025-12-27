@@ -331,14 +331,13 @@ className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm
           </div>
 
           {activeDropdown === "category" && (
-            <div className="rounded-lg border border-neutral-200 bg-white p-4">
-              <p className="text-sm font-semibold mb-1">Catégorie</p>
-              <CategoryTreePicker
-                value={filters.categoryId ?? null}
-                onChange={handleCategoryChange}
-                placeholder="Toutes les catégories"
-              />
-            </div>
+            <CategoryTreePicker
+              value={filters.categoryId ?? null}
+              onChange={handleCategoryChange}
+              placeholder="Toutes les catégories"
+              showTrigger={false}
+              alwaysOpen
+            />
           )}
 
           {activeDropdown === "sizes" && (
