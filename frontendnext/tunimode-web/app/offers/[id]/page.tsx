@@ -9,6 +9,8 @@ import { Protected } from "@/src/components/app/Protected";
 import { useAuth } from "@/src/context/AuthContext";
 import AppHeader from "@/src/components/AppHeader";
 import ListingCard from "@/src/components/ListingCard";
+import RatingStars from "@/src/components/RatingStars";
+import UserRatingLink from "@/src/components/UserRatingLink";
 import { offersClient } from "@/src/services/offersClient";
 import {
   clientOrdersQueryOptions,
@@ -128,6 +130,27 @@ const canShowActions =
 
   const refetchOffers = () => offersQuery.refetch();
 
+  const referenceTotal =
+    orderForOffer?.defaultTotalAmount ??
+    offer?.defaultPrice ??
+    offer?.product.price ??
+    0;
+  const proposedTotal = orderForOffer?.proposedTotalAmount ?? offer?.lastPrice ?? 0;
+  const totalFinal = orderForOffer?.totalAmount ?? offer?.lastPrice ?? 0;
+
+  const formattedOfferDate = orderForOffer?.createdAt ?? offer?.createdAt;
+  const formattedDate = formattedOfferDate
+    ? new Date(formattedOfferDate).toLocaleDateString("fr-FR")
+    : "—";
+
+  const sellerUserId = offer?.product.userId;
+  const safeSellerName = sanitizeText(offer?.product.sellerName);
+  const sellerRating = offer?.product.sellerRating ?? 0;
+  const sellerReviewsCount = offer?.product.sellerReviewsCount ?? 0;
+
+  const safeOfferColor = sanitizeText(orderForOffer?.color);
+  const safeOfferSize = sanitizeText(orderForOffer?.size);
+
   const handleAccept = async () => {
     if (!offer) return;
     try {
@@ -224,35 +247,110 @@ const canShowActions =
                     <h2 className="text-lg font-semibold">
                       {sanitizeText(offer.product.title)}
                     </h2>
-                    {(() => {
-                      const displayStatus = orderForOffer
-                        ? "ORDER_CREATED"
-                        : offer.status;
-                      return (
-                        <span
-                          className={`px-3 py-1 rounded-full text-xs font-semibold ${offerStatusColor(
-                            displayStatus
-                          )}`}
-                        >
-                          {offerStatusLabel(displayStatus)}
-                        </span>
-                      );
-                    })()}
-                    <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">
-                      Offre
-                    </span>
                   </div>
 
                   <div className="text-sm text-gray-700 space-y-1">
+                    <div>
+                      <span className="text-gray-600 mr-2">Statut :</span>
+                      {(() => {
+                        const displayStatus = orderForOffer
+                          ? "ORDER_CREATED"
+                          : offer.status;
+                        return (
+                          <span
+                            className={`px-3 py-1 rounded-full text-xs font-semibold ${offerStatusColor(
+                              displayStatus
+                            )}`}
+                          >
+                            {offerStatusLabel(displayStatus)}
+                          </span>
+                        );
+                      })()}
+                      <span className="ml-3 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">
+                        Offre
+                      </span>
+                    </div>
+
+                    {isClient && sellerUserId && (
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-gray-600">Vendeur :</span>
+                        <UserRatingLink
+                          userId={sellerUserId}
+                          fallbackName={safeSellerName}
+                          className="font-medium text-[#036BC3]"
+                        />
+                        {sellerReviewsCount > 0 && (
+                          <>
+                            <RatingStars rating={sellerRating} size="sm" />
+                            <span className="text-xs text-gray-500">
+                              ({sellerReviewsCount} avis)
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    )}
+
                     <p>
-                      Prix proposé :{" "}
-                      <span className="font-semibold">
-                        {formatAmount(offer.lastPrice)} TND
+                      Référence commande :{" "}
+                      <span className="text-gray-800 font-medium">
+                        {sanitizeText(orderForOffer?.orderReference) || "—"}
                       </span>
                     </p>
-                    {offer.product.referenceCode && (
-                      <p>Référence : {offer.product.referenceCode}</p>
-                    )}
+                    <p>
+                      Date de commande :{" "}
+                      <span className="text-gray-800 font-medium">
+                        {formattedDate}
+                      </span>
+                    </p>
+                    <p>
+                      Type :{" "}
+                      <span className="text-gray-800 font-medium">Offre</span>
+                    </p>
+                    <p>
+                      Total par défaut :{" "}
+                      <span className="text-gray-800 font-medium">
+                        {formatAmount(referenceTotal)} DT
+                      </span>
+                    </p>
+                    <p>
+                      Prix proposé :{" "}
+                      <span className="text-gray-800 font-medium">
+                        {formatAmount(proposedTotal)} DT
+                      </span>
+                    </p>
+                    <p>
+                      Total final :{" "}
+                      <span className="text-gray-800 font-medium">
+                        {formatAmount(totalFinal)} DT
+                      </span>
+                    </p>
+                    <p>
+                      Quantité :{" "}
+                      <span className="text-gray-800 font-medium">
+                        {orderForOffer?.quantity ?? offer.quantity}
+                      </span>
+                    </p>
+                    <p>
+                      Mode :{" "}
+                      <span className="text-gray-800 font-medium">
+                        {(orderForOffer?.receptionMode ?? offer.receptionMode) ===
+                        "livraison"
+                          ? "Livraison"
+                          : "Retrait"}
+                      </span>
+                    </p>
+                    <p>
+                      Couleur :{" "}
+                      <span className="text-gray-800 font-medium">
+                        {safeOfferColor || "—"}
+                      </span>
+                    </p>
+                    <p>
+                      Taille :{" "}
+                      <span className="text-gray-800 font-medium">
+                        {safeOfferSize || "—"}
+                      </span>
+                    </p>
                   </div>
 
                   <div className="flex flex-wrap gap-2">
