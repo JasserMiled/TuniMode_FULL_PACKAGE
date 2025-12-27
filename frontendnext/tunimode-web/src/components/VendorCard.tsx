@@ -41,15 +41,19 @@ export default function VendorCard({
   const [sellerName, setSellerName] = useState<string>(sanitizeText(name));
 
   // Fetch basic profile + avatar
-  useEffect(() => {
-    authClient.fetchUserProfile(userId).then((profile) => {
-      setSellerName(sanitizeText(profile.name));
-      setSellerAddress(sanitizeText(profile.address));
-      setAvatar(profile.avatarUrl ?? null);
-      setSellerRating(profile.rating ?? null);
-      setSellerReviews(profile.reviewsCount ?? 0);
-    });
-  }, [userId]);
+useEffect(() => {
+  if (!Number.isInteger(userId) || userId <= 0) {
+    return; // ⛔ stop : id invalide
+  }
+
+  authClient.fetchUserProfile(userId).then((profile) => {
+    setSellerName(sanitizeText(profile.name));
+    setSellerAddress(sanitizeText(profile.address));
+    setAvatar(profile.avatarUrl ?? null);
+    setSellerRating(profile.rating ?? null);
+    setSellerReviews(profile.reviewsCount ?? 0);
+  });
+}, [userId]);
 
   // FETCH REVIEWS TO COMPUTE RATING  ← MISSING BEFORE
   useEffect(() => {
@@ -62,6 +66,7 @@ export default function VendorCard({
 
 
   const goToSellerProfile = () => {
+	  console.log("➡️ goToSellerProfile");
     router.push(`/profile/${userId}`);
   };
 

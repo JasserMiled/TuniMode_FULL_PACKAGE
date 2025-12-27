@@ -30,7 +30,7 @@ function parseId(param) {
 router.get("/users/:id", async (req, res) => {
   const userId = Number(req.params.id);
   if (!Number.isInteger(userId) || userId <= 0) {
-    return res.status(400).json({ message: "Identifiant invalide1" });
+    return res.status(400).json({ message: "Identifiant invalide" });
   }
 
   try {

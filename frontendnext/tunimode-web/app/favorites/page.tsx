@@ -109,21 +109,23 @@ export default function FavoritesPage() {
   };
 
   // REMOVE SELLER
-  const removeSeller = async (id: number) => {
-    try {
-      await listingsClient.removeFavoriteSeller(id);
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.favorites({ scope: "listings" }),
-      });
-      setActionError(null);
-    } catch (error) {
-      setActionError(
-        error instanceof Error
-          ? error.message
-          : "Impossible de mettre à jour vos vendeurs favoris"
-      );
-    }
-  };
+const removeSeller = async (sellerId?: number) => {
+  if (!sellerId) return;
+
+  try {
+    await listingsClient.removeFavoriteSeller(sellerId);
+    await queryClient.invalidateQueries({
+      queryKey: queryKeys.favorites({ scope: "listings" }),
+    });
+    setActionError(null);
+  } catch (error) {
+    setActionError(
+      error instanceof Error
+        ? error.message
+        : "Impossible de mettre à jour vos vendeurs favoris"
+    );
+  }
+};
 
   return (
     <Protected>
@@ -215,17 +217,16 @@ export default function FavoritesPage() {
                         padding="p-4"
                       />
 
-                      <button
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          removeSeller(seller.id);
-                        }}
-                        className="absolute top-4 right-4 text-red-600 hover:scale-110 transition"
-                        title="Retirer ce vendeur"
-                        aria-label="Retirer ce vendeur"
-                      >
-                        <FaHeart size={20} />
-                      </button>
+<button
+  onClick={(event) => {
+    event.stopPropagation();
+    removeSeller(seller.sellerId);
+  }}
+  className="absolute top-4 right-4 text-red-600 hover:scale-110 transition"
+  title="Retirer ce vendeur"
+>
+  <FaHeart size={20} />
+</button>
                     </div>
                   ))}
                 </div>
