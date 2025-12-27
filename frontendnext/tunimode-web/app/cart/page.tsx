@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useAuth } from "@/src/context/AuthContext";
 import { useCart } from "@/src/context/CartContext";
 import AppHeader from "@/src/components/AppHeader";
+import ListingCard from "@/src/components/ListingCard";
 
 export default function CartPage() {
   const { user } = useAuth();
@@ -213,15 +214,9 @@ export default function CartPage() {
                     onChange={() => toggleSelection(item.variantId)}
                     className="mt-1 h-4 w-4 accent-primary"
                   />
-                  {item.product.imageUrl ? (
-                    <img
-                      src={item.product.imageUrl}
-                      alt={item.product.title}
-                      className="h-20 w-20 rounded-md object-cover"
-                    />
-                  ) : (
-                    <div className="h-20 w-20 rounded-md bg-gray-100" />
-                  )}
+                  <div className="w-[100px] shrink-0">
+                    <ListingCard listing={item.product} compact />
+                  </div>
                   <div className="flex-1">
                     <h2 className="text-lg font-semibold text-gray-900">
                       {item.product.title}
