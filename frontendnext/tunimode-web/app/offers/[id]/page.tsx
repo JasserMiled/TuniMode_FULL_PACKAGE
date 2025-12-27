@@ -115,17 +115,19 @@ export default function OfferDetailPage() {
     [offer, orders]
   );
   const offerStatus = offer?.status;
-const canShowActions =
-  Boolean(offer) &&
-  !orderForOffer &&
-  !isTerminal &&
-  !isAccepted &&
-  (isBuyerOffer || isSellerOffer) &&
-  (offerStatus === "OFFER_SUBMITTED" ||
-    offerStatus === "COUNTER_OFFER_SENT" ||
-    offerStatus === "WAITING_FOR_BUYER_CONFIRMATION");
+  const canShowActions =
+    Boolean(offer) &&
+    !orderForOffer &&
+    !isTerminal &&
+    !isAccepted &&
+    (isBuyerOffer || isSellerOffer) &&
+    (offerStatus === "OFFER_SUBMITTED" ||
+      offerStatus === "COUNTER_OFFER_SENT" ||
+      offerStatus === "WAITING_FOR_BUYER_CONFIRMATION");
   const isAwaitingResponse =
-    offer?.status === "COUNTER_OFFER_SENT" && offer?.lastSenderId === user?.id;
+    (offer?.status === "OFFER_SUBMITTED" ||
+      offer?.status === "COUNTER_OFFER_SENT") &&
+    offer?.lastSenderId === user?.id;
   const canRespond = canShowActions && !isAwaitingResponse;
 
   const refetchOffers = () => offersQuery.refetch();
@@ -363,35 +365,25 @@ const canShowActions =
                       </button>
                     )}
 
-                    {canShowActions && (
-                      <>
-                        <button
-                          onClick={handleAccept}
-                          disabled={!canRespond}
-                          className={`px-3 py-1 rounded-lg ${
-                            canRespond
-                              ? "bg-blue-600 text-white"
-                              : "bg-gray-200 text-gray-500 cursor-not-allowed"
-                          }`}
-                        >
-                          Accepter
-                        </button>
-                        <button
-                          onClick={handleReject}
-                          disabled={!canRespond}
-                          className={`px-3 py-1 rounded-lg border ${
-                            canRespond
-                              ? "border-red-500 text-red-600"
-                              : "border-gray-200 text-gray-400 cursor-not-allowed"
-                          }`}
-                        >
-                          Refuser
-                        </button>
-                      </>
-                    )}
-                  </div>
+                  {canRespond && (
+                    <>
+                      <button
+                        onClick={handleAccept}
+                        className="bg-blue-600 text-white px-3 py-1 rounded-lg"
+                      >
+                        Accepter
+                      </button>
+                      <button
+                        onClick={handleReject}
+                        className="px-3 py-1 rounded-lg border border-red-500 text-red-600"
+                      >
+                        Refuser
+                      </button>
+                    </>
+                  )}
+                </div>
 
-                  {canShowActions && (
+                  {canRespond && (
                     <div className="flex flex-wrap gap-2 items-center">
                       <input
                         type="number"
@@ -400,17 +392,11 @@ const canShowActions =
                         value={counterValue}
                         onChange={(e) => setCounterValue(e.target.value)}
                         placeholder="Votre contre-offre"
-                        disabled={!canRespond}
                         className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                       />
                       <button
                         onClick={handleCounter}
-                        disabled={!canRespond}
-                        className={`px-3 py-1 rounded-lg border ${
-                          canRespond
-                            ? "border-blue-500 text-blue-600"
-                            : "border-gray-200 text-gray-400 cursor-not-allowed"
-                        }`}
+                        className="px-3 py-1 rounded-lg border border-blue-500 text-blue-600"
                       >
                         Contre-offre
                       </button>
