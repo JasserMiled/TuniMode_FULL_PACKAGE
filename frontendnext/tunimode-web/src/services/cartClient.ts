@@ -27,6 +27,7 @@ type CartItemLike = {
     price: number;
     status: string;
     image_url: string | null;
+    delivery_available?: boolean;
     accept_offers?: boolean; // ✅ AJOUT
   };
 };
@@ -84,6 +85,7 @@ const normalizeCartItem = (item: CartItemLike): CartItem => ({
     price: Number(item.product.price),
      status: item.product.status || "active",
     image_url: item.product.image_url,
+    delivery_available: item.product.delivery_available ?? false,
     accept_offers: item.product.accept_offers, // 🔥 TRANSMIS
   }),
 });

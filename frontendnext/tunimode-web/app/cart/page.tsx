@@ -22,12 +22,49 @@ export default function CartPage() {
   const [submittingVariantId, setSubmittingVariantId] = useState<number | null>(
     null
   );
+  const [deliveryModes, setDeliveryModes] = useState<
+    Record<number, "retrait" | "livraison" | "">
+  >({});
+  const [deliveryAddresses, setDeliveryAddresses] = useState<
+    Record<number, string>
+  >({});
+  const [deliveryPhones, setDeliveryPhones] = useState<Record<number, string>>(
+    {}
+  );
+  const [useProfileContact, setUseProfileContact] = useState<
+    Record<number, boolean>
+  >({});
 
   const isClient = user?.role?.toLowerCase() === "client";
+  const hasProfileContact = Boolean(user?.address || user?.phone);
 
   const total = useMemo(() => {
     return items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   }, [items]);
+
+  const selectedItems = useMemo(
+    () => items.filter((item) => selectedVariantIds.includes(item.variantId)),
+    [items, selectedVariantIds]
+  );
+
+  const getItemDeliveryErrors = (variantId: number) => {
+    const mode = deliveryModes[variantId];
+    if (!mode) {
+      return "Veuillez sélectionner un mode de livraison.";
+    }
+    if (mode === "livraison") {
+      const address = (deliveryAddresses[variantId] ?? "").trim();
+      const phone = (deliveryPhones[variantId] ?? "").trim();
+      if (!address || !phone) {
+        return "Adresse et téléphone requis pour la livraison.";
+      }
+    }
+    return null;
+  };
+
+  const hasDeliveryErrors = selectedItems.some(
+    (item) => getItemDeliveryErrors(item.variantId) !== null
+  );
 
   const toggleSelection = (variantId: number) => {
     setSelectedVariantIds((prev) =>
@@ -38,45 +75,57 @@ export default function CartPage() {
   };
 
   const handleCheckout = async () => {
+    if (hasDeliveryErrors) {
+      alert(
+        "Veuillez sélectionner un mode de livraison pour chaque article et renseigner l'adresse/téléphone si nécessaire."
+      );
+      return;
+    }
     await checkoutClassic(selectedVariantIds);
     setSelectedVariantIds([]);
   };
 
-const handleOfferSubmit = async (variantId: number) => {
-  const raw = offerInputs[variantId] ?? "";
-  const offeredPrice = Number(raw);
+  const handleOfferSubmit = async (variantId: number) => {
+    const raw = offerInputs[variantId] ?? "";
+    const offeredPrice = Number(raw);
 
-  const item = items.find((i) => i.variantId === variantId);
-  if (!item) return;
+    const item = items.find((i) => i.variantId === variantId);
+    if (!item) return;
 
-  const totalArticle = item.price * item.quantity;
-  const minOffer = totalArticle * 0.7;
-  const maxOffer = totalArticle;
+    const deliveryError = getItemDeliveryErrors(variantId);
+    if (deliveryError) {
+      alert(
+        "Veuillez sélectionner un mode de livraison et renseigner l'adresse/téléphone si nécessaire avant de faire une offre."
+      );
+      return;
+    }
 
-  if (
-    !Number.isFinite(offeredPrice) ||
-    offeredPrice < minOffer ||
-    offeredPrice > maxOffer
-  ) {
-    alert(
-      `Le prix proposé doit être compris entre ${minOffer.toFixed(
-        2
-      )} TND et ${maxOffer.toFixed(2)} TND`
-    );
-    return;
-  }
+    const totalArticle = item.price * item.quantity;
+    const minOffer = totalArticle * 0.7;
+    const maxOffer = totalArticle;
 
-  setSubmittingVariantId(variantId);
-  try {
-    await checkoutOffer(variantId, offeredPrice);
-    setOfferInputs((prev) => ({ ...prev, [variantId]: "" }));
-    setSelectedVariantIds((prev) =>
-      prev.filter((id) => id !== variantId)
-    );
-  } finally {
-    setSubmittingVariantId(null);
-  }
-};
+    if (
+      !Number.isFinite(offeredPrice) ||
+      offeredPrice < minOffer ||
+      offeredPrice > maxOffer
+    ) {
+      alert(
+        `Le prix proposé doit être compris entre ${minOffer.toFixed(
+          2
+        )} TND et ${maxOffer.toFixed(2)} TND`
+      );
+      return;
+    }
+
+    setSubmittingVariantId(variantId);
+    try {
+      await checkoutOffer(variantId, offeredPrice);
+      setOfferInputs((prev) => ({ ...prev, [variantId]: "" }));
+      setSelectedVariantIds((prev) => prev.filter((id) => id !== variantId));
+    } finally {
+      setSubmittingVariantId(null);
+    }
+  };
 
   if (!user) {
     return (
@@ -136,14 +185,22 @@ const handleOfferSubmit = async (variantId: number) => {
         ) : (
           items.map((item) => {
             const canOffer = item.product.acceptOffers === true;
-const totalArticle = item.price * item.quantity;
-const minOffer = totalArticle * 0.7;
-const maxOffer = totalArticle;
-const offeredValue = Number(offerInputs[item.variantId]);
-const isOfferValid =
-  Number.isFinite(offeredValue) &&
-  offeredValue >= minOffer &&
-  offeredValue <= maxOffer;
+            const totalArticle = item.price * item.quantity;
+            const minOffer = totalArticle * 0.7;
+            const maxOffer = totalArticle;
+            const offeredValue = Number(offerInputs[item.variantId]);
+            const isOfferValid =
+              Number.isFinite(offeredValue) &&
+              offeredValue >= minOffer &&
+              offeredValue <= maxOffer;
+            const deliveryMode = deliveryModes[item.variantId] ?? "";
+            const deliveryError = getItemDeliveryErrors(item.variantId);
+            const deliveryOptions = [
+              { value: "retrait", label: "Retrait" },
+              ...(item.product.deliveryAvailable
+                ? [{ value: "livraison", label: "Livraison" }]
+                : []),
+            ];
             return (
               <div
                 key={item.variantId}
@@ -215,6 +272,106 @@ const isOfferValid =
                         )}
                       </p>
                     )}
+                    <div className="mt-3 space-y-2">
+                      <label className="block text-sm font-medium text-gray-700">
+                        Mode de livraison
+                      </label>
+                      <select
+                        value={deliveryMode}
+                        onChange={(event) => {
+                          const nextValue = event.target.value as
+                            | "retrait"
+                            | "livraison"
+                            | "";
+                          setDeliveryModes((prev) => ({
+                            ...prev,
+                            [item.variantId]: nextValue,
+                          }));
+                        }}
+                        className="w-full max-w-xs rounded-md border border-gray-300 px-3 py-2 text-sm"
+                      >
+                        <option value="" disabled>
+                          Sélectionner un mode
+                        </option>
+                        {deliveryOptions.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                      {deliveryMode === "livraison" && (
+                        <div className="space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-3">
+                          <div className="space-y-1">
+                            <label className="block text-sm font-medium">
+                              Adresse
+                            </label>
+                            <input
+                              type="text"
+                              value={deliveryAddresses[item.variantId] ?? ""}
+                              onChange={(event) =>
+                                setDeliveryAddresses((prev) => ({
+                                  ...prev,
+                                  [item.variantId]: event.target.value,
+                                }))
+                              }
+                              placeholder="Saisissez votre adresse"
+                              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="block text-sm font-medium">
+                              Téléphone
+                            </label>
+                            <input
+                              type="tel"
+                              value={deliveryPhones[item.variantId] ?? ""}
+                              onChange={(event) =>
+                                setDeliveryPhones((prev) => ({
+                                  ...prev,
+                                  [item.variantId]: event.target.value,
+                                }))
+                              }
+                              placeholder="Saisissez votre numéro"
+                              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                            />
+                          </div>
+                          {hasProfileContact && (
+                            <label className="flex items-center gap-2 text-sm text-gray-600">
+                              <input
+                                type="checkbox"
+                                checked={useProfileContact[item.variantId] ?? false}
+                                onChange={(event) => {
+                                  const checked = event.target.checked;
+                                  setUseProfileContact((prev) => ({
+                                    ...prev,
+                                    [item.variantId]: checked,
+                                  }));
+                                  if (checked) {
+                                    setDeliveryAddresses((prev) => ({
+                                      ...prev,
+                                      [item.variantId]: user?.address ?? "",
+                                    }));
+                                    setDeliveryPhones((prev) => ({
+                                      ...prev,
+                                      [item.variantId]: user?.phone ?? "",
+                                    }));
+                                  }
+                                }}
+                              />
+                              <span>
+                                Utiliser l'adresse et le téléphone du profil
+                              </span>
+                            </label>
+                          )}
+                        </div>
+                      )}
+                      {selectedVariantIds.includes(item.variantId) &&
+                        deliveryError && (
+                          <p className="text-sm text-red-600">
+                            {deliveryError}
+                          </p>
+                        )}
+                    </div>
                   </div>
                   <div className="flex flex-col items-end gap-2">
                     <button
@@ -234,54 +391,53 @@ const isOfferValid =
                   </div>
                 </div>
                
-{canOffer && (
-  <div className="mt-4 flex flex-wrap items-center gap-3">
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-2">
-        <input
-          type="number"
-          step="0.01"
-          min={minOffer.toFixed(2)}
-          max={maxOffer.toFixed(2)}
-          value={offerInputs[item.variantId] ?? ""}
-          onChange={(event) =>
-            setOfferInputs((prev) => ({
-              ...prev,
-              [item.variantId]: event.target.value,
-            }))
-          }
-          placeholder="Prix proposé"
-          className={`w-32 rounded-md border px-3 py-2 text-sm ${
-            offeredValue > 0 && !isOfferValid
-              ? "border-red-500"
-              : "border-gray-200"
-          }`}
-          disabled={selectedVariantIds.length > 0}
-        />
+                {canOffer && (
+                  <div className="mt-4 flex flex-wrap items-center gap-3">
+                    <div className="flex flex-col gap-1">
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="number"
+                          step="0.01"
+                          min={minOffer.toFixed(2)}
+                          max={maxOffer.toFixed(2)}
+                          value={offerInputs[item.variantId] ?? ""}
+                          onChange={(event) =>
+                            setOfferInputs((prev) => ({
+                              ...prev,
+                              [item.variantId]: event.target.value,
+                            }))
+                          }
+                          placeholder="Prix proposé"
+                          className={`w-32 rounded-md border px-3 py-2 text-sm ${
+                            offeredValue > 0 && !isOfferValid
+                              ? "border-red-500"
+                              : "border-gray-200"
+                          }`}
+                          disabled={selectedVariantIds.length > 0}
+                        />
 
-        <button
-          type="button"
-          onClick={() => handleOfferSubmit(item.variantId)}
-          disabled={
-            !isOfferValid ||
-            selectedVariantIds.length > 0 ||
-            submittingVariantId === item.variantId
-          }
-          className="rounded-md border border-primary px-3 py-2 text-sm font-medium text-primary transition hover:bg-primary hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Faire une offre
-        </button>
-      </div>
+                        <button
+                          type="button"
+                          onClick={() => handleOfferSubmit(item.variantId)}
+                          disabled={
+                            !isOfferValid ||
+                            selectedVariantIds.length > 0 ||
+                            submittingVariantId === item.variantId
+                          }
+                          className="rounded-md border border-primary px-3 py-2 text-sm font-medium text-primary transition hover:bg-primary hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          Faire une offre
+                        </button>
+                      </div>
 
-
-      {/* ℹ️ MESSAGE D’AIDE */}
-      <p className="text-xs text-gray-500">
-        Offre autorisée entre {minOffer.toFixed(2)} TND et{" "}
-        {maxOffer.toFixed(2)} TND
-      </p>
-    </div>
-  </div>
-)}
+                      {/* ℹ️ MESSAGE D’AIDE */}
+                      <p className="text-xs text-gray-500">
+                        Offre autorisée entre {minOffer.toFixed(2)} TND et{" "}
+                        {maxOffer.toFixed(2)} TND
+                      </p>
+                    </div>
+                  </div>
+                )}
 
 
               </div>
@@ -297,7 +453,9 @@ const isOfferValid =
         <button
           type="button"
           onClick={handleCheckout}
-          disabled={selectedVariantIds.length === 0 || loading}
+          disabled={
+            selectedVariantIds.length === 0 || loading || hasDeliveryErrors
+          }
           className="rounded-md bg-primary px-6 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
         >
           Commander
