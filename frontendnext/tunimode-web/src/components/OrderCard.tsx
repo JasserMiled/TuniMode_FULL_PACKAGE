@@ -42,6 +42,14 @@ export default function OrderContainer({
   const isOfferOrder = order.orderType === "OFFER_ORDER";
   const referenceTotal = order.defaultTotalAmount ?? order.totalAmount;
   const proposedTotal = order.proposedTotalAmount ?? order.totalAmount;
+  const updateSellerStatus = (status: string) =>
+    ordersClient
+      .updateSellerOrderStatus(order.id, status)
+      .then(() => void refetchOrders());
+  const confirmReception = () =>
+    ordersClient.confirmOrderReception(order.id).then(() => void refetchOrders());
+  const refuseReception = () =>
+    ordersClient.refuseOrderReception(order.id).then(() => void refetchOrders());
 
   return (
     <div
@@ -164,7 +172,7 @@ export default function OrderContainer({
             </p>
           )}
 
-          {/* CLIENT ACTION */}
+          {/* CLIENT ACTIONS */}
           {!isSellerView && order.status === "pending" && (
             <button
               onClick={(e) => {
@@ -177,15 +185,61 @@ export default function OrderContainer({
             </button>
           )}
 
+          {!isSellerView && order.status === "shipped" && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                confirmReception();
+              }}
+              className="mt-3 bg-green-600 text-white px-4 py-2 rounded-lg mx-auto block"
+            >
+              Confirmer la réception
+            </button>
+          )}
+
+          {!isSellerView &&
+            (order.status === "delivered" || order.status === "delivred") && (
+              <div className="flex flex-wrap gap-2 mt-3 justify-center">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    confirmReception();
+                  }}
+                  className="bg-green-600 text-white px-3 py-1 rounded-lg"
+                >
+                  Confirmer la réception
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    refuseReception();
+                  }}
+                  className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
+                >
+                  Refuser la réception
+                </button>
+              </div>
+            )}
+
+          {!isSellerView && order.status === "received" && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                refuseReception();
+              }}
+              className="mt-3 border border-red-500 text-red-600 px-4 py-2 rounded-lg mx-auto block"
+            >
+              Refuser la réception
+            </button>
+          )}
+
           {/* SELLER ACTIONS */}
           {isSellerView && order.status === "pending" && (
             <div className="flex flex-wrap gap-2 mt-3">
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  ordersClient
-                    .updateSellerOrderStatus(order.id, "confirmed")
-                    .then(() => void refetchOrders());
+                  updateSellerStatus("confirmed");
                 }}
                 className="bg-blue-600 text-white px-3 py-1 rounded-lg"
               >
@@ -195,13 +249,136 @@ export default function OrderContainer({
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  ordersClient
-                    .updateSellerOrderStatus(order.id, "cancelled")
-                    .then(() => void refetchOrders());
+                  updateSellerStatus("cancelled");
                 }}
                 className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
               >
                 Annuler
+              </button>
+            </div>
+          )}
+
+          {isSellerView && order.status === "confirmed" && (
+            <div className="flex flex-wrap gap-2 mt-3">
+              {order.receptionMode === "livraison" && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    updateSellerStatus("shipped");
+                  }}
+                  className="bg-purple-600 text-white px-3 py-1 rounded-lg"
+                >
+                  Expédier
+                </button>
+              )}
+              {order.receptionMode === "retrait" && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    updateSellerStatus("ready_for_pickup");
+                  }}
+                  className="border border-orange-500 text-orange-600 px-3 py-1 rounded-lg"
+                >
+                  Prête à retirer
+                </button>
+              )}
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  updateSellerStatus("cancelled");
+                }}
+                className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
+              >
+                Annuler
+              </button>
+            </div>
+          )}
+
+          {isSellerView && order.status === "ready_for_pickup" && (
+            <div className="flex flex-wrap gap-2 mt-3">
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  updateSellerStatus("picked_up");
+                }}
+                className="bg-teal-600 text-white px-3 py-1 rounded-lg"
+              >
+                Retirée
+              </button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  updateSellerStatus("cancelled");
+                }}
+                className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
+              >
+                Annuler
+              </button>
+            </div>
+          )}
+
+          {isSellerView && order.status === "picked_up" && (
+            <div className="flex flex-wrap gap-2 mt-3">
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  updateSellerStatus("completed");
+                }}
+                className="bg-emerald-600 text-white px-3 py-1 rounded-lg"
+              >
+                Terminer
+              </button>
+            </div>
+          )}
+
+          {isSellerView && order.status === "shipped" && (
+            <div className="flex flex-wrap gap-2 mt-3">
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  updateSellerStatus("delivered");
+                }}
+                className="bg-indigo-600 text-white px-3 py-1 rounded-lg"
+              >
+                Marquer livrée
+              </button>
+            </div>
+          )}
+
+          {isSellerView &&
+            (order.status === "delivered" || order.status === "delivred") && (
+              <div className="flex flex-wrap gap-2 mt-3">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    updateSellerStatus("receipt_refused");
+                  }}
+                  className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
+                >
+                  Refus de réception
+                </button>
+              </div>
+            )}
+
+          {isSellerView && order.status === "received" && (
+            <div className="flex flex-wrap gap-2 mt-3">
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  updateSellerStatus("completed");
+                }}
+                className="bg-emerald-600 text-white px-3 py-1 rounded-lg"
+              >
+                Terminer
+              </button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  updateSellerStatus("receipt_refused");
+                }}
+                className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
+              >
+                Refus de réception
               </button>
             </div>
           )}
