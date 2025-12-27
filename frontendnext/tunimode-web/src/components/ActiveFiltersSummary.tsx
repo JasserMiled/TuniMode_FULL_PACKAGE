@@ -49,6 +49,9 @@ export default function ActiveFiltersSummary({ filters, onRemove }: ActiveFilter
   const [categoryName, setCategoryName] = useState<string | null>(null);
   const [categoryLoading, setCategoryLoading] = useState(false);
   const [categoryError, setCategoryError] = useState<string | null>(null);
+  const [cityName, setCityName] = useState<string | null>(null);
+  const [cityLoading, setCityLoading] = useState(false);
+  const [cityError, setCityError] = useState<string | null>(null);
 
   useEffect(() => {
     let ignore = false;
@@ -86,13 +89,54 @@ export default function ActiveFiltersSummary({ filters, onRemove }: ActiveFilter
     };
   }, [filters.categoryId]);
 
+  useEffect(() => {
+    let ignore = false;
+    const cityId = filters.cityId;
+
+    if (cityId === undefined || cityId === null) {
+      setCityName(null);
+      setCityError(null);
+      setCityLoading(false);
+      return () => {};
+    }
+
+    const loadCity = async () => {
+      setCityLoading(true);
+      setCityError(null);
+
+      try {
+        const cities = await listingsClient.fetchCities();
+        if (ignore) return;
+        const found = cities.find((city) => city.id === cityId);
+        setCityName(found?.name ?? `Ville #${cityId}`);
+      } catch (e: any) {
+        if (ignore) return;
+        setCityError(e?.message ?? "Ville inconnue");
+        setCityName(`Ville #${cityId}`);
+      } finally {
+        if (!ignore) setCityLoading(false);
+      }
+    };
+
+    loadCity();
+
+    return () => {
+      ignore = true;
+    };
+  }, [filters.cityId]);
+
   const activeFilters = useMemo(() => {
     const list: Array<{ key: ActiveFilterKey; label: string; value: string }> = [];
 
     const trimmedQuery = filters.query?.trim();
     if (trimmedQuery) list.push({ key: "query", label: "Recherche", value: trimmedQuery });
 
-    if (filters.city) list.push({ key: "city", label: "Ville", value: filters.city });
+    if (filters.cityId !== undefined && filters.cityId !== null) {
+      const value = cityLoading
+        ? "Chargement..."
+        : cityError ?? cityName ?? `Ville #${filters.cityId}`;
+      list.push({ key: "city", label: "Ville", value });
+    }
 
     const price = formatPriceRange(filters.minPrice, filters.maxPrice);
     if (price) list.push({ key: "price", label: "Prix", value: price });
@@ -128,7 +172,10 @@ export default function ActiveFiltersSummary({ filters, onRemove }: ActiveFilter
     categoryLoading,
     categoryName,
     filters.categoryId,
-    filters.city,
+    filters.cityId,
+    cityError,
+    cityLoading,
+    cityName,
     filters.colors,
     filters.deliveryAvailable,
     filters.gender,

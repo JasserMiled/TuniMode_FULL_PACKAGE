@@ -11,7 +11,7 @@ import {
 export type SearchFilters = {
   query: string;
   gender?: string;
-  city?: string;
+  cityId?: number;
   minPrice?: number;
   maxPrice?: number;
   categoryId?: number;

@@ -9,7 +9,7 @@ import ColorMultiSelect from "@/src/components/ColorMultiSelect";
 import { useAuth } from "@/src/context/AuthContext";
 import { uploadImage } from "@/src/services/uploadService";
 import { Listing } from "@/src/models/Listing";
-import { listingsClient, type ColorOption } from "@/src/services/listingsClient";
+import { listingsClient, type CityOption, type ColorOption } from "@/src/services/listingsClient";
 
 type NewListingModalProps = {
   open: boolean;
@@ -33,7 +33,7 @@ export default function NewListingModal({
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
-  const [city, setCity] = useState("");
+  const [cityId, setCityId] = useState<number | null>(null);
   const [condition, setCondition] = useState("neuf");
   const [deliveryAvailable, setDeliveryAvailable] = useState(false);
   const [acceptOffers, setAcceptOffers] = useState(true);
@@ -41,6 +41,7 @@ export default function NewListingModal({
   const [sizes, setSizes] = useState<string[]>([]);
   const [colors, setColors] = useState<string[]>([]);
   const [colorOptions, setColorOptions] = useState<ColorOption[]>([]);
+  const [cityOptions, setCityOptions] = useState<CityOption[]>([]);
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -51,6 +52,8 @@ export default function NewListingModal({
 
   const [colorsLoading, setColorsLoading] = useState(false);
   const [colorsError, setColorsError] = useState<string | null>(null);
+  const [citiesLoading, setCitiesLoading] = useState(false);
+  const [citiesError, setCitiesError] = useState<string | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +66,6 @@ export default function NewListingModal({
       setTitle(listing.title ?? "");
       setDescription(listing.description ?? "");
       setPrice(listing.price ? String(listing.price) : "");
-      setCity(listing.city ?? "");
       setCondition(listing.condition ?? "neuf");
       setDeliveryAvailable(Boolean(listing.deliveryAvailable));
       setAcceptOffers(Boolean(listing.acceptOffers ?? true));
@@ -78,6 +80,34 @@ export default function NewListingModal({
     }
   }, [listing, open]);
 
+  useEffect(() => {
+    if (!open) return;
+    if (cityOptions.length > 0) return;
+
+    setCitiesLoading(true);
+    setCitiesError(null);
+
+    listingsClient.fetchCities()
+      .then((data) => {
+        setCityOptions(data);
+      })
+      .catch(() => setCitiesError("Impossible de charger les villes."))
+      .finally(() => setCitiesLoading(false));
+  }, [open, cityOptions.length]);
+
+  useEffect(() => {
+    if (!open) return;
+    if (!listing?.city) {
+      setCityId(null);
+      return;
+    }
+    if (cityOptions.length === 0) return;
+
+    const matched = cityOptions.find(
+      (option) => option.name.toLowerCase() === listing.city?.toLowerCase()
+    );
+    setCityId(matched?.id ?? null);
+  }, [listing, open, cityOptions]);
 
   useEffect(() => {
     if (!open) return;
@@ -127,7 +157,7 @@ export default function NewListingModal({
     setTitle("");
     setDescription("");
     setPrice("");
-    setCity("");
+    setCityId(null);
     setCondition("neuf");
     setDeliveryAvailable(false);
     setAcceptOffers(true);
@@ -143,6 +173,8 @@ export default function NewListingModal({
     setSizesError(null);
     setColorsLoading(false);
     setColorsError(null);
+    setCitiesLoading(false);
+    setCitiesError(null);
     setSubmitting(false);
     setError(null);
     setSuccess(null);
@@ -178,7 +210,7 @@ export default function NewListingModal({
       colors,
       condition: condition.trim(),
       categoryId: categoryId ?? undefined,
-      city: city.trim() || undefined,
+      cityId,
       images: imageUrls,
       deliveryAvailable,
       acceptOffers,
@@ -319,12 +351,26 @@ export default function NewListingModal({
 
 <div className="space-y-2">
   <label className="text-sm font-medium text-neutral-700">Ville</label>
-  <input
-    className="w-full border border-neutral-200 rounded-lg px-3 py-2"
-    value={city}
-    onChange={(e) => setCity(e.target.value)}
-    placeholder="Tunis, Sfax..."
-  />
+  <select
+    className="w-full border border-neutral-200 rounded-lg px-3 py-2 bg-white"
+    value={cityId ?? ""}
+    onChange={(e) => {
+      const value = e.target.value;
+      setCityId(value ? Number(value) : null);
+    }}
+    disabled={citiesLoading}
+  >
+    <option value="">Sélectionner une ville</option>
+    {cityOptions.map((option) => (
+      <option key={option.id} value={option.id}>
+        {option.name}
+      </option>
+    ))}
+  </select>
+  {citiesLoading && (
+    <p className="text-xs text-neutral-500">Chargement des villes...</p>
+  )}
+  {citiesError && <p className="text-xs text-red-600">{citiesError}</p>}
 </div>
 
 

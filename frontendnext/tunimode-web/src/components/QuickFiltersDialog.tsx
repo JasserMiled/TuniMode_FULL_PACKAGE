@@ -1,7 +1,7 @@
 "use client";
 
 
-import { listingsClient, type ColorOption } from "@/src/services/listingsClient";
+import { listingsClient, type CityOption, type ColorOption } from "@/src/services/listingsClient";
 import ColorMultiSelect from "@/src/components/ColorMultiSelect";
 import SizeMultiSelect from "@/src/components/SizeMultiSelect";
 import Button from "@/src/components/Button";
@@ -9,7 +9,7 @@ import CategoryTreePicker from "@/src/components/CategoryTreePicker";
 
 import { useEffect,useState } from "react";
 export type QuickFiltersSelection = {
-  city?: string | null;
+  cityId?: number | null;
   minPrice?: number | null;
   maxPrice?: number | null;
   categoryId?: number | null;
@@ -35,7 +35,7 @@ export default function QuickFiltersDialog({
   onApply,
   onReset,
 }: QuickFiltersDialogProps) {
-  const [city, setCity] = useState(initialSelection.city ?? "");
+  const [cityId, setCityId] = useState<number | null>(initialSelection.cityId ?? null);
   const [minPrice, setMinPrice] = useState<string>(
     initialSelection.minPrice?.toString() ?? ""
   );
@@ -49,6 +49,10 @@ export default function QuickFiltersDialog({
   const [delivery, setDelivery] = useState<boolean | null>(
     initialSelection.deliveryAvailable ?? null
   );
+
+  const [cityOptions, setCityOptions] = useState<CityOption[]>([]);
+  const [citiesLoading, setCitiesLoading] = useState(false);
+  const [citiesError, setCitiesError] = useState<string | null>(null);
 
 
   const [sizeOptions, setSizeOptions] = useState<string[]>([]);
@@ -79,6 +83,21 @@ const [categoryId, setCategoryId] = useState<number | null>(
       .catch(() => setColorsError("Impossible de charger les couleurs disponibles."))
       .finally(() => setColorsLoading(false));
   }, [open, colorOptions.length]);
+
+  useEffect(() => {
+    if (!open) return;
+    if (cityOptions.length > 0) return;
+
+    setCitiesLoading(true);
+    setCitiesError(null);
+
+    listingsClient.fetchCities()
+      .then((data) => {
+        setCityOptions(data);
+      })
+      .catch(() => setCitiesError("Impossible de charger les villes."))
+      .finally(() => setCitiesLoading(false));
+  }, [open, cityOptions.length]);
 
   // Charger les tailles quand la catégorie change
   useEffect(() => {
@@ -123,7 +142,7 @@ const [categoryId, setCategoryId] = useState<number | null>(
   useEffect(() => {
     if (open) {
       // reset à chaque ouverture selon initialSelection
-      setCity(initialSelection.city ?? "");
+      setCityId(initialSelection.cityId ?? null);
       setMinPrice(initialSelection.minPrice?.toString() ?? "");
       setMaxPrice(initialSelection.maxPrice?.toString() ?? "");
       setCategoryId(initialSelection.categoryId ?? null);
@@ -153,7 +172,7 @@ useEffect(() => {
 
   const handleApply = () => {
     onApply({
-      city: city.trim() || null,
+      cityId,
       minPrice: minPrice.trim() ? Number(minPrice) : null,
       maxPrice: maxPrice.trim() ? Number(maxPrice) : null,
       categoryId,
@@ -166,7 +185,7 @@ useEffect(() => {
 
   const handleReset = () => {
     onReset();
-    setCity("");
+    setCityId(null);
     setMinPrice("");
     setMaxPrice("");
     setCategoryId(null);
@@ -315,16 +334,29 @@ useEffect(() => {
           <section>
             <p className="text-sm font-semibold mb-1">Ville</p>
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500">
-                📍
-              </span>
-              <input
-                className="w-full pl-9 pr-3 py-2 rounded-md border border-neutral-300 bg-white text-sm"
-                placeholder="Ex : Tunis, Sousse, Bizerte..."
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-              />
+              <select
+                className="w-full pr-3 py-2 rounded-md border border-neutral-300 bg-white text-sm"
+                value={cityId ?? ""}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setCityId(value ? Number(value) : null);
+                }}
+                disabled={citiesLoading}
+              >
+                <option value="">Toutes les villes</option>
+                {cityOptions.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.name}
+                  </option>
+                ))}
+              </select>
             </div>
+            {citiesLoading && (
+              <p className="text-xs text-neutral-500">Chargement des villes...</p>
+            )}
+            {citiesError && (
+              <p className="text-xs text-red-600">{citiesError}</p>
+            )}
           </section>
         </div>
 
