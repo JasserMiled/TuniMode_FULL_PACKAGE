@@ -23,6 +23,7 @@ const buildCartItemPayload = (row) => ({
     reference_code: row.product_reference_code,
     price: row.product_price,
     status: row.product_status,
+    delivery_available: row.product_delivery_available,
     image_url: row.product_image_url,
     accept_offers: row.product_accept_offers, // ✅ IMPORTANT
   },
@@ -64,6 +65,7 @@ const getCartItems = async (userId, client = db) => {
            l.reference_code AS product_reference_code,
            l.price AS product_price,
            l.status AS product_status,
+           l.delivery_available AS product_delivery_available,
 		   l.accept_offers AS product_accept_offers,
            (
              SELECT li.url
