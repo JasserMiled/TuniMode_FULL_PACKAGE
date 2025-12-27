@@ -21,6 +21,7 @@ type CartContextValue = {
     variantId: number;
     quantity?: number;
   }) => Promise<void>;
+  updateItemQuantity: (variantId: number, quantity: number) => Promise<void>;
   removeItem: (variantId: number) => Promise<void>;
   checkoutClassic: (variantIds: number[]) => Promise<void>;
   checkoutOffer: (variantId: number, offeredPrice: number) => Promise<void>;
@@ -203,6 +204,53 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
     [isClient]
   );
 
+  const updateItemQuantity = useCallback(
+    async (variantId: number, quantity: number) => {
+      if (!isClient) return;
+      const safeQuantity = Math.max(1, Math.floor(quantity));
+      const now = new Date().toISOString();
+      let nextItemsSnapshot: CartItem[] = [];
+
+      setItems((prev) => {
+        nextItemsSnapshot = prev.map((item) =>
+          item.variantId === variantId
+            ? {
+                ...item,
+                quantity: safeQuantity,
+                updatedAt: now,
+              }
+            : item
+        );
+        return nextItemsSnapshot;
+      });
+
+      setLoading(true);
+      try {
+        const updated = await cartClient.syncCart(
+          nextItemsSnapshot.map((item) => ({
+            variantId: item.variantId,
+            quantity: item.quantity,
+          }))
+        );
+        setItems(updated);
+      } catch (error) {
+        const status = (error as { status?: number })?.status;
+        if (status !== 401 && status !== 403) {
+          if (!retryTimeoutRef.current) {
+            retryTimeoutRef.current = setTimeout(() => {
+              retryTimeoutRef.current = null;
+              void syncWithBackend(readLocalCart());
+            }, 5000);
+          }
+        }
+        throw error;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [isClient, syncWithBackend]
+  );
+
   const checkoutClassic = useCallback(
     async (variantIds: number[]) => {
       if (!isClient || variantIds.length === 0) return;
@@ -243,12 +291,23 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
       loading,
       syncing,
       addItem,
+      updateItemQuantity,
       removeItem,
       checkoutClassic,
       checkoutOffer,
       refresh,
     }),
-    [items, loading, syncing, addItem, removeItem, checkoutClassic, checkoutOffer, refresh]
+    [
+      items,
+      loading,
+      syncing,
+      addItem,
+      updateItemQuantity,
+      removeItem,
+      checkoutClassic,
+      checkoutOffer,
+      refresh,
+    ]
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

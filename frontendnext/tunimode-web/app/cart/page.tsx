@@ -8,8 +8,15 @@ import AppHeader from "@/src/components/AppHeader";
 
 export default function CartPage() {
   const { user } = useAuth();
-  const { items, loading, syncing, removeItem, checkoutClassic, checkoutOffer } =
-    useCart();
+  const {
+    items,
+    loading,
+    syncing,
+    removeItem,
+    updateItemQuantity,
+    checkoutClassic,
+    checkoutOffer,
+  } = useCart();
   const [selectedVariantIds, setSelectedVariantIds] = useState<number[]>([]);
   const [offerInputs, setOfferInputs] = useState<Record<number, string>>({});
   const [submittingVariantId, setSubmittingVariantId] = useState<number | null>(
@@ -135,9 +142,36 @@ export default function CartPage() {
                     <h2 className="text-lg font-semibold text-gray-900">
                       {item.product.title}
                     </h2>
-                    <p className="text-sm text-gray-500">
-                      Quantité : {item.quantity}
-                    </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-gray-500">
+                      <span>Quantité :</span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateItemQuantity(item.variantId, item.quantity - 1)
+                          }
+                          className="flex h-7 w-7 items-center justify-center rounded-full border border-gray-200 text-gray-700 transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                          disabled={loading || item.quantity <= 1}
+                          aria-label={`Réduire la quantité de ${item.product.title}`}
+                        >
+                          −
+                        </button>
+                        <span className="min-w-[24px] text-center font-medium text-gray-900">
+                          {item.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateItemQuantity(item.variantId, item.quantity + 1)
+                          }
+                          className="flex h-7 w-7 items-center justify-center rounded-full border border-gray-200 text-gray-700 transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                          disabled={loading}
+                          aria-label={`Augmenter la quantité de ${item.product.title}`}
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
                     <p className="text-sm text-gray-500">
                       Prix unitaire : {item.price.toFixed(2)} TND
                     </p>
