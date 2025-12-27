@@ -345,6 +345,11 @@ useEffect(() => {
       return;
     }
 
+    if (!selectedVariantId) {
+      setActionError("Cette variante n'est pas disponible pour commande.");
+      return;
+    }
+
     if (!isListingCommandable) {
       setActionError("Cette annonce n'est pas disponible pour commande.");
       return;
@@ -365,11 +370,9 @@ useEffect(() => {
 
     try {
       await ordersClient.createOrder({
-        listingId: listing.id,
+        variantId: selectedVariantId,
         quantity: orderQuantity,
         receptionMode: deliveryMode,
-        color: selectedColor ?? undefined,
-        size: selectedSize ?? undefined,
         shippingAddress: deliveryMode === "livraison" ? deliveryAddress : undefined,
         phone: deliveryMode === "livraison" ? deliveryPhone : undefined,
       });
