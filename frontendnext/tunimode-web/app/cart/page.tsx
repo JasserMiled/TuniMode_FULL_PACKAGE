@@ -60,6 +60,11 @@ export default function CartPage() {
     return null;
   };
 
+  const selectedItems = useMemo(
+    () => items.filter((item) => selectedVariantIds.includes(item.variantId)),
+    [items, selectedVariantIds]
+  );
+
   const hasDeliveryErrors = selectedItems.some(
     (item) => getItemDeliveryErrors(item.variantId) !== null
   );
