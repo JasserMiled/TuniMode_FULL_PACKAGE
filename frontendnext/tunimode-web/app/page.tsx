@@ -7,6 +7,7 @@ import { useSearch } from "@/src/context/SearchContext";
 import { useAuth } from "@/src/context/AuthContext";
 import AppHeader from "@/src/components/AppHeader";
 import ListingsGrid from "@/src/components/ListingsGrid";
+import HomeFooter from "@/src/components/HomeFooter";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/src/services/queryKeys";
 import { listingsQueryOptions } from "@/src/services/queries";
@@ -216,6 +217,7 @@ const items = [
           )}
         </div>
       </section>
+      <HomeFooter />
       {/* 🔎 DEBUG BREAKPOINT (DEV ONLY) */}
       <div className="fixed bottom-4 right-4 z-50 bg-black text-white text-xs px-3 py-1 rounded">
         <span className="block sm:hidden">base</span>
