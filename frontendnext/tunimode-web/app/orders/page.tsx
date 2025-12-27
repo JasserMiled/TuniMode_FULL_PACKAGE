@@ -1,12 +1,10 @@
-"use client";
-
-import { Suspense } from "react";
+import { Protected } from "@/src/components/app/Protected";
 import OrdersPageContent from "./OrdersPageContent";
 
 export default function OrdersPage() {
   return (
-    <Suspense fallback={<div>Chargement…</div>}>
+    <Protected>
       <OrdersPageContent />
-    </Suspense>
+    </Protected>
   );
 }

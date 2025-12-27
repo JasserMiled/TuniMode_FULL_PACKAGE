@@ -83,9 +83,10 @@ export default function OfferCard({
       offer.status === "COUNTER_OFFER_SENT" ||
       offer.status === "WAITING_FOR_BUYER_CONFIRMATION");
 
-  const isAwaitingResponse =
-    offer.status === "COUNTER_OFFER_SENT" &&
-    offer.lastSenderId === userId;
+const isAwaitingResponse =
+  offer.lastSenderId === userId &&
+  (offer.status === "COUNTER_OFFER_SENT" ||
+   offer.status === "OFFER_SUBMITTED");
 
 const waitingLabel =
   offer.lastSenderId === offer.buyerId
@@ -244,16 +245,21 @@ const waitingLabel =
 {/* CONTRE-OFFRE (SEULEMENT SI ON PEUT RÉPONDRE) */}
 {canShowActions && canRespond && (
   <div className="mt-3 flex flex-wrap gap-2 items-center">
-    <input
-      type="number"
-      min="0"
-      step="0.01"
-      value={counterValue}
-      onClick={(e) => e.stopPropagation()}
-      onChange={(e) => onCounterChange(offer.id, e.target.value)}
-      placeholder="Votre contre-offre"
-      className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-    />
+<input
+  type="number"
+  min="0"
+  step="0.01"
+  value={counterValue}
+  disabled={!canRespond}
+  onClick={(e) => e.stopPropagation()}
+  onChange={(e) => onCounterChange(offer.id, e.target.value)}
+  placeholder="Votre contre-offre"
+  className={`border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
+    !canRespond
+      ? "bg-gray-100 cursor-not-allowed"
+      : "border-gray-200 focus:ring-blue-500"
+  }`}
+/>
     <button
       onClick={(e) => {
         e.stopPropagation();

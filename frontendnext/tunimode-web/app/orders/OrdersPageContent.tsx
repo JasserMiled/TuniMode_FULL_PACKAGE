@@ -1,136 +1,69 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import OrderCard from "@/src/components/OrderCard";
-import OfferCard from "@/src/components/OfferCard";
-import { Offer } from "@/src/models/Offer";
-import { Order } from "@/src/models/Order";
-import { Protected } from "@/src/components/app/Protected";
+
 import AppHeader from "@/src/components/AppHeader";
-import { useAuth } from "@/src/context/AuthContext";
 import TabMenu from "@/src/components/TabMenu";
-import ListingCard from "@/src/components/ListingCard";
-import { Listing } from "@/src/models/Listing";
-import UserRatingLink from "@/src/components/UserRatingLink";
-import { ordersClient } from "@/src/services/ordersClient";
-import { offersClient } from "@/src/services/offersClient";
-import { useQuery, useQueries } from "@tanstack/react-query";
+import { useAuth } from "@/src/context/AuthContext";
+
+import { useOrdersData } from "./hooks/useOrdersData";
+import { useOrdersFilters } from "./hooks/useOrdersFilters";
+import { usePagination } from "./hooks/usePagination";
+
+import { OrdersList } from "./components/OrdersList";
+import { OffersList } from "./components/OffersList";
+import { Pagination } from "./components/Pagination";
+import { SellerOrdersFilters } from "./components/SellerOrdersFilters";
+import { ClientOrdersFilters } from "./components/ClientOrdersFilters";
+import { OffersFilters } from "./components/OffersFilters";
 import {
-  clientOrdersQueryOptions,
+  getOrderStatusLabel,
+  getOrderStatusColor,
+} from "./utils/orderStatus";
+import {
+  getOfferStatusLabel,
+  getOfferStatusColor,
+} from "./utils/offerStatus";
+import { formatAmount, formatOrderDate } from "./utils/formatters";
+
+import { Listing } from "@/src/models/Listing";
+import { useQueries } from "@tanstack/react-query";
+import {
   listingDetailQueryOptions,
-  offersQueryOptions,
-  sellerOrdersQueryOptions,
 } from "@/src/services/queries";
 import { queryKeys } from "@/src/services/queryKeys";
-import { sanitizeText } from "@/src/utils/sanitize";
+
+const PAGE_SIZE = 10;
 
 export default function OrdersPageContent() {
-  const PAGE_SIZE = 10;
   const { user } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-const tabParam = searchParams.get("tab"); // "offers" | "orders" | null
 
-const [activeSection, setActiveSection] = useState<"orders" | "offers">(
-  tabParam === "offers" ? "offers" : "orders"
-);
-
-  const [sellerStatusFilter, setSellerStatusFilter] = useState<string | null>(null);
-  const [clientStatusFilter, setClientStatusFilter] = useState<string | null>(null);
-  const [offerStatusFilter, setOfferStatusFilter] = useState<string | null>(null);
-  const [sellerReferenceFilter, setSellerReferenceFilter] = useState("");
-  const [sellerListingIdFilter, setSellerListingIdFilter] = useState<number | null>(
-    null
+  const tabParam = searchParams.get("tab");
+  const [activeSection, setActiveSection] = useState<"orders" | "offers">(
+    tabParam === "offers" ? "offers" : "orders"
   );
-  const [clientSearchFilter, setClientSearchFilter] = useState("");
-  const [clientReferenceFilter, setClientReferenceFilter] = useState("");
-  const [sellerModeFilter, setSellerModeFilter] = useState("");
-  const [sortOption, setSortOption] = useState<
-    "date_desc" | "date_asc" | "status_asc" | "status_desc"
-  >("date_desc");
-
-  const [sellerPage, setSellerPage] = useState(1);
-  const [clientPage, setClientPage] = useState(1);
-  const [offerPage, setOfferPage] = useState(1);
-  const [counterValues, setCounterValues] = useState<Record<number, string>>({});
-
+const [counterValues, setCounterValues] = useState<Record<number, string>>({});
   const isSeller = user?.role === "seller";
   const isClient = user?.role === "client";
+  const isSellerView = isSeller || !isClient;
 
-  const sellerOrdersQuery = useQuery({
-    ...sellerOrdersQueryOptions,
-    enabled: isSeller,
-  });
+  /* ---------------- DATA ---------------- */
 
-  const clientOrdersQuery = useQuery({
-    ...clientOrdersQueryOptions,
-    enabled: isClient,
-  });
+  const {
+    sellerOrders,
+    clientOrders,
+    offers,
+    refetchOrders,
+    refetchOffers,
+  } = useOrdersData(user);
 
-  const offersQuery = useQuery({
-    ...offersQueryOptions,
-    enabled: isSeller || isClient,
-  });
-
-  const sellerOrders = sellerOrdersQuery.data ?? [];
-  const clientOrders = clientOrdersQuery.data ?? [];
-  const offers = offersQuery.data ?? [];
   const ordersByOffer = useMemo(
     () => [...sellerOrders, ...clientOrders],
     [sellerOrders, clientOrders]
   );
-
-  const listingIdParam = searchParams.get("listingId");
-  const listingRefParam = searchParams.get("listingRef");
-
-  const refetchOrders = () =>
-    Promise.all([
-      isSeller ? sellerOrdersQuery.refetch() : Promise.resolve({}),
-      isClient ? clientOrdersQuery.refetch() : Promise.resolve({}),
-    ]);
-
-  const refetchOffers = () => offersQuery.refetch();
-
-useEffect(() => {
-  // Si tab est explicitement défini, on ne force rien
-  if (tabParam) return;
-
-  if (listingIdParam || listingRefParam) {
-    setActiveSection("orders");
-  }
-}, [listingIdParam, listingRefParam, tabParam]);
-
-  useEffect(() => {
-    if (!listingIdParam) {
-      setSellerListingIdFilter(null);
-      return;
-    }
-    const parsed = Number(listingIdParam);
-    setSellerListingIdFilter(Number.isFinite(parsed) ? parsed : null);
-  }, [listingIdParam]);
-
-  useEffect(() => {
-    if (listingRefParam && sellerReferenceFilter === "") {
-      setSellerReferenceFilter(listingRefParam);
-    }
-  }, [listingRefParam, sellerReferenceFilter]);
-
-  useEffect(() => {
-    setSellerPage(1);
-  }, [sellerListingIdFilter, sellerReferenceFilter, sellerStatusFilter, sellerModeFilter]);
-
-  useEffect(() => {
-    setOfferPage(1);
-  }, [offerStatusFilter]);
-  
-  useEffect(() => {
-  if (tabParam === "offers") {
-    setActiveSection("offers");
-  } else {
-    setActiveSection("orders");
-  }
-}, [tabParam]);
 
   /* ---------------- LISTINGS ---------------- */
 
@@ -138,12 +71,12 @@ useEffect(() => {
     () =>
       Array.from(
         new Set(
-          [...sellerOrders, ...clientOrders]
+          ordersByOffer
             .map((o) => o.listingId)
             .filter((id): id is number => Boolean(id))
         )
       ),
-    [sellerOrders, clientOrders]
+    [ordersByOffer]
   );
 
   const listingQueries = useQueries({
@@ -156,621 +89,200 @@ useEffect(() => {
   const listingsMap = useMemo(() => {
     const map: Record<number, Listing | null> = {};
     listingQueries.forEach((q, i) => {
-      const id = listingIds[i];
-      if (!id) return;
-      map[id] = (q.data as Listing) ?? null;
+      map[listingIds[i]] = (q.data as Listing) ?? null;
     });
     return map;
   }, [listingQueries, listingIds]);
 
-  /* ---------------- HELPERS ---------------- */
+  /* ---------------- FILTERS & SORT ---------------- */
 
-  const statusLabel = (status: string) => {
-    switch (status) {
-      case "confirmed":
-        return "Confirmée";
-      case "shipped":
-        return "Expédiée";
-      case "delivred":
-        return "Livrée";
-      case "ready_for_pickup":
-        return "À retirer";
-      case "picked_up":
-        return "Retirée";
-      case "received":
-        return "Reçue";
-      case "completed":
-        return "Terminée";
-      case "cancelled":
-        return "Annulée";
-      default:
-        return "En attente";
-    }
-  };
-
-  const formatAmount = (value?: number | null) => Number(value ?? 0).toFixed(2);
-  const formatOrderDate = (value?: string | null) => {
-    if (!value) return "Date inconnue";
-    const parsed = new Date(value);
-    if (Number.isNaN(parsed.getTime())) return "Date inconnue";
-    return new Intl.DateTimeFormat("fr-FR", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    }).format(parsed);
-  };
-
-  const statusColor = (status: string) => {
-    switch (status) {
-      case "confirmed":
-        return "bg-blue-100 text-blue-700";
-      case "shipped":
-        return "bg-purple-100 text-purple-700";
-      case "delivred":
-        return "bg-indigo-100 text-indigo-700";
-      case "ready_for_pickup":
-        return "bg-orange-100 text-orange-700";
-      case "picked_up":
-        return "bg-teal-100 text-teal-700";
-      case "received":
-        return "bg-green-100 text-green-700";
-      case "completed":
-        return "bg-emerald-100 text-emerald-700";
-      case "cancelled":
-        return "bg-red-100 text-red-700";
-      default:
-        return "bg-orange-100 text-orange-700";
-    }
-  };
-
-  const offerStatusLabel = (status: string) => {
-    switch (status) {
-      case "ORDER_CREATED":
-        return "Commande créée";
-      case "OFFER_SUBMITTED":
-        return "Offre soumise";
-      case "COUNTER_OFFER_SENT":
-        return "Contre-offre";
-      case "OFFER_ACCEPTED":
-        return "Offre acceptée";
-      case "OFFER_REJECTED":
-        return "Offre refusée";
-      case "OFFER_EXPIRED":
-        return "Offre expirée";
-      case "WAITING_FOR_BUYER_CONFIRMATION":
-        return "En attente de confirmation";
-      default:
-        return status;
-    }
-  };
-
-  const offerStatusColor = (status: string) => {
-    switch (status) {
-      case "ORDER_CREATED":
-        return "bg-emerald-100 text-emerald-700";
-      case "OFFER_ACCEPTED":
-        return "bg-emerald-100 text-emerald-700";
-      case "OFFER_REJECTED":
-        return "bg-red-100 text-red-700";
-      case "OFFER_EXPIRED":
-        return "bg-gray-100 text-gray-600";
-      case "COUNTER_OFFER_SENT":
-        return "bg-blue-100 text-blue-700";
-      case "WAITING_FOR_BUYER_CONFIRMATION":
-        return "bg-amber-100 text-amber-700";
-      case "OFFER_SUBMITTED":
-      default:
-        return "bg-purple-100 text-purple-700";
-    }
-  };
-
-  const sellerStatuses = useMemo(
-    () => Array.from(new Set(sellerOrders.map((o) => o.status))),
-    [sellerOrders]
-  );
-  const clientStatuses = useMemo(
-    () => Array.from(new Set(clientOrders.map((o) => o.status))),
-    [clientOrders]
-  );
-  const offerStatuses = useMemo(
-    () => Array.from(new Set(offers.map((o) => o.status))),
-    [offers]
-  );
-
-  const sortOrders = useCallback(
-    (orders: Order[]) => {
-      const sorted = [...orders];
-      sorted.sort((a, b) => {
-        switch (sortOption) {
-          case "date_asc":
-            return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-          case "status_asc":
-            return a.status.localeCompare(b.status);
-          case "status_desc":
-            return b.status.localeCompare(a.status);
-          case "date_desc":
-          default:
-            return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-        }
-      });
-      return sorted;
-    },
-    [sortOption]
-  );
-
-  const sortOffers = useCallback(
-    (offers: Offer[]) => {
-      const sorted = [...offers];
-      sorted.sort((a, b) => {
-        const aDate = new Date(a.updatedAt ?? a.createdAt ?? 0).getTime();
-        const bDate = new Date(b.updatedAt ?? b.createdAt ?? 0).getTime();
-        switch (sortOption) {
-          case "date_asc":
-            return aDate - bDate;
-          case "status_asc":
-            return a.status.localeCompare(b.status);
-          case "status_desc":
-            return b.status.localeCompare(a.status);
-          case "date_desc":
-          default:
-            return bDate - aDate;
-        }
-      });
-      return sorted;
-    },
-    [sortOption]
-  );
-
-  /* ---------------- FILTERS ---------------- */
-
-  const matchesSearchTerm = (
-    term: string,
-    values: Array<string | null | undefined>
-  ) => {
-    if (!term.trim()) return true;
-    const lowered = term.toLowerCase();
-    return values.some((value) => value?.toLowerCase().includes(lowered));
-  };
-
-  const applySellerFilters = useCallback(
-    (orders: Order[]) =>
-      orders.filter((o) => {
-        if (sellerListingIdFilter && o.listingId !== sellerListingIdFilter) {
-          return false;
-        }
-        if (sellerStatusFilter && o.status !== sellerStatusFilter) return false;
-        if (
-          !matchesSearchTerm(sellerReferenceFilter, [
-            o.listingReferenceCode,
-            o.orderReference,
-          ])
-        )
-          return false;
-        if (sellerModeFilter && o.receptionMode !== sellerModeFilter) return false;
-        return true;
-      }),
-    [
-      sellerListingIdFilter,
-      sellerStatusFilter,
-      sellerReferenceFilter,
-      sellerModeFilter,
-      matchesSearchTerm,
-    ]
-  );
+  const {
+    sellerStatusFilter,
+    clientStatusFilter,
+    offerStatusFilter,
+    sellerReferenceFilter,
+    clientReferenceFilter,
+    clientSearchFilter,
+    sortOption,
+    setSortOption,
+    setSellerStatusFilter,
+    setClientStatusFilter,
+    setOfferStatusFilter,
+    setSellerReferenceFilter,
+    setClientReferenceFilter,
+    setClientSearchFilter,
+    matchesSearchTerm,
+    sortOrders,
+    sortOffers,
+  } = useOrdersFilters();
 
   const sellerFiltered = useMemo(
-    () => applySellerFilters(sellerOrders),
-    [sellerOrders, applySellerFilters]
-  );
-
-  const sellerSorted = useMemo(
-    () => sortOrders(sellerFiltered),
-    [sellerFiltered, sortOrders]
+    () =>
+      sortOrders(
+        sellerOrders.filter(
+          (o) =>
+            (!sellerStatusFilter || o.status === sellerStatusFilter) &&
+            matchesSearchTerm(sellerReferenceFilter, [
+              o.orderReference,
+              o.listingReferenceCode,
+            ])
+        )
+      ),
+    [sellerOrders, sellerStatusFilter, sellerReferenceFilter, matchesSearchTerm, sortOrders]
   );
 
   const clientFiltered = useMemo(
     () =>
-      clientOrders.filter(
-        (o) =>
-          (!clientStatusFilter || o.status === clientStatusFilter) &&
-          matchesSearchTerm(clientReferenceFilter, [
-            o.listingReferenceCode,
-            o.orderReference,
-          ]) &&
-          matchesSearchTerm(clientSearchFilter, [
-            o.sellerName,
-            o.listingTitle,
-            o.clientName,
-          ])
+      sortOrders(
+        clientOrders.filter(
+          (o) =>
+            (!clientStatusFilter || o.status === clientStatusFilter) &&
+            matchesSearchTerm(clientReferenceFilter, [
+              o.orderReference,
+              o.listingReferenceCode,
+            ]) &&
+            matchesSearchTerm(clientSearchFilter, [
+              o.clientName,
+              o.sellerName,
+              o.listingTitle,
+            ])
+        )
       ),
     [
       clientOrders,
+      clientStatusFilter,
       clientReferenceFilter,
       clientSearchFilter,
-      clientStatusFilter,
       matchesSearchTerm,
+      sortOrders,
     ]
-  );
-
-  const clientSorted = useMemo(
-    () => sortOrders(clientFiltered),
-    [clientFiltered, sortOrders]
   );
 
   const offerFiltered = useMemo(
     () =>
-      offers.filter((offer) =>
-        offerStatusFilter ? offer.status === offerStatusFilter : true
+      sortOffers(
+        offers.filter((o) =>
+          offerStatusFilter ? o.status === offerStatusFilter : true
+        )
       ),
-    [offers, offerStatusFilter]
+    [offers, offerStatusFilter, sortOffers]
   );
 
-  const offerSorted = useMemo(
-    () => sortOffers(offerFiltered),
-    [offerFiltered, sortOffers]
-  );
+  /* ---------------- PAGINATION ---------------- */
 
-  const sellerTotalPages = useMemo(
-    () => Math.max(1, Math.ceil(sellerSorted.length / PAGE_SIZE)),
-    [sellerSorted]
-  );
+  const activeOrders = isSellerView ? sellerFiltered : clientFiltered;
 
-  const clientTotalPages = useMemo(
-    () => Math.max(1, Math.ceil(clientSorted.length / PAGE_SIZE)),
-    [clientSorted]
-  );
+  const ordersPagination = usePagination(activeOrders, PAGE_SIZE);
+  const offersPagination = usePagination(offerFiltered, PAGE_SIZE);
+  
+  useEffect(() => {
+  ordersPagination.setPage(1);
+  offersPagination.setPage(1);
+}, [activeSection]);
 
-  const offerTotalPages = useMemo(
-    () => Math.max(1, Math.ceil(offerSorted.length / PAGE_SIZE)),
-    [offerSorted]
-  );
+  /* ---------------- TAB SYNC ---------------- */
 
-const paginate = <T,>(items: T[], page: number) =>
-  items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  useEffect(() => {
+    setActiveSection(tabParam === "offers" ? "offers" : "orders");
+  }, [tabParam]);
 
-  const safeSellerPage = Math.min(sellerPage, sellerTotalPages);
-  const safeClientPage = Math.min(clientPage, clientTotalPages);
-  const safeOfferPage = Math.min(offerPage, offerTotalPages);
-  const isOrdersSection = activeSection === "orders";
-  const isOffersSection = activeSection === "offers";
-  const isSellerView = isSeller || !isClient;
-  const activeFilteredOrders = isSellerView ? sellerSorted : clientSorted;
-  const totalPages = isOrdersSection
-    ? isSellerView
-      ? sellerTotalPages
-      : clientTotalPages
-    : offerTotalPages;
-  const currentPage = isOrdersSection
-    ? isSellerView
-      ? safeSellerPage
-      : safeClientPage
-    : safeOfferPage;
-
-  const pageNumbers = useMemo(
-    () => Array.from({ length: totalPages }, (_, i) => i + 1),
-    [totalPages]
-  );
-
-  const handlePageChange = (page: number) => {
-    if (page < 1 || page > totalPages) return;
-    if (isOrdersSection) {
-      if (isSellerView) setSellerPage(page);
-      else setClientPage(page);
-    } else {
-      setOfferPage(page);
-    }
-  };
-
-  const displayedOrders =
-    isSellerView
-      ? paginate(sellerSorted, safeSellerPage)
-      : paginate(clientSorted, safeClientPage);
-
-  const displayedOffers = paginate(offerSorted, safeOfferPage);
-
-  const clearListingFilter = useCallback(() => {
-    setSellerListingIdFilter(null);
-    if (listingRefParam && sellerReferenceFilter === listingRefParam) {
-      setSellerReferenceFilter("");
-    }
-    const params = new URLSearchParams(searchParams.toString());
-    params.delete("listingId");
-    params.delete("listingRef");
-    params.delete("listingTitle");
-    const nextQuery = params.toString();
-    router.replace(nextQuery ? `/orders?${nextQuery}` : "/orders");
-  }, [listingRefParam, router, searchParams, sellerReferenceFilter]);
-
-  /* ======================= UI ======================= */
+  /* ---------------- UI ---------------- */
 
   return (
-    <Protected>
-    <main className="bg-background text-foreground min-h-screen">
-        <AppHeader />
+    <main className="bg-background min-h-screen">
+      <AppHeader />
 
-        <div className="max-w-5xl mx-auto px-4 py-8">
-          <h1 className="text-2xl font-semibold mb-6">
-            Mes commandes et offres
-          </h1>
+      <div className="max-w-5xl mx-auto px-4 py-8">
+        <h1 className="text-2xl font-semibold mb-6">
+          Mes commandes et offres
+        </h1>
 
-<TabMenu
-  activeKey={activeSection}
-  tabs={[
-    { key: "orders", label: "Commandes" },
-    { key: "offers", label: "Offres" },
-  ]}
-  onChange={(next) => {
-    const tab = next as "orders" | "offers";
-    setActiveSection(tab);
-    router.replace(`/orders?tab=${tab}`);
-  }}
+        <TabMenu
+          activeKey={activeSection}
+          tabs={[
+            { key: "orders", label: "Commandes" },
+            { key: "offers", label: "Offres" },
+          ]}
+          onChange={(key) => {
+            const tab = key as "orders" | "offers";
+            setActiveSection(tab);
+            router.replace(`/orders?tab=${tab}`);
+          }}
+        />
+
+        {activeSection === "orders" && (
+          <>
+		      {isSellerView ? (
+      <SellerOrdersFilters
+        sellerStatuses={[...new Set(sellerOrders.map(o => o.status))]}
+        sellerStatusFilter={sellerStatusFilter}
+        sellerReferenceFilter={sellerReferenceFilter}
+        sortOption={sortOption}
+        setSellerStatusFilter={setSellerStatusFilter}
+        setSellerReferenceFilter={setSellerReferenceFilter}
+        setSortOption={setSortOption}
+      />
+    ) : (
+      <ClientOrdersFilters
+        clientStatuses={[...new Set(clientOrders.map(o => o.status))]}
+        clientStatusFilter={clientStatusFilter}
+        sortOption={sortOption}
+        setClientStatusFilter={setClientStatusFilter}
+        setSortOption={setSortOption}
+      />
+    )}
+            <OrdersList
+              orders={ordersPagination.paginated}
+              listingsMap={listingsMap}
+              isSellerView={isSellerView}
+              statusLabel={getOrderStatusLabel}
+              statusColor={getOrderStatusColor}
+              formatAmount={formatAmount}
+              formatOrderDate={formatOrderDate}
+              refetchOrders={refetchOrders}
+            />
+
+            <Pagination
+              page={ordersPagination.page}
+              totalPages={ordersPagination.totalPages}
+              onChange={ordersPagination.setPage}
+            />
+          </>
+        )}
+
+        {activeSection === "offers" && (
+          <>
+		      <OffersFilters
+      offerStatuses={[...new Set(offers.map(o => o.status))]}
+      offerStatusFilter={offerStatusFilter}
+      sortOption={sortOption}
+      setOfferStatusFilter={setOfferStatusFilter}
+      setSortOption={setSortOption}
+    />
+<OffersList
+  offers={offersPagination.paginated}
+  userId={user?.id}
+  isSellerView={isSellerView}
+  ordersByOffer={ordersByOffer}
+  counterValues={counterValues}
+  onCounterChange={(id, value) =>
+    setCounterValues((prev) => ({ ...prev, [id]: value }))
+  }
+  offerStatusLabel={getOfferStatusLabel}
+  offerStatusColor={getOfferStatusColor}
+  formatAmount={formatAmount}
+  refetchOrders={refetchOrders}
+  refetchOffers={refetchOffers}
 />
 
-
-          {isOrdersSection && (
-            <>
-              {isSellerView ? (
-                <div className="bg-white rounded-xl shadow p-4 mb-6">
-            
-
-              <div className="grid gap-4 md:grid-cols-3">
-                <div className="flex flex-col gap-2">
-                  <label className="text-sm font-medium text-gray-700">Statut</label>
-                  <select
-                    value={sellerStatusFilter ?? ""}
-                    onChange={(e) =>
-                      setSellerStatusFilter(e.target.value || null)
-                    }
-                    className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="">Tous les statuts</option>
-                    {sellerStatuses.map((status) => (
-                      <option key={status} value={status}>
-                        {statusLabel(status)}
-                      </option>
-                    ))}
-                    </select>
-                  </div>
-
-                <div className="flex flex-col gap-2">
-                  <label className="text-sm font-medium text-gray-700">
-                    Référence commande ou annonce
-                  </label>
-                  <input
-                    type="text"
-                    value={sellerReferenceFilter}
-                    onChange={(e) => setSellerReferenceFilter(e.target.value)}
-                    placeholder="REF-123, annonce..."
-                    className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-
-                <div className="flex flex-col gap-2">
-                  <label className="text-sm font-medium text-gray-700">Trier par</label>
-                  <select
-                    value={sortOption}
-                    onChange={(e) =>
-                      setSortOption(e.target.value as typeof sortOption)
-                    }
-                    className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="date_desc">Date (plus récentes)</option>
-                    <option value="date_asc">Date (plus anciennes)</option>
-                    <option value="status_asc">Statut (A-Z)</option>
-                    <option value="status_desc">Statut (Z-A)</option>
-                  </select>
-                </div>
-              </div>
-                </div>
-              ) : (
-                <div className="bg-white rounded-xl shadow p-4 mb-6">
-              <div className="grid gap-4 md:grid-cols-3">
-                <div className="flex flex-col gap-2">
-                  <label className="text-sm font-medium text-gray-700">Statut</label>
-                  <select
-                    value={clientStatusFilter ?? ""}
-                    onChange={(e) =>
-                      setClientStatusFilter(e.target.value || null)
-                    }
-                    className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="">Tous les statuts</option>
-                    {clientStatuses.map((status) => (
-                      <option key={status} value={status}>
-                        {statusLabel(status)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-
-                <div className="flex flex-col gap-2">
-                  <label className="text-sm font-medium text-gray-700">Trier par</label>
-                  <select
-                    value={sortOption}
-                    onChange={(e) =>
-                      setSortOption(e.target.value as typeof sortOption)
-                    }
-                    className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="date_desc">Date (plus récentes)</option>
-                    <option value="date_asc">Date (plus anciennes)</option>
-                    <option value="status_asc">Statut (A-Z)</option>
-                    <option value="status_desc">Statut (Z-A)</option>
-                  </select>
-                </div>
-              </div>
-                </div>
-              )}
-
-{displayedOrders.map((order) => (
-  <OrderCard
-    key={order.id}
-    order={order}
-    listing={listingsMap[order.listingId]}
-    isSellerView={isSellerView}
-    statusLabel={statusLabel}
-    statusColor={statusColor}
-    formatAmount={formatAmount}
-    formatOrderDate={formatOrderDate}
-    refetchOrders={refetchOrders}
-  />
-))}
-
-              {activeFilteredOrders.length > PAGE_SIZE && (
-                <div className="flex items-center justify-center gap-2 mt-6">
-              <button
-                onClick={() => handlePageChange(currentPage - 1)}
-                disabled={currentPage === 1}
-                className={`px-4 py-2 rounded-lg border text-sm font-medium transition-colors ${
-                  currentPage === 1
-                    ? "text-gray-400 bg-gray-100 border-gray-200 cursor-not-allowed"
-                    : "bg-white text-gray-700 border-gray-200 hover:bg-blue-50"
-                }`}
-              >
-                Précédent
-              </button>
-
-              {pageNumbers.map((page) => (
-                <button
-                  key={page}
-                  onClick={() => handlePageChange(page)}
-                  className={`w-10 h-10 rounded-lg border text-sm font-semibold transition-colors ${
-                    page === currentPage
-                      ? "bg-blue-600 border-blue-600 text-white shadow"
-                      : "bg-white text-gray-700 border-gray-200 hover:bg-blue-50"
-                  }`}
-                >
-                  {page}
-                </button>
-              ))}
-
-              <button
-                onClick={() => handlePageChange(currentPage + 1)}
-                disabled={currentPage === totalPages}
-                className={`px-4 py-2 rounded-lg border text-sm font-medium transition-colors ${
-                  currentPage === totalPages
-                    ? "text-gray-400 bg-gray-100 border-gray-200 cursor-not-allowed"
-                    : "bg-white text-gray-700 border-gray-200 hover:bg-blue-50"
-                }`}
-              >
-                Suivant
-              </button>
-                </div>
-              )}
-            </>
-          )}
-
-          {isOffersSection && (
-            <>
-              <div className="bg-white rounded-xl shadow p-4 mb-6">
-                <div className="grid gap-4 md:grid-cols-3">
-                  <div className="flex flex-col gap-2">
-                    <label className="text-sm font-medium text-gray-700">
-                      Statut
-                    </label>
-                    <select
-                      value={offerStatusFilter ?? ""}
-                      onChange={(e) =>
-                        setOfferStatusFilter(e.target.value || null)
-                      }
-                      className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="">Tous les statuts</option>
-                      {offerStatuses.map((status) => (
-                        <option key={status} value={status}>
-                          {offerStatusLabel(status)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="flex flex-col gap-2">
-                    <label className="text-sm font-medium text-gray-700">
-                      Trier par
-                    </label>
-                    <select
-                      value={sortOption}
-                      onChange={(e) =>
-                        setSortOption(e.target.value as typeof sortOption)
-                      }
-                      className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="date_desc">Date (plus récentes)</option>
-                      <option value="date_asc">Date (plus anciennes)</option>
-                      <option value="status_asc">Statut (A-Z)</option>
-                      <option value="status_desc">Statut (Z-A)</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-
-{displayedOffers.map((offer) => (
-  <OfferCard
-    key={offer.id}
-    offer={offer}
-    userId={user?.id}
-	isSellerView={isSellerView}   
-    ordersByOffer={ordersByOffer}
-    counterValue={counterValues[offer.id] ?? ""}
-    offerStatusLabel={offerStatusLabel}
-    offerStatusColor={offerStatusColor}
-    formatAmount={formatAmount}
-    onRefetchOrders={refetchOrders}
-    onRefetchOffers={refetchOffers}
-    onCounterChange={(id, value) =>
-      setCounterValues((prev) => ({ ...prev, [id]: value }))
-    }
-  />
-))}
-
-              
-              {offerSorted.length > PAGE_SIZE && (
-                <div className="flex items-center justify-center gap-2 mt-6">
-                  <button
-                    onClick={() => handlePageChange(currentPage - 1)}
-                    disabled={currentPage === 1}
-                    className={`px-4 py-2 rounded-lg border text-sm font-medium transition-colors ${
-                      currentPage === 1
-                        ? "text-gray-400 bg-gray-100 border-gray-200 cursor-not-allowed"
-                        : "bg-white text-gray-700 border-gray-200 hover:bg-blue-50"
-                    }`}
-                  >
-                    Précédent
-                  </button>
-
-                  {pageNumbers.map((page) => (
-                    <button
-                      key={page}
-                      onClick={() => handlePageChange(page)}
-                      className={`w-10 h-10 rounded-lg border text-sm font-semibold transition-colors ${
-                        page === currentPage
-                          ? "bg-blue-600 border-blue-600 text-white shadow"
-                          : "bg-white text-gray-700 border-gray-200 hover:bg-blue-50"
-                      }`}
-                    >
-                      {page}
-                    </button>
-                  ))}
-
-                  <button
-                    onClick={() => handlePageChange(currentPage + 1)}
-                    disabled={currentPage === totalPages}
-                    className={`px-4 py-2 rounded-lg border text-sm font-medium transition-colors ${
-                      currentPage === totalPages
-                        ? "text-gray-400 bg-gray-100 border-gray-200 cursor-not-allowed"
-                        : "bg-white text-gray-700 border-gray-200 hover:bg-blue-50"
-                    }`}
-                  >
-                    Suivant
-                  </button>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </main>
-    </Protected>
+            <Pagination
+              page={offersPagination.page}
+              totalPages={offersPagination.totalPages}
+              onChange={offersPagination.setPage}
+            />
+          </>
+        )}
+      </div>
+    </main>
   );
 }
