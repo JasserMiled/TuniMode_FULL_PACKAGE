@@ -186,14 +186,14 @@ export const cartClient = {
       }
     );
 
-    const payload = await handleResponse<CheckoutClassicResponseRaw>(
+    const response = await handleResponse<CheckoutClassicResponseRaw>(
       res,
       "Impossible de valider la commande"
     );
 
     return {
-      ...payload,
-      items: normalizeCartPayload(payload.items),
+      ...response,
+      items: normalizeCartPayload(response.items),
     };
   },
 
