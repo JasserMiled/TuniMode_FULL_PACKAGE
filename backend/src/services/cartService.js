@@ -208,7 +208,7 @@ const syncCart = async ({ userId, localItems }) =>
         VALUES ($1, $2, $3, $4, $5)
         ON CONFLICT (user_id, variant_id)
         DO UPDATE SET
-          quantity = cart_items.quantity + EXCLUDED.quantity,
+          quantity = EXCLUDED.quantity,
           price = EXCLUDED.price,
           seller_id = EXCLUDED.seller_id,
           updated_at = NOW()
