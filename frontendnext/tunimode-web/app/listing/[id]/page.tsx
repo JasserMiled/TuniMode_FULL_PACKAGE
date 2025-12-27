@@ -281,6 +281,9 @@ useEffect(() => {
           ? [...prev.listings.filter((item) => item.id !== listing.id), listing]
           : prev.listings.filter((item) => item.id !== listing.id),
       }));
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.favorites({ scope: "listings" }),
+      });
       setFavoriteListingOverride(null);
     } catch (err: any) {
       setFavoriteListingOverride(null);
