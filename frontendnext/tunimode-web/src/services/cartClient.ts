@@ -53,6 +53,13 @@ type CheckoutClassicResponse = {
   items: CartItem[];
 };
 
+type CheckoutClassicPayload = {
+  variantIds: number[];
+  deliveryModes?: Record<number, "retrait" | "livraison" | "">;
+  deliveryAddresses?: Record<number, string>;
+  deliveryPhones?: Record<number, string>;
+};
+
 type CheckoutOfferResponse = {
   offer: Record<string, unknown>;
   items: CartItem[];
@@ -163,12 +170,19 @@ export const cartClient = {
     return normalizeCartPayload(data.items);
   },
 
-  async checkoutClassic(variantIds: number[]): Promise<CheckoutClassicResponse> {
+  async checkoutClassic(
+    payload: CheckoutClassicPayload
+  ): Promise<CheckoutClassicResponse> {
     const res = await apiFetch(
       `${API_BASE_URL}/api/cart/checkout/classic`,
       {
         method: "POST",
-        json: { variant_ids: variantIds },
+        json: {
+          variant_ids: payload.variantIds,
+          delivery_modes: payload.deliveryModes,
+          delivery_addresses: payload.deliveryAddresses,
+          delivery_phones: payload.deliveryPhones,
+        },
       }
     );
 

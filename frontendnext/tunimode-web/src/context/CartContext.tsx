@@ -23,7 +23,12 @@ type CartContextValue = {
   }) => Promise<void>;
   updateItemQuantity: (variantId: number, quantity: number) => Promise<void>;
   removeItem: (variantId: number) => Promise<void>;
-  checkoutClassic: (variantIds: number[]) => Promise<void>;
+  checkoutClassic: (payload: {
+    variantIds: number[];
+    deliveryModes?: Record<number, "retrait" | "livraison" | "">;
+    deliveryAddresses?: Record<number, string>;
+    deliveryPhones?: Record<number, string>;
+  }) => Promise<void>;
   checkoutOffer: (variantId: number, offeredPrice: number) => Promise<void>;
   refresh: () => Promise<void>;
 };
@@ -238,11 +243,16 @@ const updateItemQuantity = useCallback(
 
 
   const checkoutClassic = useCallback(
-    async (variantIds: number[]) => {
-      if (!isClient || variantIds.length === 0) return;
+    async (payload: {
+      variantIds: number[];
+      deliveryModes?: Record<number, "retrait" | "livraison" | "">;
+      deliveryAddresses?: Record<number, string>;
+      deliveryPhones?: Record<number, string>;
+    }) => {
+      if (!isClient || payload.variantIds.length === 0) return;
       setLoading(true);
       try {
-        await cartClient.checkoutClassic(variantIds);
+        await cartClient.checkoutClassic(payload);
 
         // ✅ On resynchronise le panier depuis le backend
         await refresh();

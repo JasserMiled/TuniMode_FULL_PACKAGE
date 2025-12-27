@@ -31,6 +31,9 @@ const toPositiveNumber = z.preprocess((val) => {
 
 const checkoutClassicSchema = z.object({
   variant_ids: z.array(toPositiveInt).min(1),
+  delivery_modes: z.record(z.enum(["retrait", "livraison"])).optional(),
+  delivery_addresses: z.record(z.string()).optional(),
+  delivery_phones: z.record(z.string()).optional(),
 });
 
 const checkoutOfferSchema = z.object({
@@ -100,6 +103,9 @@ router.post("/checkout/classic", validate(checkoutClassicSchema), async (req, re
     const result = await checkoutClassic({
       userId: req.user.id,
       variantIds: req.body.variant_ids,
+      deliveryModes: req.body.delivery_modes,
+      deliveryAddresses: req.body.delivery_addresses,
+      deliveryPhones: req.body.delivery_phones,
     });
     res.status(201).json({
       orders: result.orders,

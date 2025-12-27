@@ -62,7 +62,12 @@ export default function CartSummaryPage() {
 
   const handleConfirmCheckout = async () => {
     if (!summary?.selectedVariantIds?.length) return;
-    await checkoutClassic(summary.selectedVariantIds);
+    await checkoutClassic({
+      variantIds: summary.selectedVariantIds,
+      deliveryModes: summary.deliveryModes,
+      deliveryAddresses: summary.deliveryAddresses,
+      deliveryPhones: summary.deliveryPhones,
+    });
     clearCartSummary();
     router.push("/cart");
   };
