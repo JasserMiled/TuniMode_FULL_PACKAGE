@@ -224,7 +224,6 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
         return nextItemsSnapshot;
       });
 
-      setLoading(true);
       try {
         const updated = await cartClient.syncCart(
           nextItemsSnapshot.map((item) => ({
@@ -244,8 +243,6 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
           }
         }
         throw error;
-      } finally {
-        setLoading(false);
       }
     },
     [isClient, syncWithBackend]
