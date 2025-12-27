@@ -32,6 +32,7 @@ const CartContext = createContext<CartContextValue | undefined>(undefined);
 
 const CART_STORAGE_KEY = "tunimode_cart_v1";
 
+
 const readLocalCart = (): Array<{ variantId: number; quantity: number }> => {
   if (typeof window === "undefined") return [];
   const raw = window.localStorage.getItem(CART_STORAGE_KEY);
@@ -71,7 +72,7 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
   const [syncing, setSyncing] = useState(false);
   const hasBootstrapped = useRef(false);
   const retryTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
+ const [updatingVariantId, setUpdatingVariantId] = useState<number | null>(null);
   const isClient = user?.role?.toLowerCase() === "client";
 
   const syncWithBackend = useCallback(
@@ -204,49 +205,37 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
     [isClient]
   );
 
-  const updateItemQuantity = useCallback(
-    async (variantId: number, quantity: number) => {
-      if (!isClient) return;
-      const safeQuantity = Math.max(1, Math.floor(quantity));
-      const now = new Date().toISOString();
-      let nextItemsSnapshot: CartItem[] = [];
+const updateItemQuantity = useCallback(
+  async (variantId: number, quantity: number) => {
+    if (!isClient) return;
 
-      setItems((prev) => {
-        nextItemsSnapshot = prev.map((item) =>
-          item.variantId === variantId
-            ? {
-                ...item,
-                quantity: safeQuantity,
-                updatedAt: now,
-              }
-            : item
-        );
-        return nextItemsSnapshot;
-      });
+    const safeQuantity = Math.max(1, Math.floor(quantity));
+    const now = new Date().toISOString();
 
-      try {
-        const updated = await cartClient.syncCart(
-          nextItemsSnapshot.map((item) => ({
-            variantId: item.variantId,
-            quantity: item.quantity,
-          }))
-        );
-        setItems(updated);
-      } catch (error) {
-        const status = (error as { status?: number })?.status;
-        if (status !== 401 && status !== 403) {
-          if (!retryTimeoutRef.current) {
-            retryTimeoutRef.current = setTimeout(() => {
-              retryTimeoutRef.current = null;
-              void syncWithBackend(readLocalCart());
-            }, 5000);
-          }
-        }
-        throw error;
-      }
-    },
-    [isClient, syncWithBackend]
-  );
+    setUpdatingVariantId(variantId);
+
+    // ✅ Update optimiste
+    setItems((prev) =>
+      prev.map((item) =>
+        item.variantId === variantId
+          ? { ...item, quantity: safeQuantity, updatedAt: now }
+          : item
+      )
+    );
+
+    try {
+      // ✅ Utilise l'API existante
+      await cartClient.syncCart([
+        { variantId, quantity: safeQuantity },
+      ]);
+    } finally {
+      setUpdatingVariantId(null);
+    }
+  },
+  [isClient]
+);
+
+
 
   const checkoutClassic = useCallback(
     async (variantIds: number[]) => {

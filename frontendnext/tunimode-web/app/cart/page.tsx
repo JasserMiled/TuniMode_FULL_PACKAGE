@@ -42,21 +42,41 @@ export default function CartPage() {
     setSelectedVariantIds([]);
   };
 
-  const handleOfferSubmit = async (variantId: number) => {
-    const raw = offerInputs[variantId] ?? "";
-    const offeredPrice = Number(raw);
-    if (!Number.isFinite(offeredPrice) || offeredPrice <= 0) {
-      return;
-    }
-    setSubmittingVariantId(variantId);
-    try {
-      await checkoutOffer(variantId, offeredPrice);
-      setOfferInputs((prev) => ({ ...prev, [variantId]: "" }));
-      setSelectedVariantIds((prev) => prev.filter((id) => id !== variantId));
-    } finally {
-      setSubmittingVariantId(null);
-    }
-  };
+const handleOfferSubmit = async (variantId: number) => {
+  const raw = offerInputs[variantId] ?? "";
+  const offeredPrice = Number(raw);
+
+  const item = items.find((i) => i.variantId === variantId);
+  if (!item) return;
+
+  const totalArticle = item.price * item.quantity;
+  const minOffer = totalArticle * 0.7;
+  const maxOffer = totalArticle;
+
+  if (
+    !Number.isFinite(offeredPrice) ||
+    offeredPrice < minOffer ||
+    offeredPrice > maxOffer
+  ) {
+    alert(
+      `Le prix proposé doit être compris entre ${minOffer.toFixed(
+        2
+      )} TND et ${maxOffer.toFixed(2)} TND`
+    );
+    return;
+  }
+
+  setSubmittingVariantId(variantId);
+  try {
+    await checkoutOffer(variantId, offeredPrice);
+    setOfferInputs((prev) => ({ ...prev, [variantId]: "" }));
+    setSelectedVariantIds((prev) =>
+      prev.filter((id) => id !== variantId)
+    );
+  } finally {
+    setSubmittingVariantId(null);
+  }
+};
 
   if (!user) {
     return (
@@ -116,7 +136,14 @@ export default function CartPage() {
         ) : (
           items.map((item) => {
             const canOffer = item.product.acceptOffers === true;
-
+const totalArticle = item.price * item.quantity;
+const minOffer = totalArticle * 0.7;
+const maxOffer = totalArticle;
+const offeredValue = Number(offerInputs[item.variantId]);
+const isOfferValid =
+  Number.isFinite(offeredValue) &&
+  offeredValue >= minOffer &&
+  offeredValue <= maxOffer;
             return (
               <div
                 key={item.variantId}
@@ -206,43 +233,57 @@ export default function CartPage() {
                     </div>
                   </div>
                 </div>
-                {canOffer && (
-                  <div className="mt-4 flex flex-wrap items-center gap-3">
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="number"
-                        min="1"
-                        step="0.01"
-                        value={offerInputs[item.variantId] ?? ""}
-                        onChange={(event) =>
-                          setOfferInputs((prev) => ({
-                            ...prev,
-                            [item.variantId]: event.target.value,
-                          }))
-                        }
-                        placeholder="Prix proposé"
-                        className="w-32 rounded-md border border-gray-200 px-3 py-2 text-sm"
-                        disabled={selectedVariantIds.length > 0}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => handleOfferSubmit(item.variantId)}
-                        className="rounded-md border border-primary px-3 py-2 text-sm font-medium text-primary transition hover:bg-primary hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-                        disabled={
-                          selectedVariantIds.length > 0 ||
-                          submittingVariantId === item.variantId
-                        }
-                      >
-                        Faire une offre
-                      </button>
-                    </div>
-                    {selectedVariantIds.length > 0 && (
-                      <p className="text-xs text-gray-500">
-                        Terminez la commande classique avant d'envoyer une offre.
-                      </p>
-                    )}
-                  </div>
-                )}
+               
+{canOffer && (
+  <div className="mt-4 flex flex-wrap items-center gap-3">
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center gap-2">
+        <input
+          type="number"
+          step="0.01"
+          min={minOffer.toFixed(2)}
+          max={maxOffer.toFixed(2)}
+          value={offerInputs[item.variantId] ?? ""}
+          onChange={(event) =>
+            setOfferInputs((prev) => ({
+              ...prev,
+              [item.variantId]: event.target.value,
+            }))
+          }
+          placeholder="Prix proposé"
+          className={`w-32 rounded-md border px-3 py-2 text-sm ${
+            offeredValue > 0 && !isOfferValid
+              ? "border-red-500"
+              : "border-gray-200"
+          }`}
+          disabled={selectedVariantIds.length > 0}
+        />
+
+        <button
+          type="button"
+          onClick={() => handleOfferSubmit(item.variantId)}
+          disabled={
+            !isOfferValid ||
+            selectedVariantIds.length > 0 ||
+            submittingVariantId === item.variantId
+          }
+          className="rounded-md border border-primary px-3 py-2 text-sm font-medium text-primary transition hover:bg-primary hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Faire une offre
+        </button>
+      </div>
+
+
+      {/* ℹ️ MESSAGE D’AIDE */}
+      <p className="text-xs text-gray-500">
+        Offre autorisée entre {minOffer.toFixed(2)} TND et{" "}
+        {maxOffer.toFixed(2)} TND
+      </p>
+    </div>
+  </div>
+)}
+
+
               </div>
             );
           })

@@ -369,8 +369,8 @@ const checkoutOffer = async ({ userId, variantId, offeredPrice }) => {
     `
     SELECT ci.id,
            lv.listing_id
-    FROM cart_items
-    JOIN listing_variants lv ON lv.id = ci.variant_id
+FROM cart_items ci
+JOIN listing_variants lv ON lv.id = ci.variant_id
     WHERE ci.user_id = $1 AND ci.variant_id = $2
     `,
     [userId, variantId]
