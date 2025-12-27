@@ -17,12 +17,13 @@ import {
 } from "@/src/services/normalizers";
 
 export type { ColorOption };
+export type CityOption = { id: number; name: string };
 
 export const listingsClient = {
   async fetchListings(params: {
     query?: string;
     gender?: string;
-    city?: string;
+    cityId?: number;
     minPrice?: number;
     maxPrice?: number;
     categoryId?: number;
@@ -35,7 +36,7 @@ export const listingsClient = {
     const queryParams = new URLSearchParams();
     if (params.query) queryParams.set("q", params.query.trim());
     if (params.gender) queryParams.set("gender", params.gender.trim().toLowerCase());
-    if (params.city) queryParams.set("city", params.city.trim());
+    if (params.cityId !== undefined) queryParams.set("city_id", String(params.cityId));
     if (params.minPrice !== undefined) queryParams.set("min_price", String(params.minPrice));
     if (params.maxPrice !== undefined) queryParams.set("max_price", String(params.maxPrice));
     if (params.categoryId !== undefined) queryParams.set("category_id", String(params.categoryId));
@@ -118,7 +119,7 @@ export const listingsClient = {
     colors?: string[];
     condition?: string;
     categoryId?: number;
-    city?: string;
+    cityId?: number | null;
     deliveryAvailable?: boolean;
     acceptOffers?: boolean;
     status?: string;
@@ -134,7 +135,7 @@ export const listingsClient = {
         colors: payload.colors,
         condition: payload.condition,
         category_id: payload.categoryId,
-        city: payload.city,
+        city_id: payload.cityId,
         delivery_available: payload.deliveryAvailable,
         accept_offers: payload.acceptOffers,
         status: payload.status,
@@ -166,7 +167,7 @@ export const listingsClient = {
     colors?: string[];
     condition?: string;
     categoryId?: number;
-    city?: string;
+    cityId?: number | null;
     images?: string[];
     deliveryAvailable?: boolean;
     acceptOffers?: boolean;
@@ -181,7 +182,7 @@ export const listingsClient = {
         colors: payload.colors ?? [],
         condition: payload.condition,
         category_id: payload.categoryId,
-        city: payload.city,
+        city_id: payload.cityId,
         delivery_available: payload.deliveryAvailable ?? false,
         accept_offers: payload.acceptOffers ?? true,
         images: payload.images ?? [],
@@ -217,6 +218,21 @@ export const listingsClient = {
         id: item.id ?? idx,
         name: item.name?.toString() ?? "",
         hex: item.hex_code ?? item.hex ?? null,
+      }))
+      .filter((item) => item.name.trim().length > 0);
+  },
+
+  async fetchCities(): Promise<CityOption[]> {
+    const res = await apiFetch(`${API_BASE_URL}/api/cities`);
+    const data = await handleResponse<Array<{ id?: number; name?: string }>>(
+      res,
+      "Impossible de charger les villes"
+    );
+
+    return data
+      .map((item, idx) => ({
+        id: item.id ?? idx,
+        name: item.name?.toString() ?? "",
       }))
       .filter((item) => item.name.trim().length > 0);
   },

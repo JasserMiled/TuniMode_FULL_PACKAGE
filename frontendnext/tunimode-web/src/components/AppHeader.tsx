@@ -118,7 +118,7 @@ useEffect(() => {
 
   /* ---------------- FILTER NORMALIZATION ---------------- */
   const normalizeSelection = (): QuickFiltersSelection => ({
-    city: lastSearch.city ?? null,
+    cityId: lastSearch.cityId ?? null,
     minPrice: lastSearch.minPrice ?? null,
     maxPrice: lastSearch.maxPrice ?? null,
     categoryId: lastSearch.categoryId ?? null,
@@ -153,7 +153,7 @@ useEffect(() => {
     const filters: SearchFilters = {
       ...lastSearch,
       query: query.trim(),
-      city: selection.city ?? undefined,
+      cityId: selection.cityId ?? undefined,
       minPrice: selection.minPrice ?? undefined,
       maxPrice: selection.maxPrice ?? undefined,
       categoryId: selection.categoryId ?? undefined,

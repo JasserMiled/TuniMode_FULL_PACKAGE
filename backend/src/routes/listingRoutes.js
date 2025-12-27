@@ -72,6 +72,48 @@ const normalizeStringArray = (value) => {
   return [];
 };
 
+const resolveCityName = async ({ cityId, city }, executor = db) => {
+  if (cityId === null || city === null) return null;
+
+  if (cityId !== undefined) {
+    const parsedId = Number(cityId);
+    if (!Number.isFinite(parsedId) || parsedId <= 0) {
+      const err = new Error("Ville invalide.");
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const result = await executor.query("SELECT name FROM cities WHERE id = $1", [
+      parsedId,
+    ]);
+    const cityName = result.rows[0]?.name;
+    if (!cityName) {
+      const err = new Error("Ville introuvable.");
+      err.statusCode = 400;
+      throw err;
+    }
+    return cityName;
+  }
+
+  if (city !== undefined) {
+    const normalizedCity = String(city).trim();
+    if (!normalizedCity) return null;
+    const result = await executor.query(
+      "SELECT name FROM cities WHERE LOWER(name) = LOWER($1)",
+      [normalizedCity]
+    );
+    const cityName = result.rows[0]?.name;
+    if (!cityName) {
+      const err = new Error("Ville introuvable.");
+      err.statusCode = 400;
+      throw err;
+    }
+    return cityName;
+  }
+
+  return null;
+};
+
 const generateSku = (listingId, size, color) => {
   const normalizePart = (value) => {
     if (value === null || value === undefined || value === "") return "UNIQUE";
@@ -116,6 +158,11 @@ const listingCreateSchema = z.object({
   colors: stringArrayInput,
   condition: z.string().trim().min(1),
   category_id: categoryIdSchema,
+  city_id: z.preprocess((val) => {
+    if (val === "" || val === null || val === undefined) return null;
+    const num = Number(val);
+    return Number.isNaN(num) ? val : num;
+  }, z.number().int().positive().nullable().optional()),
   city: z.preprocess((val) => {
     if (val === undefined) return val;
     if (val === null) return null;
@@ -139,7 +186,7 @@ const listingUpdateSchema = listingCreateSchema.partial().extend({
 
 router.get("/", async (req, res) => {
   try {
-    const { q, category_id, city, min_price, max_price, gender } = req.query;
+    const { q, category_id, city, city_id, min_price, max_price, gender } = req.query;
     const { page, limit, offset } = parsePaginationParams(req.query);
   const allowedFields = [
     "id",
@@ -185,10 +232,16 @@ router.get("/", async (req, res) => {
       idx++;
     }
 
-    if (city) {
-      conditions.push(`LOWER(l.city) = $${idx}`);
-      params.push(city.toLowerCase());
-      idx++;
+    if (city_id !== undefined || city !== undefined) {
+      const resolvedCity = await resolveCityName({
+        cityId: city_id !== undefined ? city_id : undefined,
+        city,
+      });
+      if (resolvedCity) {
+        conditions.push(`LOWER(l.city) = $${idx}`);
+        params.push(resolvedCity.toLowerCase());
+        idx++;
+      }
     }
 
     if (min_price) {
@@ -239,7 +292,8 @@ router.get("/", async (req, res) => {
     });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: "Erreur serveur" });
+    const statusCode = err.statusCode || err.status || 500;
+    res.status(statusCode).json({ message: err.message || "Erreur serveur" });
   }
 });
 
@@ -319,6 +373,7 @@ router.post(
         colors,
         condition,
         category_id,
+        city_id,
         city,
         delivery_available,
         accept_offers,
@@ -330,6 +385,10 @@ router.post(
         const parsedSizes = normalizeStringArray(sizes);
         const parsedColors = await normalizeColors(normalizeStringArray(colors));
         const gender = await deriveGenderFromCategory(category_id, client);
+        const resolvedCity = await resolveCityName(
+          { cityId: city_id, city },
+          client
+        );
 
         const countRes = await client.query(
           "SELECT COUNT(*) FROM listings WHERE seller_id = $1",
@@ -361,7 +420,7 @@ router.post(
             gender,
             condition,
             category_id || null,
-            city || null,
+            resolvedCity,
             Boolean(delivery_available),
             accept_offers ?? true,
             referenceCode,
@@ -438,7 +497,8 @@ router.post(
       res.status(201).json(result);
     } catch (err) {
       console.error(err);
-      res.status(500).json({ message: "Erreur serveur" });
+      const statusCode = err.statusCode || err.status || 500;
+      res.status(statusCode).json({ message: err.message || "Erreur serveur" });
     }
   }
 );
@@ -480,6 +540,7 @@ router.put(
         colors,
         condition,
         category_id,
+        city_id,
         city,
         delivery_available,
         accept_offers,
@@ -505,6 +566,15 @@ router.put(
         accept_offers !== undefined ? Boolean(accept_offers) : existing.accept_offers;
 
       const normalizedStatus = status ?? existing.status;
+
+      let resolvedCity = existing.city;
+      if (city_id !== undefined || city !== undefined) {
+        if (city_id === null || city === null) {
+          resolvedCity = null;
+        } else {
+          resolvedCity = await resolveCityName({ cityId: city_id, city });
+        }
+      }
 
       const gender = parsedCategoryId
         ? await deriveGenderFromCategory(parsedCategoryId)
@@ -538,7 +608,7 @@ router.put(
           parsedColors,
           condition ?? existing.condition,
           parsedCategoryId,
-          city ?? existing.city,
+          resolvedCity,
           deliveryAvailable,
           acceptOffers,
           gender,

@@ -83,7 +83,7 @@ const {
   const handleFiltersApplied = (selection: QuickFiltersSelection) => {
     const nextFilters: SearchFilters = {
       ...filters,
-      city: selection.city ?? undefined,
+      cityId: selection.cityId ?? undefined,
       minPrice: selection.minPrice ?? undefined,
       maxPrice: selection.maxPrice ?? undefined,
       categoryId: selection.categoryId ?? undefined,
@@ -115,7 +115,7 @@ const {
         setQueryInput("");
         break;
       case "city":
-        next.city = undefined;
+        next.cityId = undefined;
         break;
       case "price":
         next.minPrice = undefined;
@@ -147,7 +147,7 @@ const {
 
   const quickFiltersSelection: QuickFiltersSelection = useMemo(
     () => ({
-      city: filters.city ?? null,
+      cityId: filters.cityId ?? null,
       minPrice: filters.minPrice ?? null,
       maxPrice: filters.maxPrice ?? null,
       categoryId: filters.categoryId ?? null,
@@ -157,7 +157,7 @@ const {
     }),
     [
       filters.categoryId,
-      filters.city,
+      filters.cityId,
       filters.colors,
       filters.deliveryAvailable,
       filters.maxPrice,
