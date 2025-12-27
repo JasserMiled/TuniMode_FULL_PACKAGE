@@ -56,6 +56,13 @@ CREATE TABLE IF NOT EXISTS colors (
     hex_code VARCHAR(7)
 );
 
+CREATE TABLE IF NOT EXISTS cities (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE
+);
+
+CREATE INDEX IF NOT EXISTS idx_cities_name_lower ON cities ((LOWER(name)));
+
 INSERT INTO colors (name, hex_code) VALUES
     ('Noir', '#000000'),
     ('Blanc', '#FFFFFF'),

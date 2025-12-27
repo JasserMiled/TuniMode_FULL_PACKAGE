@@ -151,6 +151,13 @@ CREATE TABLE colors (
     hex_code VARCHAR(7)
 );
 
+CREATE TABLE cities (
+    id BIGSERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE
+);
+
+CREATE INDEX idx_cities_name_lower ON cities ((LOWER(name)));
+
 CREATE TABLE sizes (
     id BIGSERIAL PRIMARY KEY,
     label VARCHAR(20) NOT NULL UNIQUE
