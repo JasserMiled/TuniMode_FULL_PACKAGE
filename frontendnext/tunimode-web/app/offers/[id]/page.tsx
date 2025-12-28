@@ -18,6 +18,7 @@ import {
   sellerOrdersQueryOptions,
 } from "@/src/services/queries";
 import { sanitizeText } from "@/src/utils/sanitize";
+import { formatAmount } from "@/src/utils/formatters";
 
 export default function OfferDetailPage() {
   const params = useParams<{ id: string }>();
@@ -60,8 +61,6 @@ export default function OfferDetailPage() {
 
   const isLoading = offersQuery.isLoading;
   const offerNotFound = !offer && !isLoading && !combinedError;
-
-  const formatAmount = (value?: number | null) => Number(value ?? 0).toFixed(2);
 
   const offerStatusLabel = (status: string) => {
     switch (status) {
