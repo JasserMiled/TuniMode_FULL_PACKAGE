@@ -6,7 +6,7 @@ import { Listing } from "@/src/models/Listing";
 import ListingCard from "@/src/components/ListingCard";
 import UserRatingLink from "@/src/components/UserRatingLink";
 import { sanitizeText } from "@/src/utils/sanitize";
-import { ordersClient } from "@/src/services/ordersClient";
+import useOrderActions from "@/src/hooks/useOrderActions";
 
 type Props = {
   order: Order;
@@ -34,6 +34,14 @@ export default function OrderContainer({
   refetchOrders,
 }: Props) {
   const router = useRouter();
+  const {
+    updateSellerStatus,
+    cancelOrder,
+    confirmOrderReception,
+    refuseOrderReception,
+  } = useOrderActions({
+    onSuccess: refetchOrders,
+  });
 
   const safeListingTitle = sanitizeText(order.listingTitle);
   const safeClientName = sanitizeText(order.clientName);
@@ -42,14 +50,6 @@ export default function OrderContainer({
   const isOfferOrder = order.orderType === "OFFER_ORDER";
   const referenceTotal = order.defaultTotalAmount ?? order.totalAmount;
   const proposedTotal = order.proposedTotalAmount ?? order.totalAmount;
-  const updateSellerStatus = (status: string) =>
-    ordersClient
-      .updateSellerOrderStatus(order.id, status)
-      .then(() => void refetchOrders());
-  const confirmReception = () =>
-    ordersClient.confirmOrderReception(order.id).then(() => void refetchOrders());
-  const refuseReception = () =>
-    ordersClient.refuseOrderReception(order.id).then(() => void refetchOrders());
 
   return (
     <div
@@ -177,7 +177,7 @@ export default function OrderContainer({
             <button
               onClick={(e) => {
                 e.stopPropagation();
-                ordersClient.cancelOrder(order.id).then(() => void refetchOrders());
+                cancelOrder(order.id);
               }}
               className="mt-3 border border-red-500 text-red-600 px-4 py-2 rounded-lg mx-auto block"
             >
@@ -189,7 +189,7 @@ export default function OrderContainer({
             <button
               onClick={(e) => {
                 e.stopPropagation();
-                confirmReception();
+                confirmOrderReception(order.id);
               }}
               className="mt-3 bg-green-600 text-white px-4 py-2 rounded-lg mx-auto block"
             >
@@ -203,7 +203,7 @@ export default function OrderContainer({
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    confirmReception();
+                    confirmOrderReception(order.id);
                   }}
                   className="bg-green-600 text-white px-3 py-1 rounded-lg"
                 >
@@ -212,7 +212,7 @@ export default function OrderContainer({
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    refuseReception();
+                    refuseOrderReception(order.id);
                   }}
                   className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
                 >
@@ -225,7 +225,7 @@ export default function OrderContainer({
             <button
               onClick={(e) => {
                 e.stopPropagation();
-                refuseReception();
+                refuseOrderReception(order.id);
               }}
               className="mt-3 border border-red-500 text-red-600 px-4 py-2 rounded-lg mx-auto block"
             >
@@ -239,7 +239,7 @@ export default function OrderContainer({
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  updateSellerStatus("confirmed");
+                  updateSellerStatus(order.id, "confirmed");
                 }}
                 className="bg-blue-600 text-white px-3 py-1 rounded-lg"
               >
@@ -249,7 +249,7 @@ export default function OrderContainer({
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  updateSellerStatus("cancelled");
+                  updateSellerStatus(order.id, "cancelled");
                 }}
                 className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
               >
@@ -264,7 +264,7 @@ export default function OrderContainer({
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    updateSellerStatus("shipped");
+                    updateSellerStatus(order.id, "shipped");
                   }}
                   className="bg-purple-600 text-white px-3 py-1 rounded-lg"
                 >
@@ -275,7 +275,7 @@ export default function OrderContainer({
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    updateSellerStatus("ready_for_pickup");
+                    updateSellerStatus(order.id, "ready_for_pickup");
                   }}
                   className="border border-orange-500 text-orange-600 px-3 py-1 rounded-lg"
                 >
@@ -285,7 +285,7 @@ export default function OrderContainer({
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  updateSellerStatus("cancelled");
+                  updateSellerStatus(order.id, "cancelled");
                 }}
                 className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
               >
@@ -299,7 +299,7 @@ export default function OrderContainer({
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  updateSellerStatus("picked_up");
+                  updateSellerStatus(order.id, "picked_up");
                 }}
                 className="bg-teal-600 text-white px-3 py-1 rounded-lg"
               >
@@ -308,7 +308,7 @@ export default function OrderContainer({
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  updateSellerStatus("cancelled");
+                  updateSellerStatus(order.id, "cancelled");
                 }}
                 className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
               >
@@ -322,7 +322,7 @@ export default function OrderContainer({
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  updateSellerStatus("completed");
+                  updateSellerStatus(order.id, "completed");
                 }}
                 className="bg-emerald-600 text-white px-3 py-1 rounded-lg"
               >
@@ -336,7 +336,7 @@ export default function OrderContainer({
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  updateSellerStatus("delivered");
+                  updateSellerStatus(order.id, "delivered");
                 }}
                 className="bg-indigo-600 text-white px-3 py-1 rounded-lg"
               >
@@ -351,7 +351,7 @@ export default function OrderContainer({
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    updateSellerStatus("receipt_refused");
+                    updateSellerStatus(order.id, "receipt_refused");
                   }}
                   className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
                 >
@@ -365,7 +365,7 @@ export default function OrderContainer({
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  updateSellerStatus("completed");
+                  updateSellerStatus(order.id, "completed");
                 }}
                 className="bg-emerald-600 text-white px-3 py-1 rounded-lg"
               >
@@ -374,7 +374,7 @@ export default function OrderContainer({
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  updateSellerStatus("receipt_refused");
+                  updateSellerStatus(order.id, "receipt_refused");
                 }}
                 className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
               >

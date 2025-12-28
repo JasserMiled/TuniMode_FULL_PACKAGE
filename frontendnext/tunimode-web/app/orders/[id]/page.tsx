@@ -12,7 +12,6 @@ import AppHeader from "@/src/components/AppHeader";
 import { Review } from "@/src/models/Review";
 import UserRatingLink from "@/src/components/UserRatingLink";
 import RatingStars from "@/src/components/RatingStars";
-import { ordersClient } from "@/src/services/ordersClient";
 import { reviewsClient } from "@/src/services/reviewsClient";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -24,6 +23,7 @@ import {
 import { queryKeys } from "@/src/services/queryKeys";
 import { sanitizeText } from "@/src/utils/sanitize";
 import { formatAmount } from "@/src/utils/formatters";
+import useOrderActions from "@/src/hooks/useOrderActions";
 
 export default function OrderDetailPage() {
   type ListingWithReviews = Listing & {
@@ -150,39 +150,15 @@ export default function OrderDetailPage() {
     }
   };
 
-  const updateSellerStatus = async (status: string) => {
-    if (!order) return;
-    try {
-      await ordersClient.updateSellerOrderStatus(order.id, status);
-      await refetchOrders();
-    } catch (e) {
-      setError(extractError(e));
-    }
-  };
-
-  const cancelClientOrder = async () => {
-    if (!order) return;
-    try {
-      await ordersClient.cancelOrder(order.id);
-      await refetchOrders();
-    } catch (e) {
-      setError(extractError(e));
-    }
-  };
-
-  const clientReceptionAction = async (action: "receive" | "refuse") => {
-    if (!order) return;
-    try {
-      if (action === "receive") {
-        await ordersClient.confirmOrderReception(order.id);
-      } else {
-        await ordersClient.refuseOrderReception(order.id);
-      }
-      await refetchOrders();
-    } catch (e) {
-      setError(extractError(e));
-    }
-  };
+  const {
+    updateSellerStatus,
+    cancelOrder,
+    confirmOrderReception,
+    refuseOrderReception,
+  } = useOrderActions({
+    onSuccess: refetchOrders,
+    onError: (error) => setError(extractError(error)),
+  });
 
 const renderActions = () => {
   if (!order || !user?.role) return null;
@@ -202,13 +178,13 @@ const renderActions = () => {
         return (
           <Wrapper>
             <button
-              onClick={() => updateSellerStatus("confirmed")}
+              onClick={() => order && updateSellerStatus(order.id, "confirmed")}
               className="w-full bg-blue-600 text-white px-3 py-1.5 rounded-lg"
             >
               Confirmer
             </button>
             <button
-              onClick={() => updateSellerStatus("cancelled")}
+              onClick={() => order && updateSellerStatus(order.id, "cancelled")}
               className="w-full border border-red-500 text-red-600 px-3 py-1.5 rounded-lg"
             >
               Annuler
@@ -221,7 +197,7 @@ const renderActions = () => {
           <Wrapper>
             {order.receptionMode === "livraison" && (
               <button
-                onClick={() => updateSellerStatus("shipped")}
+                onClick={() => order && updateSellerStatus(order.id, "shipped")}
                 className="w-full bg-purple-600 text-white px-3 py-1.5 rounded-lg"
               >
                 Marquer expédiée
@@ -230,7 +206,9 @@ const renderActions = () => {
 
             {order.receptionMode === "retrait" && (
               <button
-                onClick={() => updateSellerStatus("ready_for_pickup")}
+                onClick={() =>
+                  order && updateSellerStatus(order.id, "ready_for_pickup")
+                }
                 className="w-full border border-orange-500 text-orange-600 px-3 py-1.5 rounded-lg"
               >
                 Mettre à retirer
@@ -238,7 +216,7 @@ const renderActions = () => {
             )}
 
             <button
-              onClick={() => updateSellerStatus("cancelled")}
+              onClick={() => order && updateSellerStatus(order.id, "cancelled")}
               className="w-full border border-red-500 text-red-600 px-3 py-1.5 rounded-lg"
             >
               Annuler
@@ -250,7 +228,7 @@ const renderActions = () => {
         return (
           <Wrapper>
             <button
-              onClick={() => updateSellerStatus("delivered")}
+              onClick={() => order && updateSellerStatus(order.id, "delivered")}
               className="w-full bg-indigo-600 text-white px-3 py-1.5 rounded-lg"
             >
               Marquer livrée
@@ -263,7 +241,9 @@ const renderActions = () => {
         return (
           <Wrapper>
             <button
-              onClick={() => updateSellerStatus("receipt_refused")}
+              onClick={() =>
+                order && updateSellerStatus(order.id, "receipt_refused")
+              }
               className="w-full border border-red-500 text-red-600 px-3 py-1.5 rounded-lg"
             >
               Refus de réception
@@ -275,14 +255,14 @@ const renderActions = () => {
         return (
           <Wrapper>
             <button
-              onClick={() => updateSellerStatus("picked_up")}
+              onClick={() => order && updateSellerStatus(order.id, "picked_up")}
               className="w-full bg-teal-600 text-white px-3 py-1.5 rounded-lg"
             >
               Marquer retirée
             </button>
 
             <button
-              onClick={() => updateSellerStatus("cancelled")}
+              onClick={() => order && updateSellerStatus(order.id, "cancelled")}
               className="w-full border border-red-500 text-red-600 px-3 py-1.5 rounded-lg"
             >
               Annuler
@@ -294,7 +274,7 @@ const renderActions = () => {
         return (
           <Wrapper>
             <button
-              onClick={() => updateSellerStatus("completed")}
+              onClick={() => order && updateSellerStatus(order.id, "completed")}
               className="w-full bg-emerald-600 text-white px-3 py-1.5 rounded-lg"
             >
               Terminer
@@ -306,13 +286,15 @@ const renderActions = () => {
         return (
           <Wrapper>
             <button
-              onClick={() => updateSellerStatus("completed")}
+              onClick={() => order && updateSellerStatus(order.id, "completed")}
               className="w-full bg-emerald-600 text-white px-3 py-1.5 rounded-lg"
             >
               Terminer
             </button>
             <button
-              onClick={() => updateSellerStatus("receipt_refused")}
+              onClick={() =>
+                order && updateSellerStatus(order.id, "receipt_refused")
+              }
               className="w-full border border-red-500 text-red-600 px-3 py-1.5 rounded-lg"
             >
               Refus de réception
@@ -334,7 +316,7 @@ const renderActions = () => {
         return (
           <Wrapper>
             <button
-              onClick={cancelClientOrder}
+              onClick={() => order && cancelOrder(order.id)}
               className="w-full border border-red-500 text-red-600 px-3 py-1.5 rounded-lg"
             >
               Annuler la commande
@@ -346,7 +328,7 @@ const renderActions = () => {
         return (
           <Wrapper>
             <button
-              onClick={() => clientReceptionAction("receive")}
+              onClick={() => order && confirmOrderReception(order.id)}
               className="w-full bg-green-600 text-white px-3 py-1.5 rounded-lg"
             >
               Confirmer la réception
@@ -359,13 +341,13 @@ const renderActions = () => {
         return (
           <Wrapper>
             <button
-              onClick={() => clientReceptionAction("receive")}
+              onClick={() => order && confirmOrderReception(order.id)}
               className="w-full bg-green-600 text-white px-3 py-1.5 rounded-lg"
             >
               Confirmer la réception
             </button>
             <button
-              onClick={() => clientReceptionAction("refuse")}
+              onClick={() => order && refuseOrderReception(order.id)}
               className="w-full border border-red-500 text-red-600 px-3 py-1.5 rounded-lg"
             >
               Refuser la réception
@@ -377,7 +359,7 @@ const renderActions = () => {
         return (
           <Wrapper>
             <button
-              onClick={() => clientReceptionAction("refuse")}
+              onClick={() => order && refuseOrderReception(order.id)}
               className="w-full border border-red-500 text-red-600 px-3 py-1.5 rounded-lg"
             >
               Refuser la réception
