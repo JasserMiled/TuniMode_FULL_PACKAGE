@@ -6,6 +6,7 @@ import { Order } from "@/src/models/Order";
 import ListingCard from "@/src/components/ListingCard";
 import UserRatingLink from "@/src/components/UserRatingLink";
 import { sanitizeText } from "@/src/utils/sanitize";
+import { formatOrderDate } from "@/src/utils/formatters";
 import { offersClient } from "@/src/services/offersClient";
 
 type Props = {
@@ -44,17 +45,6 @@ export default function OfferCard({
   const router = useRouter();
 
   /* ---------------- HELPERS (COMME OrderContainer) ---------------- */
-
-  const formatDate = (value?: string | null) => {
-    if (!value) return "Date inconnue";
-    const parsed = new Date(value);
-    if (Number.isNaN(parsed.getTime())) return "Date inconnue";
-    return new Intl.DateTimeFormat("fr-FR", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    }).format(parsed);
-  };
 
   const safeProductTitle = sanitizeText(offer.product.title);
   const safeBuyerName = sanitizeText(offer.buyerName);
@@ -164,7 +154,7 @@ const waitingLabel =
 
           {/* DATE */}
           <p className="text-sm text-gray-600 mt-1">
-            Date de commande : {formatDate(offer.createdAt)}
+            Date de commande : {formatOrderDate(offer.createdAt)}
           </p>
 
           {/* MODE */}

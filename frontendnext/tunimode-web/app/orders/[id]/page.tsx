@@ -23,6 +23,7 @@ import {
 } from "@/src/services/queries";
 import { queryKeys } from "@/src/services/queryKeys";
 import { sanitizeText } from "@/src/utils/sanitize";
+import { formatAmount } from "@/src/utils/formatters";
 
 export default function OrderDetailPage() {
   type ListingWithReviews = Listing & {
@@ -148,8 +149,6 @@ export default function OrderDetailPage() {
       default: return "bg-orange-100 text-orange-700";
     }
   };
-
-  const formatAmount = (value?: number | null) => Number(value ?? 0).toFixed(2);
 
   const updateSellerStatus = async (status: string) => {
     if (!order) return;
