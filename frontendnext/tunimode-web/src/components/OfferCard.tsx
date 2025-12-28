@@ -7,7 +7,7 @@ import ListingCard from "@/src/components/ListingCard";
 import UserRatingLink from "@/src/components/UserRatingLink";
 import { sanitizeText } from "@/src/utils/sanitize";
 import { formatOrderDate } from "@/src/utils/formatters";
-import { offersClient } from "@/src/services/offersClient";
+import useOfferActions from "@/src/hooks/useOfferActions";
 
 type Props = {
   offer: Offer;
@@ -43,6 +43,11 @@ export default function OfferCard({
   onCounterChange,
 }: Props) {
   const router = useRouter();
+  const { confirmOffer, acceptOffer, rejectOffer, counterOffer } =
+    useOfferActions({
+      onRefetchOrders,
+      onRefetchOffers,
+    });
 
   /* ---------------- HELPERS (COMME OrderContainer) ---------------- */
 
@@ -183,11 +188,7 @@ const waitingLabel =
     <button
       onClick={(e) => {
         e.stopPropagation();
-        offersClient
-          .confirmOffer(offer.id)
-          .then(() =>
-            Promise.all([onRefetchOrders(), onRefetchOffers()])
-          );
+        confirmOffer(offer.id);
       }}
       className="bg-emerald-600 text-white px-3 py-1 rounded-lg"
     >
@@ -201,9 +202,7 @@ const waitingLabel =
       <button
         onClick={(e) => {
           e.stopPropagation();
-          offersClient
-            .acceptOffer(offer.id)
-            .then(() => onRefetchOffers());
+          acceptOffer(offer.id);
         }}
         className="bg-blue-600 text-white px-3 py-1 rounded-lg"
       >
@@ -213,9 +212,7 @@ const waitingLabel =
       <button
         onClick={(e) => {
           e.stopPropagation();
-          offersClient
-            .rejectOffer(offer.id)
-            .then(() => onRefetchOffers());
+          rejectOffer(offer.id);
         }}
         className="border border-red-500 text-red-600 px-3 py-1 rounded-lg"
       >
@@ -256,9 +253,7 @@ const waitingLabel =
         const nextValue = Number(counterValue);
         if (!Number.isFinite(nextValue) || nextValue <= 0) return;
 
-        offersClient
-          .counterOffer(offer.id, nextValue)
-          .then(() => onRefetchOffers());
+        counterOffer(offer.id, nextValue);
       }}
       className="border border-blue-500 text-blue-600 px-3 py-1 rounded-lg"
     >

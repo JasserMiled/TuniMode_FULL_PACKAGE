@@ -4,7 +4,7 @@ import { useEffect, useState, KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/src/components/Button";
 import RatingStars from "@/src/components/RatingStars";
-import { authClient } from "@/src/services/authClient";
+import useUserProfile from "@/src/hooks/useUserProfile";
 import { sanitizeText } from "@/src/utils/sanitize";
 import { Cog6ToothIcon } from "@heroicons/react/24/solid";
 
@@ -39,16 +39,17 @@ export default function ClientCard({
   const [clientReviews, setClientReviews] = useState<number>(reviewsCount);
   const [clientAddress, setClientAddress] = useState<string>(sanitizeText(address));
 
+  const profile = useUserProfile({ userId: clientId });
+
   /* Fetch profile */
   useEffect(() => {
-    authClient.fetchUserProfile(clientId).then((profile) => {
-      setClientName(sanitizeText(profile.name));
-      setClientAvatar(profile.avatarUrl ?? null);
-      setClientRating(profile.rating ?? null);
-      setClientReviews(profile.reviewsCount ?? 0);
-      setClientAddress(sanitizeText(profile.address));
-    });
-  }, [clientId]);
+    if (!profile) return;
+    setClientName(sanitizeText(profile.name));
+    setClientAvatar(profile.avatarUrl ?? null);
+    setClientRating(profile.rating ?? null);
+    setClientReviews(profile.reviewsCount ?? 0);
+    setClientAddress(sanitizeText(profile.address));
+  }, [profile]);
 
   /* Sync props updates */
   useEffect(() => {

@@ -4,7 +4,7 @@ import { useEffect, useState, MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 
 import RatingStars from "@/src/components/RatingStars";
-import { authClient } from "@/src/services/authClient";
+import useUserProfile from "@/src/hooks/useUserProfile";
 
 type Props = {
   userId: number;
@@ -19,13 +19,14 @@ export default function UserRatingLink({ userId, fallbackName, className }: Prop
   const [rating, setRating] = useState<number | null>(null);
   const [reviewsCount, setReviewsCount] = useState<number>(0);
 
+  const profile = useUserProfile({ userId });
+
   useEffect(() => {
-    authClient.fetchUserProfile(userId).then((profile) => {
-      setName(profile.name);
-      setRating(profile.rating ?? null);
-      setReviewsCount(profile.reviewsCount ?? 0);
-    });
-  }, [userId]);
+    if (!profile) return;
+    setName(profile.name);
+    setRating(profile.rating ?? null);
+    setReviewsCount(profile.reviewsCount ?? 0);
+  }, [profile]);
 
   const handleClick = (event: MouseEvent) => {
     event.stopPropagation();
