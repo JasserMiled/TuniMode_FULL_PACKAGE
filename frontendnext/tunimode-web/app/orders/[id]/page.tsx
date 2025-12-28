@@ -22,7 +22,8 @@ import {
 } from "@/src/services/queries";
 import { queryKeys } from "@/src/services/queryKeys";
 import { sanitizeText } from "@/src/utils/sanitize";
-import { formatAmount } from "@/src/utils/formatters";
+import { formatAmount, formatOrderDate } from "@/src/utils/formatters";
+import { getOrderStatusColor, getOrderStatusLabel } from "@/src/utils/orderStatus";
 import useOrderActions from "@/src/hooks/useOrderActions";
 
 export default function OrderDetailPage() {
@@ -109,46 +110,6 @@ export default function OrderDetailPage() {
   const reviewsError =
     reviewsErrorMessage ??
     (reviewsQuery.error ? extractError(reviewsQuery.error) : null);
-
-  const statusLabel = (status: string) => {
-    switch (status) {
-      case "confirmed": return "Confirmée";
-      case "shipped": return "Expédiée";
-      case "delivered":
-      case "delivred":
-        return "Livrée";
-      case "ready_for_pickup": return "À retirer";
-      case "picked_up": return "Retirée";
-      case "received": return "Reçue";
-      case "completed": return "Terminée";
-      case "cancelled": return "Annulée";
-      case "refused": return "Refusée";
-      case "receipt_refused":
-      case "reception_refused":
-        return "Réception refusée";
-      default: return "En attente";
-    }
-  };
-
-  const statusColor = (status: string) => {
-    switch (status) {
-      case "confirmed": return "bg-blue-100 text-blue-700";
-      case "shipped": return "bg-purple-100 text-purple-700";
-      case "delivered":
-      case "delivred":
-        return "bg-indigo-100 text-indigo-700";
-      case "ready_for_pickup": return "bg-orange-100 text-orange-700";
-      case "picked_up": return "bg-teal-100 text-teal-700";
-      case "received": return "bg-green-100 text-green-700";
-      case "completed": return "bg-emerald-100 text-emerald-700";
-      case "cancelled":
-      case "refused":
-      case "receipt_refused":
-      case "reception_refused":
-        return "bg-red-100 text-red-700";
-      default: return "bg-orange-100 text-orange-700";
-    }
-  };
 
   const {
     updateSellerStatus,
@@ -407,7 +368,7 @@ const renderActions = () => {
   const referenceTotal = order?.defaultTotalAmount ?? order?.totalAmount ?? 0;
   const proposedTotal = order?.proposedTotalAmount ?? order?.totalAmount ?? 0;
   const formattedOrderDate = order?.createdAt
-    ? new Date(order.createdAt).toLocaleDateString("fr-FR")
+    ? formatOrderDate(order.createdAt)
     : null;
   const sellerReviewsCount = listing?.sellerReviewsCount ?? 0;
   const getInitials = (name?: string | null) => {
@@ -518,11 +479,11 @@ const sellerRating = listing?.sellerRating ?? 0;
                         Statut :
                       </span>
                       <span
-                        className={`px-3 py-1 rounded-full text-xs font-semibold ${statusColor(
+                        className={`px-3 py-1 rounded-full text-xs font-semibold ${getOrderStatusColor(
                           order.status
                         )}`}
                       >
-                        {statusLabel(order.status)}
+                        {getOrderStatusLabel(order.status)}
                       </span>
                       {isOfferOrder && (
                         <span className="ml-3 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">
