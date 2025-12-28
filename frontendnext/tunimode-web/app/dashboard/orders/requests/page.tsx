@@ -15,7 +15,9 @@ export default function OrderRequestsPage() {
     ordersQuery.error instanceof Error ? ordersQuery.error.message : null;
 
   const { updateSellerStatus } = useOrderActions({
-    onSuccess: ordersQuery.refetch,
+    onSuccess: () => {
+      void ordersQuery.refetch();
+    },
     onError: (error) =>
       setError(error instanceof Error ? error.message : String(error)),
   });
