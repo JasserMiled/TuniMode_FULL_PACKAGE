@@ -1,5 +1,7 @@
 "use client";
 
+import { readJson, removeStoredItem, writeJson } from "@/src/utils/storage";
+
 export type CartSummaryData = {
   selectedVariantIds: number[];
   deliveryModes: Record<number, "retrait" | "livraison" | "">;
@@ -10,27 +12,15 @@ export type CartSummaryData = {
 const CART_SUMMARY_STORAGE_KEY = "tunimode_cart_summary_v1";
 
 export const readCartSummary = (): CartSummaryData | null => {
-  if (typeof window === "undefined") return null;
-  const raw = window.sessionStorage.getItem(CART_SUMMARY_STORAGE_KEY);
-  if (!raw) return null;
-  try {
-    const data = JSON.parse(raw) as CartSummaryData;
-    if (!Array.isArray(data?.selectedVariantIds)) return null;
-    return data;
-  } catch {
-    return null;
-  }
+  const data = readJson<CartSummaryData>(CART_SUMMARY_STORAGE_KEY, "session");
+  if (!Array.isArray(data?.selectedVariantIds)) return null;
+  return data;
 };
 
 export const writeCartSummary = (data: CartSummaryData) => {
-  if (typeof window === "undefined") return;
-  window.sessionStorage.setItem(
-    CART_SUMMARY_STORAGE_KEY,
-    JSON.stringify(data)
-  );
+  writeJson(CART_SUMMARY_STORAGE_KEY, "session", data);
 };
 
 export const clearCartSummary = () => {
-  if (typeof window === "undefined") return;
-  window.sessionStorage.removeItem(CART_SUMMARY_STORAGE_KEY);
+  removeStoredItem(CART_SUMMARY_STORAGE_KEY, "session");
 };

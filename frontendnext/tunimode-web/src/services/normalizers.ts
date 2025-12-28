@@ -26,7 +26,6 @@ export const normalizeImageUrl = (url?: string | null) => {
   return trimmed;
 };
 
-
 export const resolveImageUrl = (url?: string | null) => normalizeImageUrl(url);
 
 type ImageLike = { url?: string | null } | string;
@@ -187,69 +186,67 @@ export const normalizeListing = (listing: ListingLike): Listing => {
     .filter((variant) => Number.isInteger(variant.id) && variant.id > 0);
 
   return {
-  id: listing.id ?? listing.listing_id ?? 0,
+    id: listing.id ?? listing.listing_id ?? 0,
 
-  sellerId,
-  userId: sellerId,
+    sellerId,
+    userId: sellerId,
 
-  title: listing.title ?? "",
+    title: listing.title ?? "",
 
-  description: listing.description ?? null,
-  gender: listing.gender ?? null,
-  condition: listing.condition ?? null,
-  city: listing.city ?? null,
+    description: listing.description ?? null,
+    gender: listing.gender ?? null,
+    condition: listing.condition ?? null,
+    city: listing.city ?? null,
 
-  createdAt:
-    listing.createdAt ??
-    (listing as { created_at?: string | null }).created_at ??
-    null,
+    createdAt:
+      listing.createdAt ??
+      (listing as { created_at?: string | null }).created_at ??
+      null,
 
-  price: listing.price ?? 0,
-  sizes: listing.sizes ?? [],
-  colors: listing.colors ?? [],
+    price: listing.price ?? 0,
+    sizes: listing.sizes ?? [],
+    colors: listing.colors ?? [],
 
-  categoryId:
-    listing.categoryId ??
-    (listing as { category_id?: number | null }).category_id ??
-    null,
+    categoryId:
+      listing.categoryId ??
+      (listing as { category_id?: number | null }).category_id ??
+      null,
 
-  deliveryAvailable:
-    listing.deliveryAvailable ?? listing.delivery_available ?? false,
+    deliveryAvailable:
+      listing.deliveryAvailable ?? listing.delivery_available ?? false,
 
-  acceptOffers: Boolean(
-    listing.acceptOffers ?? listing.accept_offers ?? false
-  ),
+    acceptOffers: Boolean(listing.acceptOffers ?? listing.accept_offers ?? false),
 
-  categoryName:
-    listing.categoryName ??
-    (listing as { category_name?: string | null }).category_name ??
-    null,
+    categoryName:
+      listing.categoryName ??
+      (listing as { category_name?: string | null }).category_name ??
+      null,
 
-  sellerName:
-    listing.sellerName ??
-    (listing as { seller_name?: string | null }).seller_name ??
-    null,
+    sellerName:
+      listing.sellerName ??
+      (listing as { seller_name?: string | null }).seller_name ??
+      null,
 
-  sellerRating: listing.sellerRating ?? null,          // ✅ FIX
-  sellerReviewsCount: listing.sellerReviewsCount ?? null, // ✅ FIX
+    sellerRating: listing.sellerRating ?? null,
+    sellerReviewsCount: listing.sellerReviewsCount ?? null,
 
-  status: listing.status ?? null,
+    status: listing.status ?? null,
 
-  isDeleted:
-    listing.isDeleted ??
-    listing.is_deleted ??
-    (listing.status ? listing.status === "deleted" : false),
+    isDeleted:
+      listing.isDeleted ??
+      listing.is_deleted ??
+      (listing.status ? listing.status === "deleted" : false),
 
-  referenceCode:
-    listing.referenceCode ??
-    (listing as { reference_code?: string | null }).reference_code ??
-    null,
+    referenceCode:
+      listing.referenceCode ??
+      (listing as { reference_code?: string | null }).reference_code ??
+      null,
 
-  imageUrl: primaryImage ?? imageUrls[0] ?? "",
-  imageUrls,
+    imageUrl: primaryImage ?? imageUrls[0] ?? "",
+    imageUrls,
 
-  variants,
-};
+    variants,
+  };
 };
 
 export type OrderLike = Partial<Order> & {
@@ -293,7 +290,7 @@ export const normalizeOffer = (offer: OfferLike): Offer => ({
   productId: toNumberOr(offer.productId ?? offer.product_id, 0) ?? 0,
   buyerId: toNumberOr(offer.buyerId ?? offer.buyer_id, 0) ?? 0,
   sellerId: toNumberOr(offer.sellerId ?? offer.seller_id, 0) ?? 0,
-    quantity: toNumberOr(offer.quantity, 1) ?? 1, 
+  quantity: toNumberOr(offer.quantity, 1) ?? 1,
   status: offer.status ?? "OFFER_SUBMITTED",
   lastPrice: Number(offer.lastPrice ?? offer.last_price ?? 0),
   lastSenderId:
