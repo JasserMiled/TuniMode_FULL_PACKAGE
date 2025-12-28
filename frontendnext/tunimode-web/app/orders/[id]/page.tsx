@@ -84,11 +84,12 @@ export default function OrderDetailPage() {
   );
   const orderNotFound = !order && !loadingOrders && !combinedError;
 
-  const refetchOrders = () =>
-    Promise.all([
+  const refetchOrders = () => {
+    void Promise.all([
       sellerOrdersQuery.refetch(),
       clientOrdersQuery.refetch(),
     ]);
+  };
 
   const listingQuery = useQuery({
     ...listingDetailQueryOptions(order?.listingId ?? null),
