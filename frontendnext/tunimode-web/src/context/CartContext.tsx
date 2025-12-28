@@ -12,6 +12,7 @@ import {
 import { CartItem } from "@/src/models/CartItem";
 import { cartClient } from "@/src/services/cartClient";
 import { useAuth } from "@/src/context/AuthContext";
+import { readJson, removeStoredItem, writeJson } from "@/src/utils/storage";
 
 type CartContextValue = {
   items: CartItem[];
@@ -37,37 +38,28 @@ const CartContext = createContext<CartContextValue | undefined>(undefined);
 
 const CART_STORAGE_KEY = "tunimode_cart_v1";
 
-
 const readLocalCart = (): Array<{ variantId: number; quantity: number }> => {
-  if (typeof window === "undefined") return [];
-  const raw = window.localStorage.getItem(CART_STORAGE_KEY);
-  if (!raw) return [];
-  try {
-    const data = JSON.parse(raw) as Array<{
-      variantId: number;
-      quantity: number;
-    }>;
-    if (!Array.isArray(data)) return [];
-    return data.filter(
-      (item) => Number.isInteger(item.variantId) && item.variantId > 0
-    );
-  } catch {
-    return [];
-  }
+  const data =
+    readJson<Array<{ variantId: number; quantity: number }>>(
+      CART_STORAGE_KEY,
+      "local"
+    ) ?? [];
+  if (!Array.isArray(data)) return [];
+  return data.filter(
+    (item) => Number.isInteger(item.variantId) && item.variantId > 0
+  );
 };
 
 const writeLocalCart = (items: CartItem[]) => {
-  if (typeof window === "undefined") return;
   const payload = items.map((item) => ({
     variantId: item.variantId,
     quantity: item.quantity,
   }));
-  window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(payload));
+  writeJson(CART_STORAGE_KEY, "local", payload);
 };
 
 const clearLocalCart = () => {
-  if (typeof window === "undefined") return;
-  window.localStorage.removeItem(CART_STORAGE_KEY);
+  removeStoredItem(CART_STORAGE_KEY, "local");
 };
 
 export const CartProvider = ({ children }: { children: React.ReactNode }) => {
@@ -77,7 +69,6 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
   const [syncing, setSyncing] = useState(false);
   const hasBootstrapped = useRef(false);
   const retryTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
- const [updatingVariantId, setUpdatingVariantId] = useState<number | null>(null);
   const isClient = user?.role?.toLowerCase() === "client";
 
   const syncWithBackend = useCallback(
@@ -210,37 +201,27 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
     [isClient]
   );
 
-const updateItemQuantity = useCallback(
-  async (variantId: number, quantity: number) => {
-    if (!isClient) return;
+  const updateItemQuantity = useCallback(
+    async (variantId: number, quantity: number) => {
+      if (!isClient) return;
 
-    const safeQuantity = Math.max(1, Math.floor(quantity));
-    const now = new Date().toISOString();
+      const safeQuantity = Math.max(1, Math.floor(quantity));
+      const now = new Date().toISOString();
 
-    setUpdatingVariantId(variantId);
+      // ✅ Update optimiste
+      setItems((prev) =>
+        prev.map((item) =>
+          item.variantId === variantId
+            ? { ...item, quantity: safeQuantity, updatedAt: now }
+            : item
+        )
+      );
 
-    // ✅ Update optimiste
-    setItems((prev) =>
-      prev.map((item) =>
-        item.variantId === variantId
-          ? { ...item, quantity: safeQuantity, updatedAt: now }
-          : item
-      )
-    );
-
-    try {
       // ✅ Utilise l'API existante
-      await cartClient.syncCart([
-        { variantId, quantity: safeQuantity },
-      ]);
-    } finally {
-      setUpdatingVariantId(null);
-    }
-  },
-  [isClient]
-);
-
-
+      await cartClient.syncCart([{ variantId, quantity: safeQuantity }]);
+    },
+    [isClient]
+  );
 
   const checkoutClassic = useCallback(
     async (payload: {

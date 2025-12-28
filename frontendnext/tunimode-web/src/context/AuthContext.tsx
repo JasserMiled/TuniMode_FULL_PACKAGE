@@ -1,6 +1,13 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { User } from "@/src/models/User";
 import { authClient } from "@/src/services/authClient";
 import { API_BASE_URL, fetchCsrfToken } from "@/src/services/httpClient";
@@ -97,7 +104,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           const payload = (await res.json()) as { user?: User };
           if (payload.user) {
             const normalized = normalizeUser(payload.user);
-			console.log("AUTH BOOTSTRAP → avatarUrl =", normalized.avatarUrl);
             setUser(normalized);
           }
         } else {
