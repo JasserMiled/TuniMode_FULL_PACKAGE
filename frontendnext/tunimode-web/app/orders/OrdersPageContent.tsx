@@ -17,10 +17,7 @@ import { Pagination } from "./components/Pagination";
 import { SellerOrdersFilters } from "./components/SellerOrdersFilters";
 import { ClientOrdersFilters } from "./components/ClientOrdersFilters";
 import { OffersFilters } from "./components/OffersFilters";
-import {
-  getOrderStatusLabel,
-  getOrderStatusColor,
-} from "./utils/orderStatus";
+import { getOrderStatusLabel, getOrderStatusColor } from "@/src/utils/orderStatus";
 import {
   getOfferStatusLabel,
   getOfferStatusColor,
