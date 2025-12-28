@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { Order } from "@/src/models/Order";
 import { Protected } from "@/src/components/app/Protected";
-import { ordersClient } from "@/src/services/ordersClient";
 import { useQuery } from "@tanstack/react-query";
 import { sellerOrdersQueryOptions } from "@/src/services/queries";
+import useOrderActions from "@/src/hooks/useOrderActions";
 
 export default function OrderRequestsPage() {
   const [error, setError] = useState<string | null>(null);
@@ -14,11 +14,11 @@ export default function OrderRequestsPage() {
   const fetchError =
     ordersQuery.error instanceof Error ? ordersQuery.error.message : null;
 
-  const updateStatus = (id: number, status: string) => {
-    ordersClient.updateSellerOrderStatus(id, status)
-      .then(() => ordersQuery.refetch())
-      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
-  };
+  const { updateSellerStatus } = useOrderActions({
+    onSuccess: ordersQuery.refetch,
+    onError: (error) =>
+      setError(error instanceof Error ? error.message : String(error)),
+  });
 
   return (
     <Protected>
@@ -34,13 +34,13 @@ export default function OrderRequestsPage() {
               </div>
               <div className="flex gap-2">
                 <button
-                  onClick={() => updateStatus(order.id, "confirmed")}
+                  onClick={() => updateSellerStatus(order.id, "confirmed")}
                   className="px-3 py-1 bg-blue-600 text-white rounded-lg text-sm"
                 >
                   Accepter
                 </button>
                 <button
-                  onClick={() => updateStatus(order.id, "cancelled")}
+                  onClick={() => updateSellerStatus(order.id, "cancelled")}
                   className="px-3 py-1 border rounded-lg text-sm"
                 >
                   Refuser
