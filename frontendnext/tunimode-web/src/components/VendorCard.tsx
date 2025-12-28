@@ -4,7 +4,7 @@ import { KeyboardEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/src/components/Button";
 import RatingStars from "@/src/components/RatingStars";
-import { authClient } from "@/src/services/authClient";
+import useUserProfile from "@/src/hooks/useUserProfile";
 import { Cog6ToothIcon } from "@heroicons/react/24/solid";
 import { sanitizeText } from "@/src/utils/sanitize";
 
@@ -42,20 +42,17 @@ export default function VendorCard({
   );
   const [sellerName, setSellerName] = useState<string>(sanitizeText(name));
 
+  const profile = useUserProfile({ userId, validateId: true });
+
   // Fetch basic profile + avatar
   useEffect(() => {
-    if (!Number.isInteger(userId) || userId <= 0) {
-      return; // ⛔ stop : id invalide
-    }
-
-    authClient.fetchUserProfile(userId).then((profile) => {
-      setSellerName(sanitizeText(profile.name));
-      setSellerAddress(sanitizeText(profile.address));
-      setAvatar(profile.avatarUrl ?? null);
-      setSellerRating(profile.rating ?? null);
-      setSellerReviews(profile.reviewsCount ?? 0);
-    });
-  }, [userId]);
+    if (!profile) return;
+    setSellerName(sanitizeText(profile.name));
+    setSellerAddress(sanitizeText(profile.address));
+    setAvatar(profile.avatarUrl ?? null);
+    setSellerRating(profile.rating ?? null);
+    setSellerReviews(profile.reviewsCount ?? 0);
+  }, [profile]);
 
   // FETCH REVIEWS TO COMPUTE RATING  ← MISSING BEFORE
   useEffect(() => {
