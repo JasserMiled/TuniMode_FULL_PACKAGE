@@ -1,5 +1,5 @@
 import { Offer } from "@/src/models/Offer";
-import OfferCard from "@/src/components/OfferCard";
+import OfferCard from "@/src/offers/components/OfferCard";
 
 type Props = {
   offers: Offer[];
