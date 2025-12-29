@@ -1,10 +1,12 @@
 "use client";
 
+import EmptyState from "../../components/EmptyState";
 import {
   STATUS_COLORS,
   formatStatus,
   totalFromCounts,
-} from "./utilsStats";
+} from "../../utils/utilsStats";
+import { getOrdersStats } from "./orders.selectors";
 
 type Bucket = {
   label: string;
@@ -18,25 +20,11 @@ type Props = {
 export default function OrdersStatsTab({ buckets }: Props) {
   if (buckets.length === 0) {
     return (
-      <div className="p-6 bg-white rounded-xl border border-dashed text-neutral-600">
-        Aucune commande à afficher pour cette période.
-      </div>
+      <EmptyState message="Aucune commande à afficher pour cette période." />
     );
   }
 
-  const allStatusKeys = Array.from(
-    new Set(buckets.flatMap((b) => Object.keys(b.counts)))
-  );
-
-  const maxBucketTotal = Math.max(
-    ...buckets.map((b) => totalFromCounts(b.counts)),
-    1
-  );
-
-  const totalOrders = buckets.reduce(
-    (acc, b) => acc + totalFromCounts(b.counts),
-    0
-  );
+  const { allStatusKeys, maxBucketTotal, totalOrders } = getOrdersStats(buckets);
 
   return (
     <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-sm space-y-4">
@@ -49,9 +37,7 @@ export default function OrdersStatsTab({ buckets }: Props) {
                 className="w-3 h-3 rounded-sm"
                 style={{ backgroundColor: STATUS_COLORS[status] ?? "#9ca3af" }}
               />
-              <span className="text-neutral-700">
-                {formatStatus(status)}
-              </span>
+              <span className="text-neutral-700">{formatStatus(status)}</span>
             </div>
           ))}
         </div>
@@ -66,9 +52,7 @@ export default function OrdersStatsTab({ buckets }: Props) {
         {buckets.map((bucket) => {
           const total = totalFromCounts(bucket.counts);
           const barHeightPct =
-            maxBucketTotal > 0
-              ? Math.max((total / maxBucketTotal) * 100, 6)
-              : 0;
+            maxBucketTotal > 0 ? Math.max((total / maxBucketTotal) * 100, 6) : 0;
 
           return (
             <div
@@ -92,8 +76,7 @@ export default function OrdersStatsTab({ buckets }: Props) {
                         className="w-full"
                         style={{
                           height: `${heightPct}%`,
-                          backgroundColor:
-                            STATUS_COLORS[status] ?? "#9ca3af",
+                          backgroundColor: STATUS_COLORS[status] ?? "#9ca3af",
                         }}
                       />
                     );
