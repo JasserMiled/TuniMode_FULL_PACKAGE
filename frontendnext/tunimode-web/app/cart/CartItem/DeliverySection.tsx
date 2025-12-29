@@ -1,0 +1,122 @@
+"use client";
+
+import { memo, useMemo, useState } from "react";
+import { DeliveryMode } from "../domain/delivery";
+import { DeliveryState } from "../hooks/useCartDelivery";
+
+type DeliveryOption = {
+  value: "retrait" | "livraison";
+  label: string;
+};
+
+type DeliverySectionProps = {
+  options: DeliveryOption[];
+  selected: boolean;
+  deliveryState: DeliveryState;
+  deliveryError: string | null;
+  hasProfileContact: boolean;
+  profileAddress?: string | null;
+  profilePhone?: string | null;
+  onUpdateDelivery: (partial: Partial<DeliveryState>) => void;
+};
+
+const DeliverySection = ({
+  options,
+  selected,
+  deliveryState,
+  deliveryError,
+  hasProfileContact,
+  profileAddress,
+  profilePhone,
+  onUpdateDelivery,
+}: DeliverySectionProps) => {
+  const [useProfileContact, setUseProfileContact] = useState(false);
+
+  const showDeliveryInputs = deliveryState.mode === "livraison";
+  const showProfileToggle = hasProfileContact && showDeliveryInputs;
+
+  const modeOptions = useMemo(() => {
+    return options.length > 0 ? options : [{ value: "retrait", label: "Retrait" }];
+  }, [options]);
+
+  const handleModeChange = (value: DeliveryMode) => {
+    onUpdateDelivery({ mode: value });
+  };
+
+  const handleProfileToggle = (checked: boolean) => {
+    setUseProfileContact(checked);
+    if (checked) {
+      onUpdateDelivery({
+        address: profileAddress ?? "",
+        phone: profilePhone ?? "",
+      });
+    }
+  };
+
+  return (
+    <div className="mt-3 space-y-2">
+      <label className="block text-sm font-medium text-gray-700">
+        Mode de livraison
+      </label>
+      <select
+        value={deliveryState.mode}
+        onChange={(event) => handleModeChange(event.target.value as DeliveryMode)}
+        className="w-full max-w-xs rounded-md border border-gray-300 px-3 py-2 text-sm"
+      >
+        <option value="" disabled>
+          Sélectionner un mode
+        </option>
+        {modeOptions.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+
+      {showDeliveryInputs && (
+        <div className="space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-3">
+          <div className="space-y-1">
+            <label className="block text-sm font-medium">Adresse</label>
+            <input
+              type="text"
+              value={deliveryState.address}
+              onChange={(event) =>
+                onUpdateDelivery({ address: event.target.value })
+              }
+              placeholder="Saisissez votre adresse"
+              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="block text-sm font-medium">Téléphone</label>
+            <input
+              type="tel"
+              value={deliveryState.phone}
+              onChange={(event) =>
+                onUpdateDelivery({ phone: event.target.value })
+              }
+              placeholder="Saisissez votre numéro"
+              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+            />
+          </div>
+          {showProfileToggle && (
+            <label className="flex items-center gap-2 text-sm text-gray-600">
+              <input
+                type="checkbox"
+                checked={useProfileContact}
+                onChange={(event) => handleProfileToggle(event.target.checked)}
+              />
+              <span>Utiliser l'adresse et le téléphone du profil</span>
+            </label>
+          )}
+        </div>
+      )}
+
+      {selected && deliveryError && (
+        <p className="text-sm text-red-600">{deliveryError}</p>
+      )}
+    </div>
+  );
+};
+
+export default memo(DeliverySection);
