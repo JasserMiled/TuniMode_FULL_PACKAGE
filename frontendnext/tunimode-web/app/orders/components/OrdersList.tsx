@@ -1,4 +1,4 @@
-import OrderCard from "@/src/components/OrderCard";
+import OrderCard from "@/src/orders/components/OrderCard";
 import { Order } from "@/src/models/Order";
 import { Listing } from "@/src/models/Listing";
 
