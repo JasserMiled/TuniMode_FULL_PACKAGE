@@ -6,7 +6,7 @@ import { FaHeart } from "react-icons/fa";
 import AppHeader from "@/src/components/AppHeader";
 import OrderModal from "@/src/components/OrderModal";
 import OfferModal from "@/src/components/OfferModal";
-import NewListingModal from "@/src/components/NewListingModal";
+import NewListingModal from "@/src/components/listings/new/NewListingModal";
 import ListingMediaGallery from "@/src/components/listing-detail/ListingMediaGallery";
 import ListingInfoPanel from "@/src/components/listing-detail/ListingInfoPanel";
 import ListingActionsPanel from "@/src/components/listing-detail/ListingActionsPanel";

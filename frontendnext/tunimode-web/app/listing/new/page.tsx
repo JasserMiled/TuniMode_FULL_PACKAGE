@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import AppHeader from "@/src/components/AppHeader";
-import NewListingModal from "@/src/components/NewListingModal";
+import NewListingModal from "@/src/components/listings/new/NewListingModal";
 
 export default function NewListingPage() {
   const router = useRouter();
