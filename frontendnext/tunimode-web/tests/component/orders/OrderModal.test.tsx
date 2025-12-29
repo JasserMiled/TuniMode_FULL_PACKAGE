@@ -2,7 +2,7 @@ import React from "react";
 import userEvent from "@testing-library/user-event";
 import { render, screen } from "@testing-library/react";
 
-import OrderModal from "@/src/components/OrderModal";
+import OrderModal from "@/src/orders/components/OrderModal/OrderModal";
 import { listingFixture } from "@/tests/fixtures";
 
 describe("OrderModal", () => {

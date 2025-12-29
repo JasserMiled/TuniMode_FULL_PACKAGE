@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { FaHeart } from "react-icons/fa";
 import AppHeader from "@/src/components/AppHeader";
-import OrderModal from "@/src/components/OrderModal";
+import OrderModal from "@/src/orders/components/OrderModal/OrderModal";
 import OfferModal from "@/src/offers/components/OfferModal/OfferModal";
 import NewListingModal from "@/src/components/listings/new/NewListingModal";
 import ListingMediaGallery from "@/src/components/listing-detail/ListingMediaGallery";
