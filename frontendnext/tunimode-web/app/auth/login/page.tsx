@@ -1,75 +1,71 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useState } from "react";
 import Link from "next/link";
-import { useAuth } from "@/src/context/AuthContext";
+import { useRouter } from "next/navigation";
 import AuthHeader from "@/src/components/AuthHeader";
+import { useAuth } from "@/src/context/AuthContext";
+import LoginForm from "./LoginForm";
+import LoginHeader from "./LoginHeader";
+import { useLoginForm } from "./hooks/useLoginForm";
+import { useLoginValidation } from "./hooks/useLoginValidation";
 
 export default function LoginPage() {
   const { login, loading } = useAuth();
   const router = useRouter();
+  const { values, updateField, reset } = useLoginForm();
+  const { error: validationError, validate, clearError } =
+    useLoginValidation();
+  const [authError, setAuthError] = useState<string | null>(null);
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const handleSubmit = useCallback(
+    async (event: React.FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      setAuthError(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
+      if (!validate(values)) {
+        return;
+      }
 
-    const ok = await login(email, password);
-    if (!ok) {
-      setError("Identifiants invalides");
-      return;
-    }
+      const ok = await login(values.email, values.password);
 
-    router.push("/");
-  };
+      if (!ok) {
+        setAuthError("Identifiants invalides");
+        return;
+      }
+
+      clearError();
+      reset();
+      router.push("/");
+    },
+    [clearError, login, reset, router, validate, values]
+  );
+
+  const handleChange = useCallback(
+    (name: keyof typeof values, value: string) => {
+      setAuthError(null);
+      clearError();
+      updateField(name, value);
+    },
+    [clearError, updateField]
+  );
+
+  const errorMessage = authError ?? validationError;
 
   return (
     <>
-      {/* ✅ AUTH HEADER */}
       <AuthHeader />
 
-      {/* ✅ AUTH CARD */}
       <main className="min-h-screen flex items-center justify-center bg-background px-4">
         <div className="w-full max-w-md bg-white rounded-xl shadow-lg p-8 space-y-6">
-          <h1 className="text-3xl font-semibold text-center">
-            Connexion
-          </h1>
+          <LoginHeader error={errorMessage} />
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <input
-              type="email"
-              className="w-full border-b border-gray-300 focus:outline-none py-2"
-              placeholder="E-mail"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-
-            <input
-              type="password"
-              className="w-full border-b border-gray-300 focus:outline-none py-2"
-              placeholder="Mot de passe"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-
-            {error && (
-              <p className="text-sm text-red-600 text-center">
-                {error}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-[#660033] text-white py-3 rounded-lg font-semibold"
-            >
-              {loading ? "Connexion..." : "Se connecter"}
-            </button>
-          </form>
+          <LoginForm
+            values={values}
+            onChange={handleChange}
+            onSubmit={handleSubmit}
+            loading={loading}
+          />
 
           <p className="text-sm text-center text-gray-600">
             Pas de compte ?{" "}
