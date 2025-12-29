@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { useMutation } from "@tanstack/react-query";
 import { Listing } from "@/src/models/Listing";
 import { User } from "@/src/models/User";
-import { ordersClient } from "@/src/services/ordersClient";
+import { useOrderModalState } from "@/src/orders/components/OrderModal/hooks/useOrderModalState";
+import { useOrderSubmission } from "@/src/orders/components/OrderModal/hooks/useOrderSubmission";
 
 export type OrderFormState = {
   orderQuantity: number;
@@ -45,13 +45,6 @@ export const useOrderFlow = ({
 }: UseOrderFlowParams) => {
   const router = useRouter();
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
-  const [orderQuantity, setOrderQuantity] = useState(1);
-  const [deliveryMode, setDeliveryMode] = useState<"retrait" | "livraison">(
-    "retrait"
-  );
-  const [deliveryAddress, setDeliveryAddress] = useState("");
-  const [deliveryPhone, setDeliveryPhone] = useState("");
-  const [useProfileContact, setUseProfileContact] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const hasProfileContact = Boolean(user?.address || user?.phone);
@@ -62,22 +55,15 @@ export const useOrderFlow = ({
         ? "livraison"
         : "retrait";
 
-  const resetForm = () => {
-    setOrderQuantity(1);
-    setDeliveryMode(defaultDeliveryMode);
-    setUseProfileContact(false);
-    setDeliveryAddress(user?.address ?? "");
-    setDeliveryPhone(user?.phone ?? "");
-    setErrorMessage(null);
-  };
-
-  const toggleProfileContact = (checked: boolean) => {
-    setUseProfileContact(checked);
-    if (checked) {
-      setDeliveryAddress(user?.address ?? "");
-      setDeliveryPhone(user?.phone ?? "");
-    }
-  };
+  const formState = useOrderModalState({
+    initialQuantity: 1,
+    initialDeliveryMode: defaultDeliveryMode,
+    initialDeliveryAddress: user?.address ?? "",
+    initialDeliveryPhone: user?.phone ?? "",
+    initialUseProfileContact: false,
+    profileAddress: user?.address ?? "",
+    profilePhone: user?.phone ?? "",
+  });
 
   const openOrderModal = () => {
     if (!user) {
@@ -95,96 +81,50 @@ export const useOrderFlow = ({
       return;
     }
 
-    resetForm();
+    formState.reset();
+    setErrorMessage(null);
     setIsOrderModalOpen(true);
   };
 
-  const createOrderMutation = useMutation({
-    mutationFn: async () => {
-      if (selectedVariantId == null) {
-        throw new Error("Cette variante n'est pas disponible pour commande.");
-      }
-
-      return ordersClient.createOrder({
-        variantId: selectedVariantId,
-        quantity: orderQuantity,
-        receptionMode: deliveryMode,
-        shippingAddress:
-          deliveryMode === "livraison" ? deliveryAddress : undefined,
-        phone: deliveryMode === "livraison" ? deliveryPhone : undefined,
-      });
-    },
+  const { submit, isSubmitting } = useOrderSubmission({
+    listing,
+    selectedVariantId,
+    orderQuantity: formState.orderQuantity,
+    selectedSize,
+    selectedColor,
+    deliveryMode: formState.deliveryMode,
+    deliveryAddress: formState.deliveryAddress,
+    deliveryPhone: formState.deliveryPhone,
+    unitPrice,
+    isListingCommandable,
     onSuccess: () => {
       setIsOrderModalOpen(false);
       router.push("/orders");
     },
-    onError: (error) => {
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "Impossible de passer la commande."
-      );
-    },
+    onError: setErrorMessage,
   });
 
   const handleSubmitOrder = (event: FormEvent) => {
     event.preventDefault();
-    if (!listing) return;
-
-    if (listing.sizes?.length && !selectedSize) {
-      setErrorMessage("Merci de sélectionner une taille.");
-      return;
-    }
-
-    if (listing.colors?.length && !selectedColor) {
-      setErrorMessage("Merci de sélectionner une couleur.");
-      return;
-    }
-
-    if (selectedVariantId == null) {
-      setErrorMessage("Cette variante n'est pas disponible pour commande.");
-      return;
-    }
-
-    if (!isListingCommandable || unitPrice <= 0) {
-      setErrorMessage("Cette annonce n'est pas disponible pour commande.");
-      return;
-    }
-
-    if (
-      deliveryMode === "livraison" &&
-      (!deliveryAddress.trim() || !deliveryPhone.trim())
-    ) {
-      setErrorMessage(
-        "Merci de renseigner l'adresse et le téléphone pour la livraison."
-      );
-      return;
-    }
-
-    setErrorMessage(null);
-    createOrderMutation.mutate();
+    submit();
   };
 
-  const formState: OrderFormState = useMemo(
+  const resolvedFormState: OrderFormState = useMemo(
     () => ({
-      orderQuantity,
-      setOrderQuantity,
-      deliveryMode,
-      setDeliveryMode,
-      deliveryAddress,
-      setDeliveryAddress,
-      deliveryPhone,
-      setDeliveryPhone,
-      useProfileContact,
-      toggleProfileContact,
+      orderQuantity: formState.orderQuantity,
+      setOrderQuantity: formState.setOrderQuantity,
+      deliveryMode: formState.deliveryMode,
+      setDeliveryMode: formState.setDeliveryMode,
+      deliveryAddress: formState.deliveryAddress,
+      setDeliveryAddress: formState.setDeliveryAddress,
+      deliveryPhone: formState.deliveryPhone,
+      setDeliveryPhone: formState.setDeliveryPhone,
+      useProfileContact: formState.useProfileContact,
+      toggleProfileContact: formState.toggleProfileContact,
       hasProfileContact,
     }),
     [
-      orderQuantity,
-      deliveryMode,
-      deliveryAddress,
-      deliveryPhone,
-      useProfileContact,
+      formState,
       hasProfileContact,
     ]
   );
@@ -194,9 +134,9 @@ export const useOrderFlow = ({
     openOrderModal,
     closeOrderModal: () => setIsOrderModalOpen(false),
     handleSubmitOrder,
-    isSubmitting: createOrderMutation.isPending,
+    isSubmitting,
     errorMessage,
     clearError: () => setErrorMessage(null),
-    formState,
+    formState: resolvedFormState,
   };
 };
