@@ -15,7 +15,7 @@ import SegmentedSearchFiltersButton from "./SegmentedSearchFiltersButton";
 import QuickFiltersDialog, {
   QuickFiltersSelection,
 } from "@/src/components/QuickFiltersDialog";
-import NewListingModal from "./NewListingModal";
+import NewListingModal from "@/src/components/listings/new/NewListingModal";
 import Drawer from "@/src/components/Drawer";
 import { MdSearch } from "react-icons/md";
 
