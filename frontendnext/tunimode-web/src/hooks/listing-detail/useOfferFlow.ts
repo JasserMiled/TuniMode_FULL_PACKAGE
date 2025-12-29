@@ -6,11 +6,18 @@ import { Listing } from "@/src/models/Listing";
 import { offersClient } from "@/src/services/offersClient";
 import { OrderFormState } from "@/src/hooks/listing-detail/useOrderFlow";
 import { User } from "@/src/models/User";
+import {
+  computeDefaultTotal,
+  computeMinimumTotal,
+  isPriceValid,
+  requiresColor,
+  requiresSize,
+  validateDelivery,
+} from "@/src/offers/components/OfferModal/domain/offerRules";
 
 type UseOfferFlowParams = {
   listing: Listing | undefined;
   unitPrice: number;
-  minimumOfferAmount: number;
   selectedSize: string | null;
   selectedColor: string | null;
   isListingCommandable: boolean;
@@ -23,7 +30,6 @@ type UseOfferFlowParams = {
 export const useOfferFlow = ({
   listing,
   unitPrice,
-  minimumOfferAmount,
   selectedSize,
   selectedColor,
   isListingCommandable,
@@ -73,7 +79,7 @@ export const useOfferFlow = ({
     formState.setDeliveryAddress(user?.address ?? "");
     formState.setDeliveryPhone(user?.phone ?? "");
     setErrorMessage(null);
-    setProposedTotalAmount(Number((unitPrice * initialQuantity).toFixed(2)));
+    setProposedTotalAmount(computeDefaultTotal(unitPrice, initialQuantity));
     setIsOfferModalOpen(true);
   };
 
@@ -104,12 +110,12 @@ export const useOfferFlow = ({
     event.preventDefault();
     if (!listing) return;
 
-    if (listing.sizes?.length && !selectedSize) {
+    if (requiresSize(listing) && !selectedSize) {
       setErrorMessage("Merci de sélectionner une taille.");
       return;
     }
 
-    if (listing.colors?.length && !selectedColor) {
+    if (requiresColor(listing) && !selectedColor) {
       setErrorMessage("Merci de sélectionner une couleur.");
       return;
     }
@@ -119,13 +125,13 @@ export const useOfferFlow = ({
       return;
     }
 
-    if (
-      formState.deliveryMode === "livraison" &&
-      (!formState.deliveryAddress.trim() || !formState.deliveryPhone.trim())
-    ) {
-      setErrorMessage(
-        "Merci de renseigner l'adresse et le téléphone pour la livraison."
-      );
+    const deliveryValidation = validateDelivery(
+      formState.deliveryMode,
+      formState.deliveryAddress,
+      formState.deliveryPhone
+    );
+    if (!deliveryValidation.ok) {
+      setErrorMessage(deliveryValidation.message);
       return;
     }
 
@@ -135,7 +141,7 @@ export const useOfferFlow = ({
       return;
     }
 
-    if (normalizedProposed < minimumOfferAmount) {
+    if (!isPriceValid(normalizedProposed, minimumOfferAmount, defaultTotalAmount)) {
       setErrorMessage(
         "Le prix proposé ne peut pas être inférieur à 70% du prix total de la commande."
       );
@@ -147,8 +153,12 @@ export const useOfferFlow = ({
   };
 
   const defaultTotalAmount = useMemo(
-    () => Number((unitPrice * formState.orderQuantity).toFixed(2)),
+    () => computeDefaultTotal(unitPrice, formState.orderQuantity),
     [unitPrice, formState.orderQuantity]
+  );
+  const minimumOfferAmount = useMemo(
+    () => computeMinimumTotal(defaultTotalAmount),
+    [defaultTotalAmount]
   );
 
   return {
@@ -157,7 +167,6 @@ export const useOfferFlow = ({
     closeOfferModal: () => setIsOfferModalOpen(false),
     proposedTotalAmount,
     setProposedTotalAmount,
-    defaultTotalAmount,
     errorMessage,
     handleSubmitOffer,
     isSubmitting: createOfferMutation.isPending,

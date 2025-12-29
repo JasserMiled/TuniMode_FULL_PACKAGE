@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { FaHeart } from "react-icons/fa";
 import AppHeader from "@/src/components/AppHeader";
 import OrderModal from "@/src/components/OrderModal";
-import OfferModal from "@/src/components/OfferModal";
+import OfferModal from "@/src/offers/components/OfferModal/OfferModal";
 import NewListingModal from "@/src/components/listings/new/NewListingModal";
 import ListingMediaGallery from "@/src/components/listing-detail/ListingMediaGallery";
 import ListingInfoPanel from "@/src/components/listing-detail/ListingInfoPanel";
@@ -88,20 +88,9 @@ export default function ListingDetailPage() {
   const orderButtonDisabled =
     Boolean(user && !isClient) || !isListingCommandable;
 
-  const defaultTotalAmount = useMemo(
-    () => Number((unitPrice * orderFlow.formState.orderQuantity).toFixed(2)),
-    [unitPrice, orderFlow.formState.orderQuantity]
-  );
-
-  const minimumOfferAmount = useMemo(
-    () => Number((defaultTotalAmount * 0.7).toFixed(2)),
-    [defaultTotalAmount]
-  );
-
   const offerFlow = useOfferFlow({
     listing,
     unitPrice,
-    minimumOfferAmount,
     selectedSize: variantSelection.selectedSize,
     selectedColor: variantSelection.selectedColor,
     isListingCommandable,
@@ -338,8 +327,6 @@ export default function ListingDetailPage() {
         proposedTotal={offerFlow.proposedTotalAmount}
         setProposedTotal={offerFlow.setProposedTotalAmount}
         onQuantityChange={orderFlow.formState.setOrderQuantity}
-        defaultTotal={offerFlow.defaultTotalAmount}
-        minimumTotal={minimumOfferAmount}
         errorMessage={offerFlow.errorMessage}
         isSubmitting={offerFlow.isSubmitting}
         selectedSize={variantSelection.selectedSize}
