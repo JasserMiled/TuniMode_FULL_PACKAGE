@@ -28,6 +28,7 @@ export interface Listing {
   city: string | null;
 
   deliveryAvailable: boolean;
+  pickupOnSite: boolean;
   acceptOffers?: boolean;
 
   categoryName: string | null;

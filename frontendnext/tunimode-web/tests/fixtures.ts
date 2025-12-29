@@ -38,6 +38,7 @@ export const listingFixture: Listing = {
   status: "active",
 
   deliveryAvailable: true,
+  pickupOnSite: true,
   acceptOffers: true,
 
   categoryId: 5,

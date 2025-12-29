@@ -60,9 +60,15 @@ export const useOfferFlow = ({
       return;
     }
 
+    const defaultDeliveryMode: "retrait" | "livraison" =
+      listing?.pickupOnSite
+        ? "retrait"
+        : listing?.deliveryAvailable
+          ? "livraison"
+          : "retrait";
     const initialQuantity = 1;
     formState.setOrderQuantity(initialQuantity);
-    formState.setDeliveryMode("retrait");
+    formState.setDeliveryMode(defaultDeliveryMode);
     formState.toggleProfileContact(false);
     formState.setDeliveryAddress(user?.address ?? "");
     formState.setDeliveryPhone(user?.phone ?? "");

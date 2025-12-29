@@ -203,7 +203,9 @@ export default function CartPage() {
             const deliveryMode = deliveryModes[item.variantId] ?? "";
             const deliveryError = getItemDeliveryErrors(item.variantId);
             const deliveryOptions = [
-              { value: "retrait", label: "Retrait" },
+              ...(item.product.pickupOnSite
+                ? [{ value: "retrait", label: "Retrait" }]
+                : []),
               ...(item.product.deliveryAvailable
                 ? [{ value: "livraison", label: "Livraison" }]
                 : []),

@@ -169,12 +169,20 @@ const listingCreateSchema = z.object({
     return String(val).trim();
   }, z.string().trim().optional().nullable()),
   delivery_available: booleanInputSchema.default(false),
+  pickup_on_site: booleanInputSchema.default(true),
   accept_offers: booleanInputSchema.default(true),
   images: z.array(z.string().trim().min(1)).optional(),
-});
+}).refine(
+  (data) => data.delivery_available || data.pickup_on_site,
+  {
+    message: "Sélectionnez une option de livraison ou de retrait.",
+    path: ["pickup_on_site"],
+  }
+);
 
 const listingUpdateSchema = listingCreateSchema.partial().extend({
   delivery_available: booleanInputSchema.optional(),
+  pickup_on_site: booleanInputSchema.optional(),
   accept_offers: booleanInputSchema.optional(),
   status: z.preprocess((val) => {
     if (val === undefined || val === null) return val;
@@ -201,6 +209,7 @@ router.get("/", async (req, res) => {
     "category_id",
     "city",
     "delivery_available",
+    "pickup_on_site",
     "accept_offers",
     "reference_code",
     "status",
@@ -376,6 +385,7 @@ router.post(
         city_id,
         city,
         delivery_available,
+        pickup_on_site,
         accept_offers,
         images,
       } = req.body;
@@ -406,8 +416,8 @@ router.post(
           `
           INSERT INTO listings
           (seller_id, title, description, price, sizes, colors, gender, condition,
-           category_id, city, delivery_available, accept_offers, reference_code)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+           category_id, city, delivery_available, pickup_on_site, accept_offers, reference_code)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
           RETURNING *
           `,
           [
@@ -422,6 +432,7 @@ router.post(
             category_id || null,
             resolvedCity,
             Boolean(delivery_available),
+            Boolean(pickup_on_site),
             accept_offers ?? true,
             referenceCode,
           ]
@@ -543,6 +554,7 @@ router.put(
         city_id,
         city,
         delivery_available,
+        pickup_on_site,
         accept_offers,
         status,
         images,
@@ -561,6 +573,17 @@ router.put(
         delivery_available !== undefined
           ? Boolean(delivery_available)
           : existing.delivery_available;
+
+      const pickupOnSite =
+        pickup_on_site !== undefined
+          ? Boolean(pickup_on_site)
+          : existing.pickup_on_site;
+
+      if (!deliveryAvailable && !pickupOnSite) {
+        return res.status(400).json({
+          message: "Sélectionnez une option de livraison ou de retrait.",
+        });
+      }
 
       const acceptOffers =
         accept_offers !== undefined ? Boolean(accept_offers) : existing.accept_offers;
@@ -594,11 +617,12 @@ router.put(
              category_id = $7,
              city = $8,
              delivery_available = $9,
-             accept_offers = $10,
-             gender = $11,
-             status = $12,
+             pickup_on_site = $10,
+             accept_offers = $11,
+             gender = $12,
+             status = $13,
              updated_at = NOW()
-         WHERE id = $13
+         WHERE id = $14
          RETURNING *`,
         [
           title ?? existing.title,
@@ -610,6 +634,7 @@ router.put(
           parsedCategoryId,
           resolvedCity,
           deliveryAvailable,
+          pickupOnSite,
           acceptOffers,
           gender,
           normalizedStatus,

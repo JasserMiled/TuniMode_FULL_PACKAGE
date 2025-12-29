@@ -181,6 +181,7 @@ CREATE TABLE listings (
     condition VARCHAR(50),
     city VARCHAR(100),
     delivery_available BOOLEAN NOT NULL DEFAULT FALSE,
+    pickup_on_site BOOLEAN NOT NULL DEFAULT TRUE,
     accept_offers BOOLEAN NOT NULL DEFAULT TRUE,
     status VARCHAR(20) NOT NULL DEFAULT 'active'
         CHECK (status IN ('active','paused','deleted')),

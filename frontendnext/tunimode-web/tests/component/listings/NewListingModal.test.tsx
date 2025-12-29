@@ -96,6 +96,7 @@ describe("NewListingModal", () => {
         categoryId: 1,
         colors: ["Bleu"],
         sizes: ["M"],
+        pickupOnSite: true,
       })
     );
     expect(onSuccess).toHaveBeenCalled();

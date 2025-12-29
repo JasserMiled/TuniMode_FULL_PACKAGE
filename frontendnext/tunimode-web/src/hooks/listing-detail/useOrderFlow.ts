@@ -55,10 +55,16 @@ export const useOrderFlow = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const hasProfileContact = Boolean(user?.address || user?.phone);
+  const defaultDeliveryMode: "retrait" | "livraison" =
+    listing?.pickupOnSite
+      ? "retrait"
+      : listing?.deliveryAvailable
+        ? "livraison"
+        : "retrait";
 
   const resetForm = () => {
     setOrderQuantity(1);
-    setDeliveryMode("retrait");
+    setDeliveryMode(defaultDeliveryMode);
     setUseProfileContact(false);
     setDeliveryAddress(user?.address ?? "");
     setDeliveryPhone(user?.phone ?? "");
