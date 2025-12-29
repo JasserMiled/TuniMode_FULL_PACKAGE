@@ -1,6 +1,7 @@
 "use client";
 
 import { memo } from "react";
+import TransactionHeader from "@/src/components/transactions/TransactionHeader";
 
 type OfferHeaderProps = {
   title: string;
@@ -10,17 +11,12 @@ type OfferHeaderProps = {
 
 function OfferHeader({ title, statusLabel, statusColorClass }: OfferHeaderProps) {
   return (
-    <div className="flex items-center gap-2 flex-wrap">
-      <p className="font-semibold">{title}</p>
-      <span
-        className={`px-3 py-1 rounded-full text-xs font-semibold ${statusColorClass}`}
-      >
-        {statusLabel}
-      </span>
-      <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">
-        Offre
-      </span>
-    </div>
+    <TransactionHeader
+      title={title}
+      statusLabel={statusLabel}
+      statusColorClass={statusColorClass}
+      showOfferTag
+    />
   );
 }
 

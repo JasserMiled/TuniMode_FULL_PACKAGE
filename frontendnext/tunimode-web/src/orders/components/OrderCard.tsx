@@ -39,6 +39,8 @@ export default function OrderCard({
   const { handleCardClick, stopPropagation } = useOrderNavigation(order.id);
   const presentation = useOrderPresentation(order);
   const permissions = useOrderPermissions(order, role);
+  const statusText = statusLabel(order.status);
+  const statusColorClass = statusColor(order.status);
 
   return (
     <div
@@ -55,9 +57,8 @@ export default function OrderCard({
         <div className="order-2 lg:order-1 flex-1 min-w-0 flex flex-col justify-center">
           <OrderHeader
             title={presentation.safeListingTitle}
-            status={order.status}
-            statusLabel={statusLabel}
-            statusColor={statusColor}
+            statusLabel={statusText}
+            statusColorClass={statusColorClass}
             isOfferOrder={presentation.isOfferOrder}
           />
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { memo } from "react";
+import TransactionPricing from "@/src/components/transactions/TransactionPricing";
 
 type Props = {
   isOfferOrder: boolean;
@@ -17,23 +18,22 @@ const OrderPricing = memo(function OrderPricing({
   totalAmount,
   formatAmount,
 }: Props) {
-  if (isOfferOrder) {
-    return (
-      <>
-        <p className="text-sm text-gray-600">
-          Total par défaut : {formatAmount(referenceTotal)} TND
-        </p>
-        <p className="text-sm text-gray-800 font-semibold">
-          Prix proposé : {formatAmount(proposedTotal)} TND
-        </p>
-      </>
-    );
-  }
+  const totalLabel = isOfferOrder
+    ? undefined
+    : `Total : ${formatAmount(totalAmount)} TND`;
+  const referenceTotalLabel = isOfferOrder
+    ? `Total par défaut : ${formatAmount(referenceTotal)} TND`
+    : undefined;
+  const proposedTotalLabel = isOfferOrder
+    ? `Prix proposé : ${formatAmount(proposedTotal)} TND`
+    : undefined;
 
   return (
-    <p className="text-sm text-gray-600">
-      Total : {formatAmount(totalAmount)} TND
-    </p>
+    <TransactionPricing
+      totalLabel={totalLabel}
+      referenceTotalLabel={referenceTotalLabel}
+      proposedTotalLabel={proposedTotalLabel}
+    />
   );
 });
 

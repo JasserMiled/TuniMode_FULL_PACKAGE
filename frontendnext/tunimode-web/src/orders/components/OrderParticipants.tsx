@@ -1,15 +1,16 @@
 "use client";
 
-import { memo, type SyntheticEvent } from "react";
+import { memo } from "react";
+import type { MouseEvent } from "react";
 import type { Order } from "@/src/models/Order";
-import UserRatingLink from "@/src/components/UserRatingLink";
+import TransactionParticipants from "@/src/components/transactions/TransactionParticipants";
 
 type Props = {
   order: Order;
   isSellerView: boolean;
   safeClientName: string;
   safeSellerName: string;
-  onStopPropagation: (event: SyntheticEvent) => void;
+  onStopPropagation: (event: MouseEvent<HTMLElement>) => void;
 };
 
 const OrderParticipants = memo(function OrderParticipants({
@@ -21,50 +22,27 @@ const OrderParticipants = memo(function OrderParticipants({
 }: Props) {
   if (isSellerView) {
     return (
-      <div
-        className="text-sm mt-1 inline-flex items-center gap-1 whitespace-nowrap"
-        onClick={onStopPropagation}
-      >
-        {order.clientId ? (
-          <div
-            className="text-sm mt-1 inline-flex items-center gap-1"
-            onClick={onStopPropagation}
-          >
-            <span className="text-gray-600">Client :</span>
-            <UserRatingLink
-              userId={order.clientId}
-              fallbackName={safeClientName}
-              className="inline-flex items-center gap-1 underline"
-            />
-          </div>
-        ) : (
-          <span className="text-gray-400 italic">Client introuvable</span>
-        )}
-      </div>
+      <TransactionParticipants
+        label="Client :"
+        userId={order.clientId}
+        fallbackName={safeClientName}
+        missingLabel="Client introuvable"
+        onStopPropagation={onStopPropagation}
+        wrapperClassName="whitespace-nowrap"
+        innerWrapperClassName="text-sm mt-1 inline-flex items-center gap-1"
+      />
     );
   }
 
   return (
-    <div
-      className="text-sm mt-1 inline-flex items-center gap-1"
-      onClick={onStopPropagation}
-    >
-      {order.sellerId ? (
-        <div
-          className="text-sm mt-1 inline-flex items-center gap-1"
-          onClick={onStopPropagation}
-        >
-          <span className="text-gray-600">Vendeur :</span>
-          <UserRatingLink
-            userId={order.sellerId}
-            fallbackName={safeSellerName}
-            className="inline-flex items-center gap-1 underline"
-          />
-        </div>
-      ) : (
-        <span className="text-gray-400 italic">Vendeur introuvable</span>
-      )}
-    </div>
+    <TransactionParticipants
+      label="Vendeur :"
+      userId={order.sellerId}
+      fallbackName={safeSellerName}
+      missingLabel="Vendeur introuvable"
+      onStopPropagation={onStopPropagation}
+      innerWrapperClassName="text-sm mt-1 inline-flex items-center gap-1"
+    />
   );
 });
 

@@ -2,6 +2,7 @@
 
 import { memo } from "react";
 import { formatOrderDate } from "@/src/utils/formatters";
+import TransactionMeta from "@/src/components/transactions/TransactionMeta";
 
 type OfferMetaProps = {
   createdAt?: string | null;
@@ -10,16 +11,16 @@ type OfferMetaProps = {
 };
 
 function OfferMeta({ createdAt, receptionMode, quantity }: OfferMetaProps) {
+  const orderDateLabel = `Date de commande : ${formatOrderDate(createdAt)}`;
+  const modeLabel = `Mode : ${receptionMode === "livraison" ? "Livraison" : "Retrait"}`;
+  const quantityLabel = `Quantité : ${quantity}`;
+
   return (
-    <>
-      <p className="text-sm text-gray-600 mt-1">
-        Date de commande : {formatOrderDate(createdAt)}
-      </p>
-      <p className="text-sm text-gray-600 mt-1">
-        Mode : {receptionMode === "livraison" ? "Livraison" : "Retrait"}
-      </p>
-      <p className="text-sm text-gray-600">Quantité : {quantity}</p>
-    </>
+    <TransactionMeta
+      orderDateLabel={orderDateLabel}
+      modeLabel={modeLabel}
+      quantityLabel={quantityLabel}
+    />
   );
 }
 
