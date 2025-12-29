@@ -36,6 +36,7 @@ export default function NewListingModal({
   const [cityId, setCityId] = useState<number | null>(null);
   const [condition, setCondition] = useState("neuf");
   const [deliveryAvailable, setDeliveryAvailable] = useState(false);
+  const [pickupOnSite, setPickupOnSite] = useState(true);
   const [acceptOffers, setAcceptOffers] = useState(true);
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [sizes, setSizes] = useState<string[]>([]);
@@ -68,6 +69,7 @@ export default function NewListingModal({
       setPrice(listing.price ? String(listing.price) : "");
       setCondition(listing.condition ?? "neuf");
       setDeliveryAvailable(Boolean(listing.deliveryAvailable));
+      setPickupOnSite(Boolean(listing.pickupOnSite ?? true));
       setAcceptOffers(Boolean(listing.acceptOffers ?? true));
       setCategoryId(listing.categoryId ?? null);
       setSizes(listing.sizes ?? []);
@@ -160,6 +162,7 @@ export default function NewListingModal({
     setCityId(null);
     setCondition("neuf");
     setDeliveryAvailable(false);
+    setPickupOnSite(true);
     setAcceptOffers(true);
     setCategoryId(null);
     setSizes([]);
@@ -195,6 +198,12 @@ export default function NewListingModal({
     return;
   }
 
+    if (!deliveryAvailable && !pickupOnSite) {
+      setError("Veuillez sélectionner une option de livraison ou de retrait.");
+      setSubmitting(false);
+      return;
+    }
+
     const parsedPrice = Number(price);
     if (Number.isNaN(parsedPrice) || parsedPrice <= 0) {
       setError("Veuillez saisir un prix valide.");
@@ -213,6 +222,7 @@ export default function NewListingModal({
       cityId,
       images: imageUrls,
       deliveryAvailable,
+      pickupOnSite,
       acceptOffers,
     };
 
@@ -463,7 +473,7 @@ export default function NewListingModal({
           />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
          
 
           <div className="space-y-2">
@@ -477,6 +487,21 @@ export default function NewListingModal({
               />
               <label htmlFor="delivery" className="text-sm text-neutral-700">
                 Livraison disponible
+              </label>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-neutral-700">Retrait</label>
+            <div className="flex items-center gap-2">
+              <input
+                id="pickup-on-site"
+                type="checkbox"
+                checked={pickupOnSite}
+                onChange={(e) => setPickupOnSite(e.target.checked)}
+              />
+              <label htmlFor="pickup-on-site" className="text-sm text-neutral-700">
+                Retrait disponible
               </label>
             </div>
           </div>

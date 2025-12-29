@@ -67,6 +67,8 @@ const OfferModal: React.FC<OfferModalProps> = ({
     raw: color,
     label: sanitizeText(color),
   }));
+  const canPickupOnSite = listing.pickupOnSite;
+  const canDeliver = listing.deliveryAvailable;
 
   if (!isOpen) return null;
 
@@ -167,28 +169,38 @@ const OfferModal: React.FC<OfferModalProps> = ({
 
           <div className="space-y-2">
             <p className="text-sm font-medium">Mode de livraison</p>
-            <div className="flex gap-4">
-              <label className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  name="deliveryMode"
-                  value="retrait"
-                  checked={deliveryMode === "retrait"}
-                  onChange={() => setDeliveryMode("retrait")}
-                />
-                <span>Retrait</span>
-              </label>
-              <label className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  name="deliveryMode"
-                  value="livraison"
-                  checked={deliveryMode === "livraison"}
-                  onChange={() => setDeliveryMode("livraison")}
-                />
-                <span>Livraison</span>
-              </label>
-            </div>
+            {canPickupOnSite || canDeliver ? (
+              <div className="flex gap-4">
+                {canPickupOnSite && (
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="radio"
+                      name="deliveryMode"
+                      value="retrait"
+                      checked={deliveryMode === "retrait"}
+                      onChange={() => setDeliveryMode("retrait")}
+                    />
+                    <span>Retrait</span>
+                  </label>
+                )}
+                {canDeliver && (
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="radio"
+                      name="deliveryMode"
+                      value="livraison"
+                      checked={deliveryMode === "livraison"}
+                      onChange={() => setDeliveryMode("livraison")}
+                    />
+                    <span>Livraison</span>
+                  </label>
+                )}
+              </div>
+            ) : (
+              <p className="text-sm text-red-600">
+                Aucun mode de livraison ou retrait disponible.
+              </p>
+            )}
           </div>
 
           {deliveryMode === "livraison" && (

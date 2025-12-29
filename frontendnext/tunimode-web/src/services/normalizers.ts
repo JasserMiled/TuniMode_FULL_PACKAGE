@@ -214,6 +214,7 @@ export const normalizeListing = (listing: ListingLike): Listing => {
 
     deliveryAvailable:
       listing.deliveryAvailable ?? listing.delivery_available ?? false,
+    pickupOnSite: listing.pickupOnSite ?? listing.pickup_on_site ?? true,
 
     acceptOffers: Boolean(listing.acceptOffers ?? listing.accept_offers ?? false),
 
