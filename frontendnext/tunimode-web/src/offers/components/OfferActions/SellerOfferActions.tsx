@@ -8,7 +8,7 @@ import {
   getVisibleOfferActions,
   getWaitingLabel,
 } from "@/src/offers/components/domain/offerWorkflow";
-import OfferActionButton from "@/src/offers/components/OfferActions/OfferActionButton";
+import Button from "@/src/components/Button";
 
 type SellerOfferActionsProps = {
   offer: Offer;
@@ -21,6 +21,11 @@ type SellerOfferActionsProps = {
   onRefetchOffers: () => Promise<any>;
   onStopPropagation: (event: MouseEvent<HTMLElement>) => void;
 };
+
+type ButtonVariant = "primary" | "secondary" | "success" | "warning" | "error";
+
+const resolveButtonVariant = (variant: "primary" | "danger" | "secondary") =>
+  (variant === "danger" ? "error" : variant) as ButtonVariant;
 
 function SellerOfferActions({
   offer,
@@ -54,10 +59,10 @@ function SellerOfferActions({
           {actions
             .filter((action) => ["accept", "reject"].includes(action.handler))
             .map((action) => (
-              <OfferActionButton
+              <Button
                 key={action.id}
-                label={action.label}
-                variant={action.variant}
+                size="sm"
+                variant={resolveButtonVariant(action.variant)}
                 onClick={(event) => {
                   onStopPropagation(event);
                   if (action.handler === "accept") {
@@ -66,7 +71,9 @@ function SellerOfferActions({
                   }
                   rejectOffer(offer.id);
                 }}
-              />
+              >
+                {action.label}
+              </Button>
             ))}
         </>
       )}

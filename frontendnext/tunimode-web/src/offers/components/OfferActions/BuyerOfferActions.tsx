@@ -8,7 +8,7 @@ import {
   getVisibleOfferActions,
   getWaitingLabel,
 } from "@/src/offers/components/domain/offerWorkflow";
-import OfferActionButton from "@/src/offers/components/OfferActions/OfferActionButton";
+import Button from "@/src/components/Button";
 
 type BuyerOfferActionsProps = {
   offer: Offer;
@@ -20,6 +20,18 @@ type BuyerOfferActionsProps = {
   onRefetchOrders: () => Promise<any>;
   onRefetchOffers: () => Promise<any>;
   onStopPropagation: (event: MouseEvent<HTMLElement>) => void;
+};
+
+type ButtonVariant = "primary" | "secondary" | "success" | "warning" | "error";
+
+const resolveButtonVariant = (
+  variant: "primary" | "danger" | "secondary",
+  handler: "accept" | "reject" | "confirm" | "counter"
+) => {
+  if (handler === "confirm") {
+    return "success";
+  }
+  return (variant === "danger" ? "error" : variant) as ButtonVariant;
 };
 
 function BuyerOfferActions({
@@ -53,16 +65,17 @@ function BuyerOfferActions({
         actions
           .filter((action) => action.handler === "confirm")
           .map((action) => (
-            <OfferActionButton
+            <Button
               key={action.id}
-              label={action.label}
-              variant={action.variant}
-              className="bg-emerald-600 text-white"
+              size="sm"
+              variant={resolveButtonVariant(action.variant, action.handler)}
               onClick={(event) => {
                 onStopPropagation(event);
                 confirmOffer(offer.id);
               }}
-            />
+            >
+              {action.label}
+            </Button>
           ))}
 
       {canShowActions && canRespond && (
@@ -70,10 +83,10 @@ function BuyerOfferActions({
           {actions
             .filter((action) => ["accept", "reject"].includes(action.handler))
             .map((action) => (
-              <OfferActionButton
+              <Button
                 key={action.id}
-                label={action.label}
-                variant={action.variant}
+                size="sm"
+                variant={resolveButtonVariant(action.variant, action.handler)}
                 onClick={(event) => {
                   onStopPropagation(event);
                   if (action.handler === "accept") {
@@ -82,7 +95,9 @@ function BuyerOfferActions({
                   }
                   rejectOffer(offer.id);
                 }}
-              />
+              >
+                {action.label}
+              </Button>
             ))}
         </>
       )}
