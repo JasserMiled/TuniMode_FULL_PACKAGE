@@ -1,6 +1,6 @@
 import React from "react";
 import Button from "@/src/components/Button";
-import AddToCartButton from "@/src/components/AddToCartButton";
+import AddToCartButton from "@/src/cart/components/AddToCart/AddToCartButton";
 import { User } from "@/src/models/User";
 import { Listing } from "@/src/models/Listing";
 
