@@ -2,7 +2,7 @@ import React from "react";
 import DeliverySection, {
   type DeliveryMode,
   type DeliverySectionProps,
-} from "@/components/ui/DeliverySection";
+} from "@/src/components/ui/DeliverySection";
 
 type OfferDeliverySectionProps = DeliverySectionProps;
 

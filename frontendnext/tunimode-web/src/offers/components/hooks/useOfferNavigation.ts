@@ -1,6 +1,6 @@
 "use client";
 
-import { useCardNavigation } from "@/hooks/useCardNavigation";
+import { useCardNavigation } from "@/src/hooks/useCardNavigation";
 
 type UseOfferNavigationParams = {
   offerId: number;

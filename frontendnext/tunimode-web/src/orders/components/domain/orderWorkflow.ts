@@ -112,34 +112,32 @@ export function getVisibleActions(order: Order, role: OrderRole): Action[] {
         },
       ];
     case "confirmed":
-      return [
-        ...(order.receptionMode === "livraison"
-          ? [
-              {
-                id: "ship",
-                label: "Expédier",
-                variant: "primary",
-                nextStatus: "shipped",
-              },
-            ]
-          : []),
-        ...(order.receptionMode === "retrait"
-          ? [
-              {
-                id: "ready_for_pickup",
-                label: "Prête à retirer",
-                variant: "secondary",
-                nextStatus: "ready_for_pickup",
-              },
-            ]
-          : []),
-        {
+      {
+        const actions: Action[] = [];
+        if (order.receptionMode === "livraison") {
+          actions.push({
+            id: "ship",
+            label: "Expédier",
+            variant: "primary",
+            nextStatus: "shipped",
+          });
+        }
+        if (order.receptionMode === "retrait") {
+          actions.push({
+            id: "ready_for_pickup",
+            label: "Prête à retirer",
+            variant: "secondary",
+            nextStatus: "ready_for_pickup",
+          });
+        }
+        actions.push({
           id: "cancel",
           label: "Annuler",
           variant: "danger",
           nextStatus: "cancelled",
-        },
-      ];
+        });
+        return actions;
+      }
     case "ready_for_pickup":
       return [
         {
