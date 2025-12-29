@@ -28,6 +28,7 @@ type CartItemLike = {
     status: string;
     image_url: string | null;
     delivery_available?: boolean;
+    pickup_on_site?: boolean;
     accept_offers?: boolean; // ✅ AJOUT
   };
 };
@@ -93,6 +94,7 @@ const normalizeCartItem = (item: CartItemLike): CartItem => ({
      status: item.product.status || "active",
     image_url: item.product.image_url,
     delivery_available: item.product.delivery_available ?? false,
+    pickup_on_site: item.product.pickup_on_site ?? false,
     accept_offers: item.product.accept_offers, // 🔥 TRANSMIS
   }),
 });
