@@ -3,7 +3,7 @@
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import ActiveFiltersSummary, {
   type ActiveFilterKey,
-} from "@/src/components/ActiveFiltersSummary";
+} from "@/src/search/components/ActiveFilters/ActiveFiltersSummary";
 import type { SearchFilters } from "@/src/context/SearchContext";
 import type { CityOption, ColorOption } from "@/src/services/listingsClient";
 import FilterPills from "./FilterPills";
