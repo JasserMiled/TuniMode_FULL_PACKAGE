@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import AppHeader from "@/src/components/AppHeader";
@@ -8,19 +8,15 @@ import TabMenu from "@/src/components/TabMenu";
 import { Protected } from "@/src/components/app/Protected";
 import { useAuth } from "@/src/context/AuthContext";
 
-import ListingsStatsTab from "./ListingsStatsTab";
-import OrdersStatsTab from "./OrdersStatsTab";
-import ClientsStatsTab from "./ClientsStatsTab";
+import ListingsContainer from "./tabs/listings/ListingsContainer";
+import OrdersStatsTab from "./tabs/orders/OrdersStatsTab";
+import ClientsStatsTab from "./tabs/clients/ClientsStatsTab";
 
 import { queryKeys } from "@/src/services/queryKeys";
 import { sellerStatsQueryOptions } from "@/src/services/queries";
 
 type TabKey = "listings" | "orders" | "clients";
 type PeriodKey = "day" | "month" | "year";
-type SortKey = "date" | "orders" | "status";
-
-const LISTINGS_PAGE_SIZE = 6;
-const CLIENTS_PAGE_SIZE = 6;
 
 export default function Page() {
   const { user } = useAuth();
@@ -29,12 +25,6 @@ export default function Page() {
 
   const [activeTab, setActiveTab] = useState<TabKey>("listings");
   const [period, setPeriod] = useState<PeriodKey>("month");
-
-  const [sortBy, setSortBy] = useState<SortKey>("date");
-  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
-
-  const [listingsPage, setListingsPage] = useState(1);
-  const [clientsPage, setClientsPage] = useState(1);
 
   const statsQuery = useQuery({
     ...sellerStatsQueryOptions(period),
@@ -46,26 +36,6 @@ export default function Page() {
   const loading = statsQuery.isLoading;
   const error =
     statsQuery.error instanceof Error ? statsQuery.error.message : null;
-
-  const listingTotal = stats?.listings.length ?? 0;
-  const clientTotal = stats?.clients.length ?? 0;
-
-  const listingTotalPages = Math.max(
-    1,
-    Math.ceil(listingTotal / LISTINGS_PAGE_SIZE)
-  );
-  const clientTotalPages = Math.max(
-    1,
-    Math.ceil(clientTotal / CLIENTS_PAGE_SIZE)
-  );
-
-  useEffect(() => {
-    setListingsPage(1);
-  }, [stats?.listings]);
-
-  useEffect(() => {
-    setClientsPage(1);
-  }, [stats?.clients]);
 
   return (
     <Protected>
@@ -119,41 +89,7 @@ export default function Page() {
               )}
 
               {!loading && stats && activeTab === "listings" && (
-                <section className="space-y-4">
-                  {/* SORT CONTROLS */}
-                  <div className="flex flex-wrap justify-between items-center gap-3">
-                    <h2 className="text-lg font-semibold">Annonces</h2>
-                    <div className="flex items-center gap-2">
-                      <label className="text-sm text-neutral-600">Trier par</label>
-                      <select
-                        value={sortBy}
-                        onChange={(e) => setSortBy(e.target.value as SortKey)}
-                        className="text-sm border rounded-md px-2 py-1 bg-white"
-                      >
-                        <option value="date">Date de publication</option>
-                        <option value="status">Statut</option>
-                        <option value="orders">Nombre de commandes</option>
-                      </select>
-                      <button
-                        onClick={() =>
-                          setSortDir(sortDir === "asc" ? "desc" : "asc")
-                        }
-                        className="text-sm px-2 py-1 border rounded-md bg-white"
-                      >
-                        {sortDir === "asc" ? "↑" : "↓"}
-                      </button>
-                    </div>
-                  </div>
-
-<ListingsStatsTab
-  listings={stats.listings}
-  page={listingsPage}
-  pageSize={LISTINGS_PAGE_SIZE}
-  sortBy={sortBy}
-  sortDir={sortDir}
-  onPageChange={setListingsPage}
-/>	
-                </section>
+                <ListingsContainer listings={stats.listings} />
               )}
 
               {!loading && stats && activeTab === "orders" && (
@@ -193,12 +129,7 @@ export default function Page() {
                     </p>
                   </div>
 
-<ClientsStatsTab
-  clients={stats.clients}
-  page={clientsPage}
-  pageSize={CLIENTS_PAGE_SIZE}
-  onPageChange={setClientsPage}
-/>
+                  <ClientsStatsTab clients={stats.clients} />
                 </section>
               )}
             </>

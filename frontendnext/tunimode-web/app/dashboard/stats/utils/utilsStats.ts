@@ -1,4 +1,3 @@
-// app/dashboard/stats/utilsStats.ts
 import { ListingStats } from "@/src/models/SellerStats";
 
 export const STATUS_LABELS: Record<string, string> = {
