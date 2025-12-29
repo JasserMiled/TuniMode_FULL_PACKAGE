@@ -1,6 +1,6 @@
 import React from "react";
 import { SanitizedOption } from "@/src/orders/components/OrderModal/domain/orderRules";
-import VariantOption from "@/src/orders/components/OrderModal/OrderVariantSection/VariantOption";
+import VariantSelector from "@/src/components/ui/VariantSelector";
 
 type ColorSelectorProps = {
   options: SanitizedOption[];
@@ -13,21 +13,14 @@ const ColorSelector: React.FC<ColorSelectorProps> = ({
   selectedColor,
   onSelect,
 }) => (
-  <div className="space-y-2">
-    <p className="text-sm font-medium">Couleur</p>
-    <div className="flex flex-wrap gap-2">
-      {options.map((color) => (
-        <VariantOption
-          key={color.raw}
-          name="color"
-          value={color.raw}
-          label={color.label}
-          checked={selectedColor === color.raw}
-          onSelect={onSelect}
-        />
-      ))}
-    </div>
-  </div>
+  <VariantSelector
+    label="Couleur"
+    name="color"
+    options={options}
+    selected={selectedColor}
+    onSelect={onSelect}
+    optionVariant="radio"
+  />
 );
 
 export default ColorSelector;

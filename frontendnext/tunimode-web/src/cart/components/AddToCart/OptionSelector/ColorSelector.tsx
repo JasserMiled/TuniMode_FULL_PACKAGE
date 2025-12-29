@@ -1,7 +1,7 @@
 "use client";
 
 import { SanitizedOption } from "../domain/cartRules";
-import { OptionButton } from "./OptionButton";
+import VariantSelector from "@/src/components/ui/VariantSelector";
 
 type ColorSelectorProps = {
   options: SanitizedOption[];
@@ -14,17 +14,11 @@ export const ColorSelector = ({
   selected,
   onSelect,
 }: ColorSelectorProps) => (
-  <div className="space-y-2">
-    <p className="text-sm font-medium">Couleur</p>
-    <div className="flex flex-wrap gap-2">
-      {options.map((color) => (
-        <OptionButton
-          key={color.raw}
-          label={color.label}
-          selected={selected === color.raw}
-          onClick={() => onSelect(color.raw)}
-        />
-      ))}
-    </div>
-  </div>
+  <VariantSelector
+    label="Couleur"
+    options={options}
+    selected={selected}
+    onSelect={(value) => onSelect(value)}
+    optionVariant="button"
+  />
 );

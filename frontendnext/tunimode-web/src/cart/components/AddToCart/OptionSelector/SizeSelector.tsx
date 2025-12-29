@@ -1,7 +1,7 @@
 "use client";
 
 import { SanitizedOption } from "../domain/cartRules";
-import { OptionButton } from "./OptionButton";
+import VariantSelector from "@/src/components/ui/VariantSelector";
 
 type SizeSelectorProps = {
   options: SanitizedOption[];
@@ -14,17 +14,11 @@ export const SizeSelector = ({
   selected,
   onSelect,
 }: SizeSelectorProps) => (
-  <div className="space-y-2">
-    <p className="text-sm font-medium">Taille</p>
-    <div className="flex flex-wrap gap-2">
-      {options.map((size) => (
-        <OptionButton
-          key={size.raw}
-          label={size.label}
-          selected={selected === size.raw}
-          onClick={() => onSelect(size.raw)}
-        />
-      ))}
-    </div>
-  </div>
+  <VariantSelector
+    label="Taille"
+    options={options}
+    selected={selected}
+    onSelect={(value) => onSelect(value)}
+    optionVariant="button"
+  />
 );

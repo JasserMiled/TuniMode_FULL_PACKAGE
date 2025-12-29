@@ -1,6 +1,6 @@
 import React from "react";
 import { SanitizedOption } from "@/src/offers/components/OfferModal/domain/offerRules";
-import VariantOption from "@/src/offers/components/OfferModal/OfferVariantSection/VariantOption";
+import VariantSelector from "@/src/components/ui/VariantSelector";
 
 type SizeSelectorProps = {
   options: SanitizedOption[];
@@ -13,21 +13,14 @@ const SizeSelector: React.FC<SizeSelectorProps> = ({
   selectedSize,
   onSelect,
 }) => (
-  <div className="space-y-2">
-    <p className="text-sm font-medium">Taille</p>
-    <div className="flex flex-wrap gap-2">
-      {options.map((size) => (
-        <VariantOption
-          key={size.raw}
-          name="size"
-          value={size.raw}
-          label={size.label}
-          checked={selectedSize === size.raw}
-          onSelect={onSelect}
-        />
-      ))}
-    </div>
-  </div>
+  <VariantSelector
+    label="Taille"
+    name="size"
+    options={options}
+    selected={selectedSize}
+    onSelect={onSelect}
+    optionVariant="radio"
+  />
 );
 
 export default SizeSelector;
