@@ -83,6 +83,7 @@ export type ListingLike = Partial<Listing> & {
   mainImage?: string | null;
   thumbnailUrl?: string | null;
   delivery_available?: boolean;
+  pickup_on_site?: boolean;
   accept_offers?: boolean;
   category_name?: string | null;
   seller_name?: string | null;
