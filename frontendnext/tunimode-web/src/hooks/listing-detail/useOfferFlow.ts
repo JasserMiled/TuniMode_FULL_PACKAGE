@@ -131,7 +131,7 @@ export const useOfferFlow = ({
       formState.deliveryPhone
     );
     if (!deliveryValidation.ok) {
-      setErrorMessage(deliveryValidation.message);
+      setErrorMessage(deliveryValidation.message ?? null);
       return;
     }
 

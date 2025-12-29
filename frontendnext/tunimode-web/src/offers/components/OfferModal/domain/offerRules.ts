@@ -1,12 +1,12 @@
 import { Listing } from "@/src/models/Listing";
 import {
-  SanitizedOption,
   getAvailableDeliveryModes,
   requiresColor,
   requiresSize,
   sanitizeOptions,
   validateDelivery,
 } from "@/src/domain/listingRules";
+import type { SanitizedOption } from "@/src/domain/listingRules";
 
 export const computeUnitPrice = (listing: Listing): number =>
   Number(listing.price) || 0;
@@ -23,8 +23,8 @@ export const isPriceValid = (
   _defaultTotal: number
 ): boolean => Number.isFinite(proposed) && proposed > 0 && proposed >= minimum;
 
+export type { SanitizedOption };
 export {
-  SanitizedOption,
   getAvailableDeliveryModes,
   requiresColor,
   requiresSize,
