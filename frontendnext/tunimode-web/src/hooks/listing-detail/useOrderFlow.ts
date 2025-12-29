@@ -95,7 +95,7 @@ export const useOrderFlow = ({
 
   const createOrderMutation = useMutation({
     mutationFn: async () => {
-      if (!selectedVariantId) {
+      if (selectedVariantId == null) {
         throw new Error("Cette variante n'est pas disponible pour commande.");
       }
 
@@ -135,7 +135,7 @@ export const useOrderFlow = ({
       return;
     }
 
-    if (!selectedVariantId) {
+    if (selectedVariantId == null) {
       setErrorMessage("Cette variante n'est pas disponible pour commande.");
       return;
     }
