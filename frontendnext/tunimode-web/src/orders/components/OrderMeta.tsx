@@ -2,6 +2,7 @@
 
 import { memo } from "react";
 import type { Order } from "@/src/models/Order";
+import TransactionMeta from "@/src/components/transactions/TransactionMeta";
 
 type Props = {
   order: Order;
@@ -14,18 +15,20 @@ const OrderMeta = memo(function OrderMeta({
   isSellerView,
   formatOrderDate,
 }: Props) {
+  const orderDateLabel = isSellerView
+    ? undefined
+    : `Date de commande : ${formatOrderDate(order.createdAt)}`;
+  const modeLabel = `Mode : ${
+    order.receptionMode === "livraison" ? "Livraison" : "Retrait"
+  }`;
+  const quantityLabel = `Quantité : ${order.quantity}`;
+
   return (
-    <>
-      {!isSellerView && (
-        <p className="text-sm text-gray-600 mt-1">
-          Date de commande : {formatOrderDate(order.createdAt)}
-        </p>
-      )}
-      <p className="text-sm text-gray-600 mt-1">
-        Mode : {order.receptionMode === "livraison" ? "Livraison" : "Retrait"}
-      </p>
-      <p className="text-sm text-gray-600">Quantité : {order.quantity}</p>
-    </>
+    <TransactionMeta
+      orderDateLabel={orderDateLabel}
+      modeLabel={modeLabel}
+      quantityLabel={quantityLabel}
+    />
   );
 });
 

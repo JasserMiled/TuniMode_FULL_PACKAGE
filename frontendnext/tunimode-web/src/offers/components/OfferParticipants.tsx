@@ -2,7 +2,7 @@
 
 import { memo } from "react";
 import type { MouseEvent } from "react";
-import UserRatingLink from "@/src/components/UserRatingLink";
+import TransactionParticipants from "@/src/components/transactions/TransactionParticipants";
 
 type OfferParticipantsProps = {
   isSellerView: boolean;
@@ -21,31 +21,24 @@ function OfferParticipants({
   sellerName,
   onStopPropagation,
 }: OfferParticipantsProps) {
+  if (isSellerView) {
+    return (
+      <TransactionParticipants
+        label="Client :"
+        userId={buyerId}
+        fallbackName={buyerName}
+        onStopPropagation={onStopPropagation}
+      />
+    );
+  }
+
   return (
-    <div
-      className="text-sm mt-1 inline-flex items-center gap-1"
-      onClick={onStopPropagation}
-    >
-      {isSellerView ? (
-        <>
-          <span className="text-gray-600">Client :</span>
-          <UserRatingLink
-            userId={buyerId}
-            fallbackName={buyerName}
-            className="inline-flex items-center gap-1 underline"
-          />
-        </>
-      ) : (
-        <>
-          <span className="text-gray-600">Vendeur :</span>
-          <UserRatingLink
-            userId={sellerId}
-            fallbackName={sellerName}
-            className="inline-flex items-center gap-1 underline"
-          />
-        </>
-      )}
-    </div>
+    <TransactionParticipants
+      label="Vendeur :"
+      userId={sellerId}
+      fallbackName={sellerName}
+      onStopPropagation={onStopPropagation}
+    />
   );
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { memo } from "react";
+import TransactionPricing from "@/src/components/transactions/TransactionPricing";
 
 type OfferPricingProps = {
   referenceTotal: number;
@@ -13,15 +14,14 @@ function OfferPricing({
   proposedPrice,
   formatAmount,
 }: OfferPricingProps) {
+  const referenceTotalLabel = `Total par défaut : ${formatAmount(referenceTotal)} TND`;
+  const proposedTotalLabel = `Prix proposé : ${formatAmount(proposedPrice)} TND`;
+
   return (
-    <>
-      <p className="text-sm text-gray-600">
-        Total par défaut : {formatAmount(referenceTotal)} TND
-      </p>
-      <p className="text-sm text-gray-800 font-semibold">
-        Prix proposé : {formatAmount(proposedPrice)} TND
-      </p>
-    </>
+    <TransactionPricing
+      referenceTotalLabel={referenceTotalLabel}
+      proposedTotalLabel={proposedTotalLabel}
+    />
   );
 }
 
