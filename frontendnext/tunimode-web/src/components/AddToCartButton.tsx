@@ -74,7 +74,7 @@ export default function AddToCartButton({
 
   const handleAddToCart = async () => {
     if (isSameSeller || isSubmitting || loading) return;
-    if (!variantId) {
+    if (variantId == null) {
       setFeedback({ type: "error", message: "Veuillez choisir une variante." });
       return;
     }
@@ -123,7 +123,7 @@ export default function AddToCartButton({
       setModalError("Merci de sélectionner une couleur.");
       return;
     }
-    if (!variantId) {
+    if (variantId == null) {
       setModalError("Variante indisponible pour cette sélection.");
       return;
     }
@@ -133,7 +133,7 @@ export default function AddToCartButton({
   };
 
   const disabled =
-    isSameSeller || isSubmitting || loading || (!hasOptions && !variantId);
+    isSameSeller || isSubmitting || loading || (!hasOptions && variantId == null);
 
   return (
     <div className="space-y-2">
