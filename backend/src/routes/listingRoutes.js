@@ -150,7 +150,7 @@ const booleanInputSchema = z.preprocess((val) => {
   return Boolean(val);
 }, z.boolean());
 
-const listingCreateSchema = z.object({
+const listingBaseSchema = z.object({
   title: z.string().trim().min(1).max(255),
   description: z.string().trim().min(1),
   price: priceSchema,
@@ -172,7 +172,9 @@ const listingCreateSchema = z.object({
   pickup_on_site: booleanInputSchema.default(true),
   accept_offers: booleanInputSchema.default(true),
   images: z.array(z.string().trim().min(1)).optional(),
-}).refine(
+});
+
+const listingCreateSchema = listingBaseSchema.refine(
   (data) => data.delivery_available || data.pickup_on_site,
   {
     message: "Sélectionnez une option de livraison ou de retrait.",
@@ -180,7 +182,7 @@ const listingCreateSchema = z.object({
   }
 );
 
-const listingUpdateSchema = listingCreateSchema.partial().extend({
+const listingUpdateSchema = listingBaseSchema.partial().extend({
   delivery_available: booleanInputSchema.optional(),
   pickup_on_site: booleanInputSchema.optional(),
   accept_offers: booleanInputSchema.optional(),
@@ -188,6 +190,14 @@ const listingUpdateSchema = listingCreateSchema.partial().extend({
     if (val === undefined || val === null) return val;
     return String(val).toLowerCase();
   }, z.enum(["active", "paused", "deleted", "sold"]).optional()),
+}).superRefine((data, ctx) => {
+  if (data.delivery_available === false && data.pickup_on_site === false) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Sélectionnez une option de livraison ou de retrait.",
+      path: ["pickup_on_site"],
+    });
+  }
 });
 
 /* -------------------- GET /api/listings -------------------- */
