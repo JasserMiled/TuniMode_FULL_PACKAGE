@@ -1,10 +1,15 @@
 "use client";
 
 import { memo, useCallback, type MouseEvent, type SyntheticEvent } from "react";
+import Button from "@/src/components/Button";
 import type { Order } from "@/src/models/Order";
 import useOrderActions from "@/src/hooks/useOrderActions";
 import { getVisibleActions } from "../domain/orderWorkflow";
-import OrderActionButton from "./OrderActionButton";
+
+type ButtonVariant = "primary" | "secondary" | "success" | "warning" | "error";
+
+const resolveButtonVariant = (variant: "primary" | "danger" | "secondary") =>
+  (variant === "danger" ? "error" : variant) as ButtonVariant;
 
 type Props = {
   order: Order;
@@ -40,12 +45,14 @@ const SellerOrderActions = memo(function SellerOrderActions({
   return (
     <div className="mt-3 flex flex-wrap gap-2" onClick={onStopPropagation}>
       {actions.map((action) => (
-        <OrderActionButton
+        <Button
           key={action.id}
-          label={action.label}
-          variant={action.variant}
+          size="sm"
+          variant={resolveButtonVariant(action.variant)}
           onClick={(event) => handleAction(action.nextStatus, event)}
-        />
+        >
+          {action.label}
+        </Button>
       ))}
     </div>
   );

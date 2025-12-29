@@ -5,7 +5,7 @@ import type { MouseEvent } from "react";
 import type { Offer } from "@/src/models/Offer";
 import useOfferActions from "@/src/hooks/useOfferActions";
 import { useOfferCounter } from "@/src/offers/components/hooks/useOfferCounter";
-import OfferActionButton from "@/src/offers/components/OfferActions/OfferActionButton";
+import Button from "@/src/components/Button";
 
 type CounterOfferInputProps = {
   offer: Offer;
@@ -61,14 +61,16 @@ function CounterOfferInput({
             : "border-gray-200 focus:ring-blue-500"
         }`}
       />
-      <OfferActionButton
-        label="Contre-offre"
+      <Button
+        size="sm"
         variant="secondary"
         onClick={(event) => {
           onStopPropagation(event);
           submitCounter();
         }}
-      />
+      >
+        Contre-offre
+      </Button>
     </div>
   );
 }
