@@ -1,0 +1,189 @@
+"use client";
+
+import { memo } from "react";
+import ListingCard from "@/src/components/ListingCard";
+import { CartItem as CartItemModel } from "@/src/models/CartItem";
+import DeliverySection from "./DeliverySection";
+import OfferSection from "./OfferSection";
+import { useCartItem } from "./hooks";
+import { DeliveryState } from "../hooks/useCartDelivery";
+import { OfferState } from "../hooks/useCartOffers";
+
+export type CartItemSelection = {
+  isSelected: (variantId: number) => boolean;
+  toggle: (variantId: number) => void;
+  hasSelection: boolean;
+};
+
+export type CartItemDelivery = {
+  get: (variantId: number) => DeliveryState;
+  update: (variantId: number, partial: Partial<DeliveryState>) => void;
+  getError: (variantId: number) => string | null;
+};
+
+export type CartItemOffers = {
+  offerInputs: Record<number, string>;
+  submittingVariantId: number | null;
+  getOfferState: (variantId: number) => OfferState;
+  setOfferInput: (variantId: number, value: string) => void;
+  submitOffer: (
+    variantId: number
+  ) => Promise<{ status: "success" | "invalid" | "missing" }>;
+};
+
+type CartItemProps = {
+  item: CartItemModel;
+  loading: boolean;
+  selection: CartItemSelection;
+  delivery: CartItemDelivery;
+  offers: CartItemOffers;
+  profileAddress?: string | null;
+  profilePhone?: string | null;
+  hasProfileContact: boolean;
+  onRemove: (variantId: number) => void;
+  onUpdateQuantity: (variantId: number, quantity: number) => void;
+};
+
+const CartItem = ({
+  item,
+  loading,
+  selection,
+  delivery,
+  offers,
+  profileAddress,
+  profilePhone,
+  hasProfileContact,
+  onRemove,
+  onUpdateQuantity,
+}: CartItemProps) => {
+  const { totalPrice, canOffer, deliveryOptions, variantDetails, hasVariantDetails } =
+    useCartItem(item);
+
+  const isSelected = selection.isSelected(item.variantId);
+  const deliveryState = delivery.get(item.variantId);
+  const deliveryError = delivery.getError(item.variantId);
+
+  const offerState = offers.getOfferState(item.variantId);
+  const offerInput = offers.offerInputs[item.variantId] ?? "";
+  const isSubmitting = offers.submittingVariantId === item.variantId;
+
+  const quantityDecreaseDisabled = loading || item.quantity <= 1;
+  const quantityIncreaseDisabled = loading;
+
+  const handleDecrease = () =>
+    onUpdateQuantity(item.variantId, item.quantity - 1);
+  const handleIncrease = () =>
+    onUpdateQuantity(item.variantId, item.quantity + 1);
+  const handleRemove = () => onRemove(item.variantId);
+  const handleToggleSelection = () => selection.toggle(item.variantId);
+
+  const handleOfferInput = (value: string) =>
+    offers.setOfferInput(item.variantId, value);
+
+  const handleSubmitOffer = async () => {
+    const result = await offers.submitOffer(item.variantId);
+    return result.status === "success";
+  };
+
+  const handleOfferSuccess = () => {
+    if (selection.isSelected(item.variantId)) {
+      selection.toggle(item.variantId);
+    }
+  };
+
+  return (
+    <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+      <div className="flex flex-wrap items-start gap-4">
+        <input
+          type="checkbox"
+          checked={isSelected}
+          onChange={handleToggleSelection}
+          className="mt-1 h-4 w-4 accent-primary"
+        />
+        <div className="w-[100px] shrink-0">
+          <ListingCard listing={item.product} compact />
+        </div>
+        <div className="flex-1">
+          <h2 className="text-lg font-semibold text-gray-900">
+            {item.product.title}
+          </h2>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-gray-500">
+            <span>Quantité :</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleDecrease}
+                className="flex h-7 w-7 items-center justify-center rounded-full border border-gray-200 text-gray-700 transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={quantityDecreaseDisabled}
+                aria-label={`Réduire la quantité de ${item.product.title}`}
+              >
+                −
+              </button>
+              <span className="min-w-[24px] text-center font-medium text-gray-900">
+                {item.quantity}
+              </span>
+              <button
+                type="button"
+                onClick={handleIncrease}
+                className="flex h-7 w-7 items-center justify-center rounded-full border border-gray-200 text-gray-700 transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={quantityIncreaseDisabled}
+                aria-label={`Augmenter la quantité de ${item.product.title}`}
+              >
+                +
+              </button>
+            </div>
+          </div>
+          <p className="text-sm text-gray-500">
+            Prix unitaire : {item.price.toFixed(2)} TND
+          </p>
+          {hasVariantDetails && (
+            <p className="text-sm text-gray-500">{variantDetails}</p>
+          )}
+          <DeliverySection
+            options={deliveryOptions}
+            selected={isSelected}
+            deliveryState={deliveryState}
+            deliveryError={deliveryError}
+            hasProfileContact={hasProfileContact}
+            profileAddress={profileAddress}
+            profilePhone={profilePhone}
+            onUpdateDelivery={(partial) =>
+              delivery.update(item.variantId, partial)
+            }
+          />
+        </div>
+        <div className="flex flex-col items-end gap-2">
+          <button
+            type="button"
+            onClick={handleRemove}
+            className="text-sm text-gray-500 hover:text-red-600"
+            disabled={loading}
+          >
+            Retirer
+          </button>
+          <div className="text-right">
+            <p className="text-sm text-gray-500">Total</p>
+            <p className="text-base font-semibold text-gray-900">
+              {totalPrice.toFixed(2)} TND
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {canOffer && (
+        <OfferSection
+          selectionActive={selection.hasSelection}
+          offerInput={offerInput}
+          offerState={offerState}
+          submitting={isSubmitting}
+          deliveryError={deliveryError}
+          onOfferInputChange={handleOfferInput}
+          onSubmitOffer={handleSubmitOffer}
+          onOfferSuccess={handleOfferSuccess}
+        />
+      )}
+    </div>
+  );
+};
+
+export default memo(CartItem);
