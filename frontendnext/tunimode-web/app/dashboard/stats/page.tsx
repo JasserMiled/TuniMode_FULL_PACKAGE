@@ -11,11 +11,12 @@ import { useAuth } from "@/src/context/AuthContext";
 import ListingsContainer from "./tabs/listings/ListingsContainer";
 import OrdersStatsTab from "./tabs/orders/OrdersStatsTab";
 import ClientsStatsTab from "./tabs/clients/ClientsStatsTab";
+import RevenueStatsTab from "./tabs/revenue/RevenueStatsTab";
 
 import { queryKeys } from "@/src/services/queryKeys";
 import { sellerStatsQueryOptions } from "@/src/services/queries";
 
-type TabKey = "listings" | "orders" | "clients";
+type TabKey = "listings" | "orders" | "clients" | "revenue";
 type PeriodKey = "day" | "month" | "year";
 
 export default function Page() {
@@ -73,6 +74,7 @@ export default function Page() {
                   { key: "listings", label: "Annonces" },
                   { key: "orders", label: "Commandes" },
                   { key: "clients", label: "Clients" },
+                  { key: "revenue", label: "Revenu" },
                 ]}
               />
 
@@ -132,6 +134,8 @@ export default function Page() {
                   <ClientsStatsTab clients={stats.clients} />
                 </section>
               )}
+
+              {!loading && activeTab === "revenue" && <RevenueStatsTab />}
             </>
           )}
         </div>
