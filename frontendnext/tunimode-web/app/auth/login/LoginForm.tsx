@@ -2,7 +2,7 @@
 
 import type { FormEvent } from "react";
 import type { LoginFormValues } from "./hooks/useLoginForm";
-
+import Button from "@/src/components/Button";
 type LoginFormProps = {
   values: LoginFormValues;
   onChange: (name: keyof LoginFormValues, value: string) => void;
@@ -29,13 +29,14 @@ const LoginForm = ({ values, onChange, onSubmit, loading }: LoginFormProps) => {
         onChange={(event) => onChange("password", event.target.value)}
       />
 
-      <button
-        type="submit"
+      <Button
+          size="md"
+  variant="primary"
         disabled={loading}
         className="w-full bg-[#660033] text-white py-3 rounded-lg font-semibold"
       >
         {loading ? "Connexion..." : "Se connecter"}
-      </button>
+      </Button>
     </form>
   );
 };

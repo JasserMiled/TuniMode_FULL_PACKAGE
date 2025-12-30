@@ -4,7 +4,7 @@ import { RegisterValues } from "./domain/register";
 import ClientFields from "./fields/ClientFields";
 import CommonFields from "./fields/CommonFields";
 import SellerFields from "./fields/SellerFields";
-
+import Button from "@/src/components/Button";
 type FieldChangeHandler = (name: keyof RegisterValues, value: string) => void;
 
 type RegisterFormProps = {
@@ -27,13 +27,14 @@ const RegisterForm = ({ values, updateField, onSubmit, loading }: RegisterFormPr
 
       <CommonFields values={values} onChange={updateField} />
 
-      <button
-        type="submit"
+      <Button
+          size="md"
+  variant="primary"
         disabled={loading}
         className="w-full bg-[#660033] text-white py-3 rounded-lg font-semibold"
       >
         {loading ? "Création..." : "Créer un compte"}
-      </button>
+      </Button>
     </form>
   );
 };
