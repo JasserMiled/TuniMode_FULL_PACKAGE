@@ -5,7 +5,7 @@
    ================================ */
 :root {
   /* Backgrounds */
-  --background: #FCFAF9;      /* fond principal */
+  --background: #FFFFFF;      /* fond principal */
   --card: #FFFFFF;            /* cartes, surfaces */
 
   /* Text */
@@ -110,4 +110,43 @@ hr {
 
 .btn-primary:hover {
   background-color: var(--primary-hover);
+}
+
+/* ================================
+   PHONE INPUT (react-phone-number-input)
+   ================================ */
+
+/* Container principal */
+.PhoneInput {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid #FFFFFF; /* gris-300 */
+  padding-bottom: 0.0rem;
+}
+
+/* Input texte */
+.PhoneInputInput {
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 0.95rem;
+  color: black /* gray-700 */
+}
+
+/* Select pays */
+.PhoneInputCountry {
+  margin-right: 0.9rem;
+}
+
+/* Icône drapeau (SVG) */
+.PhoneInputCountryIcon {
+  width: 1.8rem;
+  height: 1.8rem;
+}
+
+/* Supprime les styles par défaut */
+.PhoneInputCountrySelect {
+  border: none;
+  background: transparent;
 }

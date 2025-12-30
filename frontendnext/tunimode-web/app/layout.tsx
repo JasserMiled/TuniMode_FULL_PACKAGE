@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { AppProviders } from "@/src/components/app/Providers";
+import "react-phone-number-input/style.css";
 
 const geistSans = localFont({
   src: [

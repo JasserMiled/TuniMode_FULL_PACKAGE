@@ -34,6 +34,11 @@ export const validateRegisterPayload = (payload: RegisterValues): string | null 
   if (isBlank(payload.phone)) {
     return "Le téléphone est obligatoire";
   }
+  
+  if (!/^\+\d{8,15}$/.test(payload.phone)) {
+    return "Numéro de téléphone invalide";
+  }
+
 
   if (payload.password !== payload.confirmPassword) {
     return "Les mots de passe doivent être identiques";

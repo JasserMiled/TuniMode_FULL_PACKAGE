@@ -45,33 +45,33 @@ function CounterOfferInput({
   }
 
   return (
-    <div className="mt-3 flex flex-wrap gap-2 items-center">
-      <input
-        type="number"
-        min="0"
-        step="0.01"
-        value={counterValue}
-        disabled={!canRespond}
-        onClick={onStopPropagation}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder="Votre contre-offre"
-        className={`border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
-          !canRespond
-            ? "bg-gray-100 cursor-not-allowed"
-            : "border-gray-200 focus:ring-blue-500"
-        }`}
-      />
-      <Button
-        size="sm"
-        variant="secondary"
-        onClick={(event) => {
-          onStopPropagation(event);
-          submitCounter();
-        }}
-      >
-        Contre-offre
-      </Button>
-    </div>
+<div className="flex gap-2 items-center justify-end">
+  <input
+    type="number"
+    min="0"
+    step="0.01"
+    value={counterValue}
+    disabled={!canRespond}
+    onClick={onStopPropagation}
+    onChange={(event) => onChange(event.target.value)}
+    placeholder="Votre contre-offre"
+    className="w-44 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2
+      border-gray-200 focus:ring-blue-500"
+  />
+
+  <Button
+    size="sm"
+    variant="secondary"
+    className="w-32"
+    onClick={(event) => {
+      onStopPropagation(event);
+      submitCounter();
+    }}
+  >
+    Contre-offre
+  </Button>
+</div>
+
   );
 }
 

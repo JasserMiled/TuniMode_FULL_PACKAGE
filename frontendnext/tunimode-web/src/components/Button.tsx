@@ -18,14 +18,14 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 
 const getStyles = (variant: ButtonVariant, size: ButtonSize, hover: boolean) => {
 const sizes = {
-  sm: { padding: "8px 16px", fontSize: "14px" },
+  sm: { padding: "6px 14px", fontSize: "14px" },
   md: { padding: "10px 18px", fontSize: "16px" },
   lg: { padding: "14px 26px", fontSize: "18px" },
 };
 
   const variants = {
     primary: {
-      backgroundColor: hover ? "#025a9f" : colors.primary,
+      backgroundColor: hover ? "#520028" : colors.primary,
       color: "#fff",
       border: "none",
     },
@@ -35,7 +35,7 @@ secondary: {
   border: `1.5px solid ${colors.secondary}`,
 },
     success: {
-      backgroundColor: hover ? "#66BB6A" : colors.success,
+      backgroundColor: hover ? "#095724" : colors.success,
       color: "#fff",
       border: "none",
     },
@@ -45,7 +45,7 @@ secondary: {
       border: "none",
     },
     error: {
-      backgroundColor: hover ? "#EF5350" : colors.error,
+      backgroundColor: hover ? "#b30919" : colors.error,
       color: "#fff",
       border: "none",
     },
@@ -85,8 +85,7 @@ export default function Button({
         ...getStyles(variant, size, hovered && !disabled),
         width: fullWidth ? "100%" : width,
         height,
-        lineHeight: height ? `${height}px` : undefined,
-        padding: height ? "0 16px" : undefined,
+
         opacity: disabled ? 0.6 : 1,
         cursor: disabled ? "not-allowed" : "pointer",
       }}

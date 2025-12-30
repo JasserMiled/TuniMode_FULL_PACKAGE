@@ -1,7 +1,9 @@
 "use client";
 
 import { RegisterValues } from "../domain/register";
-
+import FloatingInput from "@/src/components/FloatingInput";
+import PhoneInput from "react-phone-number-input";
+import flags from "react-phone-number-input/flags";
 type FieldChangeHandler = (name: keyof RegisterValues, value: string) => void;
 
 type CommonFieldsProps = {
@@ -12,43 +14,71 @@ type CommonFieldsProps = {
 const CommonFields = ({ values, onChange }: CommonFieldsProps) => {
   return (
     <>
-      <input
-        className="w-full border-b border-gray-300 focus:outline-none py-2"
-        placeholder="Nom complet"
+      <FloatingInput
+        label="Nom complet"
+        required
         value={values.fullName}
-        onChange={(event) => onChange("fullName", event.target.value)}
+        onChange={(v) => onChange("fullName", v)}
       />
 
-      <input
+      <FloatingInput
+        label="E-mail"
+        required
         type="email"
-        className="w-full border-b border-gray-300 focus:outline-none py-2"
-        placeholder="E-mail"
         value={values.email}
-        onChange={(event) => onChange("email", event.target.value)}
+        onChange={(v) => onChange("email", v)}
       />
 
-      <input
-        type="tel"
-        className="w-full border-b border-gray-300 focus:outline-none py-2"
-        placeholder="Téléphone"
-        value={values.phone}
-        onChange={(event) => onChange("phone", event.target.value)}
-      />
+      {/* ✅ TELEPHONE – CADRE COMME LES AUTRES */}
+<div className="w-full mt-4">
+  <label className="block text-sm text-[#6E5A54] mb-1">
+    Téléphone <span className="text-red-500">*</span>
+  </label>
 
-      <input
+  <div
+    className="
+      w-full
+      rounded-md
+      border border-gray-300
+      px-3 py-3
+      focus-within:border-[#8B1E3F]
+      bg-transparent
+    "
+  >
+    <PhoneInput
+      defaultCountry="TN"
+      international
+      flags={flags}
+      placeholder="Numéro de téléphone"
+      value={values.phone}
+      onChange={(value) => onChange('phone', value || '')}
+      className="w-full"
+      numberInputProps={{
+        className:
+          'bg-transparent focus:outline-none w-full text-black placeholder:text-[#9A8A84]',
+      }}
+      countrySelectProps={{
+        className: 'bg-transparent focus:outline-none',
+      }}
+    />
+  </div>
+</div>
+
+
+      <FloatingInput
+        label="Mot de passe"
+        required
         type="password"
-        className="w-full border-b border-gray-300 focus:outline-none py-2"
-        placeholder="Mot de passe"
         value={values.password}
-        onChange={(event) => onChange("password", event.target.value)}
+        onChange={(v) => onChange("password", v)}
       />
 
-      <input
+      <FloatingInput
+        label="Confirmer le mot de passe"
+        required
         type="password"
-        className="w-full border-b border-gray-300 focus:outline-none py-2"
-        placeholder="Confirmer le mot de passe"
         value={values.confirmPassword}
-        onChange={(event) => onChange("confirmPassword", event.target.value)}
+        onChange={(v) => onChange("confirmPassword", v)}
       />
     </>
   );

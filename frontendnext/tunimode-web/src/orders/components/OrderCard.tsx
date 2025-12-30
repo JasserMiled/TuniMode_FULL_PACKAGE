@@ -46,57 +46,71 @@ export default function OrderCard({
     <div
       key={order.id}
       onClick={handleCardClick}
-      className="bg-gray-100 rounded-xl p-4 mb-4 shadow hover:shadow-md cursor-pointer"
+	  className="bg-white rounded-sm p-4 mb-4 border border-neutral-200 shadow-sm p-4 cursor-pointer transition hover:shadow-md"
+      
     >
-      <div className="flex flex-col lg:flex-row gap-4">
-        <OrderListingPreview
-          listing={listing}
-          onStopPropagation={stopPropagation}
-        />
-
-        <div className="order-2 lg:order-1 flex-1 min-w-0 flex flex-col justify-center">
-          <OrderHeader
-            title={presentation.safeListingTitle}
-            statusLabel={statusText}
-            statusColorClass={statusColorClass}
-            isOfferOrder={presentation.isOfferOrder}
-          />
-
-          <OrderParticipants
-            order={order}
-            isSellerView={permissions.isSellerView}
-            safeClientName={presentation.safeClientName}
-            safeSellerName={presentation.safeSellerName}
+      <div className="flex flex-col lg:flex-row gap-3">
+        
+        {/* LISTING CARD - GAUCHE */}
+        <div className="lg:w-32 flex-shrink-0">
+          <OrderListingPreview
+            listing={listing}
             onStopPropagation={stopPropagation}
           />
+        </div>
 
-          <OrderMeta
-            order={order}
-            isSellerView={permissions.isSellerView}
-            formatOrderDate={formatOrderDate}
-          />
-
-          <OrderPricing
-            isOfferOrder={presentation.isOfferOrder}
-            referenceTotal={presentation.referenceTotal}
-            proposedTotal={presentation.proposedTotal}
-            totalAmount={order.totalAmount}
-            formatAmount={formatAmount}
-          />
-
-          {permissions.isClientView ? (
-            <ClientOrderActions
-              order={order}
-              onStopPropagation={stopPropagation}
-              refetchOrders={refetchOrders}
+        {/* DROITE : CONTENU + ACTIONS */}
+        <div className="flex-1 min-w-0 flex ">
+          
+          {/* CONTENU */}
+          <div className="flex-1 flex flex-col gap-1">
+            <OrderHeader
+              title={presentation.safeListingTitle}
+              statusLabel={statusText}
+              statusColorClass={statusColorClass}
+              isOfferOrder={presentation.isOfferOrder}
             />
-          ) : (
-            <SellerOrderActions
+
+            <OrderParticipants
               order={order}
+              isSellerView={permissions.isSellerView}
+              safeClientName={presentation.safeClientName}
+              safeSellerName={presentation.safeSellerName}
               onStopPropagation={stopPropagation}
-              refetchOrders={refetchOrders}
             />
-          )}
+
+            <OrderMeta
+              order={order}
+              isSellerView={permissions.isSellerView}
+              formatOrderDate={formatOrderDate}
+            />
+
+            <OrderPricing
+              isOfferOrder={presentation.isOfferOrder}
+              referenceTotal={presentation.referenceTotal}
+              proposedTotal={presentation.proposedTotal}
+              totalAmount={order.totalAmount}
+              formatAmount={formatAmount}
+            />
+          </div>
+
+          {/* ACTIONS - HAUT DROITE */}
+          <div className="ml-4 self-center">
+            {permissions.isClientView ? (
+              <ClientOrderActions
+                order={order}
+                onStopPropagation={stopPropagation}
+                refetchOrders={refetchOrders}
+              />
+            ) : (
+              <SellerOrderActions
+                order={order}
+                onStopPropagation={stopPropagation}
+                refetchOrders={refetchOrders}
+              />
+            )}
+          </div>
+
         </div>
       </div>
     </div>

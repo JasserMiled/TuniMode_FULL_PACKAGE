@@ -4,12 +4,12 @@ export default function HomeFooter() {
       <div className="mx-auto max-w-6xl px-6 py-12">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-neutral-900">Vinted</h3>
+            <h3 className="text-lg font-semibold text-neutral-900">Vetrina</h3>
             <ul className="space-y-2 text-sm text-neutral-600">
-              <li>À propos de Vinted</li>
+              <li>À propos de Vetrina</li>
               <li>Le développement durable</li>
             </ul>
-            <div className="h-20 w-20 rounded bg-neutral-900" aria-hidden="true" />
+            
           </div>
 
           <div className="space-y-4">

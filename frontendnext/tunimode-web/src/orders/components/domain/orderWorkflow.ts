@@ -62,7 +62,7 @@ export function getVisibleActions(order: Order, role: OrderRole): Action[] {
           {
             id: "confirm_reception",
             label: "Confirmer la réception",
-            variant: "primary",
+            variant: "success",
             nextStatus: "received",
           },
         ];
@@ -71,7 +71,7 @@ export function getVisibleActions(order: Order, role: OrderRole): Action[] {
           {
             id: "confirm_reception",
             label: "Confirmer la réception",
-            variant: "primary",
+            variant: "success",
             nextStatus: "received",
           },
           {
@@ -106,7 +106,7 @@ export function getVisibleActions(order: Order, role: OrderRole): Action[] {
         },
         {
           id: "cancel",
-          label: "Annuler",
+          label: "Annuler la commande",
           variant: "danger",
           nextStatus: "cancelled",
         },
@@ -132,7 +132,7 @@ export function getVisibleActions(order: Order, role: OrderRole): Action[] {
         }
         actions.push({
           id: "cancel",
-          label: "Annuler",
+          label: "Annuler la commande",
           variant: "danger",
           nextStatus: "cancelled",
         });
@@ -148,7 +148,7 @@ export function getVisibleActions(order: Order, role: OrderRole): Action[] {
         },
         {
           id: "cancel",
-          label: "Annuler",
+          label: "Annuler la commande",
           variant: "danger",
           nextStatus: "cancelled",
         },
@@ -158,7 +158,7 @@ export function getVisibleActions(order: Order, role: OrderRole): Action[] {
         {
           id: "complete",
           label: "Terminer",
-          variant: "primary",
+          variant: "success",
           nextStatus: "completed",
         },
       ];
@@ -185,7 +185,7 @@ export function getVisibleActions(order: Order, role: OrderRole): Action[] {
         {
           id: "complete",
           label: "Terminer",
-          variant: "primary",
+          variant: "success",
           nextStatus: "completed",
         },
         {

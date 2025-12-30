@@ -51,7 +51,7 @@ export default function AuthHeader() {
             <img
               src="/tunimode_logo.svg"
               alt="TuniMode"
-              className="h-6 w-auto"
+              className="h-8 w-auto"
             />
           </Link>
 

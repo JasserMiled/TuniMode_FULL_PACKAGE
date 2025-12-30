@@ -62,80 +62,96 @@ export default function OfferCard({
   return (
     <div
       onClick={handleCardClick}
-      className="bg-gray-100 rounded-xl p-4 mb-4 shadow hover:shadow-md cursor-pointer"
+      className="bg-white rounded-sm p-4 mb-4 border border-neutral-200 shadow-sm cursor-pointer transition hover:shadow-md"
     >
       <div className="flex flex-col lg:flex-row gap-4">
-        <OfferListingPreview
-          listing={offer.product}
-          onStopPropagation={stopPropagation}
-        />
 
-        <div className="order-2 lg:order-1 flex-1 min-w-0 flex flex-col justify-center">
-          <OfferHeader
-            title={presentation.safeProductTitle}
-            statusLabel={statusLabel}
-            statusColorClass={statusColorClass}
-          />
-
-          <OfferParticipants
-            isSellerView={isSellerView}
-            buyerId={offer.buyerId}
-            sellerId={offer.sellerId}
-            buyerName={presentation.safeBuyerName}
-            sellerName={presentation.safeSellerName}
+        {/* LISTING CARD - GAUCHE (centrée verticalement) */}
+        <div className="lg:w-32 flex-shrink-0 self-center">
+          <OfferListingPreview
+            listing={offer.product}
             onStopPropagation={stopPropagation}
           />
+        </div>
 
-          <OfferMeta
-            createdAt={offer.createdAt}
-            receptionMode={offer.receptionMode}
-            quantity={offer.quantity}
-          />
+        {/* DROITE : TEXTE + ACTIONS */}
+        <div className="flex-1 min-w-0 flex">
 
-          <OfferPricing
-            referenceTotal={presentation.referenceTotal}
-            proposedPrice={offer.lastPrice}
-            formatAmount={formatAmount}
-          />
+          {/* TEXTE */}
+          <div className="flex-1 flex flex-col gap-1">
+            <OfferHeader
+              title={presentation.safeProductTitle}
+              statusLabel={statusLabel}
+              statusColorClass={statusColorClass}
+            />
 
-          {permissions.isBuyer && (
-            <BuyerOfferActions
-              offer={offer}
-              userId={userId}
-              canRespond={permissions.canRespond}
-              hasCreatedOrder={permissions.hasCreatedOrder}
-              isTerminal={permissions.isTerminal}
-              isOfferAccepted={presentation.isOfferAccepted}
-              onRefetchOrders={onRefetchOrders}
-              onRefetchOffers={onRefetchOffers}
+            <OfferParticipants
+              isSellerView={isSellerView}
+              buyerId={offer.buyerId}
+              sellerId={offer.sellerId}
+              buyerName={presentation.safeBuyerName}
+              sellerName={presentation.safeSellerName}
               onStopPropagation={stopPropagation}
             />
-          )}
 
-          {permissions.isSeller && (
-            <SellerOfferActions
-              offer={offer}
-              userId={userId}
-              canRespond={permissions.canRespond}
-              hasCreatedOrder={permissions.hasCreatedOrder}
-              isTerminal={permissions.isTerminal}
-              isOfferAccepted={presentation.isOfferAccepted}
-              onRefetchOrders={onRefetchOrders}
-              onRefetchOffers={onRefetchOffers}
-              onStopPropagation={stopPropagation}
+            <OfferMeta
+              createdAt={offer.createdAt}
+              receptionMode={offer.receptionMode}
+              quantity={offer.quantity}
             />
-          )}
 
-          <CounterOfferInput
-            offer={offer}
-            value={counterValue}
-            canRespond={permissions.canRespond}
-            canCounter={permissions.canCounter}
-            onCounterChange={onCounterChange}
-            onRefetchOrders={onRefetchOrders}
-            onRefetchOffers={onRefetchOffers}
-            onStopPropagation={stopPropagation}
-          />
+            <OfferPricing
+              referenceTotal={presentation.referenceTotal}
+              proposedPrice={offer.lastPrice}
+              formatAmount={formatAmount}
+            />
+          </div>
+
+          {/* ACTIONS + CONTRE-OFFRE (centrées verticalement) */}
+          <div className="ml-4 self-center">
+            <div className="flex flex-col gap-3 items-end">
+
+              {permissions.isBuyer && (
+                <BuyerOfferActions
+                  offer={offer}
+                  userId={userId}
+                  canRespond={permissions.canRespond}
+                  hasCreatedOrder={permissions.hasCreatedOrder}
+                  isTerminal={permissions.isTerminal}
+                  isOfferAccepted={presentation.isOfferAccepted}
+                  onRefetchOrders={onRefetchOrders}
+                  onRefetchOffers={onRefetchOffers}
+                  onStopPropagation={stopPropagation}
+                />
+              )}
+
+              {permissions.isSeller && (
+                <SellerOfferActions
+                  offer={offer}
+                  userId={userId}
+                  canRespond={permissions.canRespond}
+                  hasCreatedOrder={permissions.hasCreatedOrder}
+                  isTerminal={permissions.isTerminal}
+                  isOfferAccepted={presentation.isOfferAccepted}
+                  onRefetchOrders={onRefetchOrders}
+                  onRefetchOffers={onRefetchOffers}
+                  onStopPropagation={stopPropagation}
+                />
+              )}
+
+              <CounterOfferInput
+                offer={offer}
+                value={counterValue}
+                canRespond={permissions.canRespond}
+                canCounter={permissions.canCounter}
+                onCounterChange={onCounterChange}
+                onRefetchOrders={onRefetchOrders}
+                onRefetchOffers={onRefetchOffers}
+                onStopPropagation={stopPropagation}
+              />
+            </div>
+          </div>
+
         </div>
       </div>
     </div>

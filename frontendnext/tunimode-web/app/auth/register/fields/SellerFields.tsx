@@ -1,6 +1,7 @@
 "use client";
 
 import { RegisterValues } from "../domain/register";
+import FloatingInput from "@/src/components/FloatingInput";
 
 type FieldChangeHandler = (name: keyof RegisterValues, value: string) => void;
 
@@ -11,11 +12,11 @@ type SellerFieldsProps = {
 
 const SellerFields = ({ values, onChange }: SellerFieldsProps) => {
   return (
-    <input
-      className="w-full border-b border-gray-300 focus:outline-none py-2"
-      placeholder="Nom de la boutique"
+    <FloatingInput
+      label="Nom de la boutique"
+	  required   
       value={values.businessName}
-      onChange={(event) => onChange("businessName", event.target.value)}
+      onChange={(v) => onChange("businessName", v)}
     />
   );
 };

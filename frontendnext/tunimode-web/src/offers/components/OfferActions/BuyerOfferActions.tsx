@@ -60,7 +60,7 @@ function BuyerOfferActions({
     (actions.length > 0 || Boolean(waitingLabel));
 
   return (
-    <div className="flex flex-wrap gap-2 mt-3">
+<div className="flex flex-col gap-2 items-end">
       {!hasCreatedOrder &&
         actions
           .filter((action) => action.handler === "confirm")
@@ -68,6 +68,7 @@ function BuyerOfferActions({
             <Button
               key={action.id}
               size="sm"
+			  className="w-32"
               variant={resolveButtonVariant(action.variant, action.handler)}
               onClick={(event) => {
                 onStopPropagation(event);
@@ -86,6 +87,7 @@ function BuyerOfferActions({
               <Button
                 key={action.id}
                 size="sm"
+				className="w-32"
                 variant={resolveButtonVariant(action.variant, action.handler)}
                 onClick={(event) => {
                   onStopPropagation(event);

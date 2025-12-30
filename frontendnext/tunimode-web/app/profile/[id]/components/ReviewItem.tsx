@@ -16,7 +16,7 @@ export function ReviewItem({ review }: ReviewItemProps) {
   const safeOrderRef = sanitizeText(review.orderReference);
 
   return (
-    <div className="bg-gray-100 rounded-xl p-4 shadow-md">
+    <div className="bg-[#FCFAF9] rounded-xl p-4 shadow-md">
       <div className="flex items-start gap-3">
         <ReviewerAvatar
           reviewerId={review.reviewerId}

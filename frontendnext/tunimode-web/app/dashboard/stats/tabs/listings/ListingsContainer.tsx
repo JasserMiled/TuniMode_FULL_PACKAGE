@@ -16,7 +16,7 @@ type Props = {
   listings: ListingStats[];
 };
 
-const LISTINGS_PAGE_SIZE = 6;
+const LISTINGS_PAGE_SIZE = 10;
 
 export default function ListingsContainer({ listings }: Props) {
   const router = useRouter();

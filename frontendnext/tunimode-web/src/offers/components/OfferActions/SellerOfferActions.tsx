@@ -53,7 +53,7 @@ function SellerOfferActions({
     (actions.length > 0 || Boolean(waitingLabel));
 
   return (
-    <div className="flex flex-wrap gap-2 mt-3">
+<div className="flex flex-col gap-2 items-end">
       {canShowActions && canRespond && (
         <>
           {actions
@@ -63,6 +63,7 @@ function SellerOfferActions({
                 key={action.id}
                 size="sm"
                 variant={resolveButtonVariant(action.variant)}
+				className="w-32"
                 onClick={(event) => {
                   onStopPropagation(event);
                   if (action.handler === "accept") {

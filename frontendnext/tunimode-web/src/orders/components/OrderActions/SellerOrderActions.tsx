@@ -25,13 +25,11 @@ const SellerOrderActions = memo(function SellerOrderActions({
   const { updateSellerStatus } = useOrderActions({
     onSuccess: refetchOrders,
   });
+
   const actions = getVisibleActions(order, "seller");
 
   const handleAction = useCallback(
-    (
-      nextStatus: string,
-      event: MouseEvent<HTMLButtonElement>
-    ) => {
+    (nextStatus: string, event: MouseEvent<HTMLButtonElement>) => {
       event.stopPropagation();
       updateSellerStatus(order.id, nextStatus);
     },
@@ -43,17 +41,24 @@ const SellerOrderActions = memo(function SellerOrderActions({
   }
 
   return (
-    <div className="mt-3 flex flex-wrap gap-2" onClick={onStopPropagation}>
-      {actions.map((action) => (
-        <Button
-          key={action.id}
-          size="sm"
-          variant={resolveButtonVariant(action.variant)}
-          onClick={(event) => handleAction(action.nextStatus, event)}
-        >
-          {action.label}
-        </Button>
-      ))}
+    <div
+      onClick={onStopPropagation}
+      className="mt-3 flex justify-end"
+    >
+      {/* COLONNE DE BOUTONS À DROITE */}
+      <div className="flex flex-col gap-2 items-end">
+        {actions.map((action) => (
+          <Button
+            key={action.id}
+            size="sm"
+            variant={resolveButtonVariant(action.variant)}
+            onClick={(event) => handleAction(action.nextStatus, event)}
+            className="w-48"
+          >
+            {action.label}
+          </Button>
+        ))}
+      </div>
     </div>
   );
 });

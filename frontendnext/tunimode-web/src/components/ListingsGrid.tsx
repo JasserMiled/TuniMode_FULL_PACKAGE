@@ -53,7 +53,7 @@ const breakpointClasses = columns
   : [];
 
 const gridClassName = clsx(
-  "grid gap-y-2 gap-x-4 justify-items-stretch",
+  "grid gap-y-4 gap-x-4 justify-items-stretch",
   breakpointClasses,
   className
 );

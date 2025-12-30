@@ -1,6 +1,7 @@
 "use client";
 
 import { RegisterValues } from "../domain/register";
+import FloatingInput from "@/src/components/FloatingInput";
 
 type FieldChangeHandler = (name: keyof RegisterValues, value: string) => void;
 
@@ -12,18 +13,21 @@ type ClientFieldsProps = {
 const ClientFields = ({ values, onChange }: ClientFieldsProps) => {
   return (
     <>
-      <input
-        className="w-full border-b border-gray-300 focus:outline-none py-2"
-        placeholder="Nom de profil"
+      {/* Nom de profil */}
+      <FloatingInput
+        label="Nom de profil"
+		required   
         value={values.profileName}
-        onChange={(event) => onChange("profileName", event.target.value)}
+        onChange={(v) => onChange("profileName", v)}
       />
 
-      <input
+      {/* Date de naissance */}
+      <FloatingInput
+        label="Date de naissance"
+        required
         type="date"
-        className="w-full border-b border-gray-300 focus:outline-none py-2"
         value={values.dateOfBirth}
-        onChange={(event) => onChange("dateOfBirth", event.target.value)}
+        onChange={(v) => onChange("dateOfBirth", v)}
       />
     </>
   );

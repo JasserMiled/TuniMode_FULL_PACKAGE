@@ -7,7 +7,8 @@ import AppHeader from "@/src/components/AppHeader";
 import TabMenu from "@/src/components/TabMenu";
 import { authClient } from "@/src/services/authClient";
 import { resolveImageUrl } from "@/src/services/normalizers";
-
+import PhoneInput from "react-phone-number-input";
+import flags from "react-phone-number-input/flags";
 const MAX_IMAGE_SIZE = 2 * 1024 * 1024; // 2MB
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
@@ -354,20 +355,36 @@ const hasSecurityChanges =
                 <label className="text-sm font-semibold">
                   Téléphone
                 </label>
-                <input
-		  className="
-  font-sans w-full rounded-md
-  bg-[#FBF5F7]
-  px-3 py-2 mt-1
-  text-sm text-neutral-600
-  border border-[#E6D3D8]
-  focus:outline-none
-  focus:ring-0
-  focus:border-[#8B1E3F]
-"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                />
+              <PhoneInput
+  defaultCountry="TN"
+  international
+  flags={flags}
+  placeholder="Numéro de téléphone"
+  value={phone}
+  onChange={(value) => setPhone(value || "")}
+
+  className="
+    font-sans w-full rounded-md
+    bg-[#FBF5F7]
+    px-3 py-2 mt-1
+    text-sm
+    border border-[#E6D3D8]
+    focus:outline-none
+    focus:ring-0
+    focus:border-[#8B1E3F]
+  "
+  numberInputProps={{
+    className:
+      "bg-transparent focus:outline-none text-x text-neutral-600 placeholder:text-neutral-400",
+  }}
+  countrySelectProps={{
+    className:
+      "bg-transparent focus:outline-none text-sm text-neutral-600",
+  }}
+/>
+
+			   
+			   
               </div>
 
               <div>

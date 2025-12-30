@@ -1,10 +1,14 @@
+
+
 const express = require("express");
 const db = require("../db");
 
 const router = express.Router();
 
 router.get("/", async (req, res) => {
+	
   try {
+	  console.log("🔥 cityRoutes LOADED");
     const search = typeof req.query.q === "string" ? req.query.q.trim() : "";
     const params = [];
     let sql = "SELECT id, name FROM cities";
