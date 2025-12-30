@@ -63,7 +63,7 @@ export default function OrderCard({
         <div className="flex-1 min-w-0 flex ">
           
           {/* CONTENU */}
-          <div className="flex-1 flex flex-col gap-1">
+          <div className="flex-1 flex flex-col gap-0">
             <OrderHeader
               title={presentation.safeListingTitle}
               statusLabel={statusText}

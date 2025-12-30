@@ -14,13 +14,11 @@ const TransactionMeta = memo(function TransactionMeta({
   quantityLabel,
 }: TransactionMetaProps) {
   return (
-    <>
-      {orderDateLabel && (
-        <p className="text-sm text-gray-600 mt-1">{orderDateLabel}</p>
-      )}
-      <p className="text-sm text-gray-600 mt-1">{modeLabel}</p>
-      <p className="text-sm text-gray-600">{quantityLabel}</p>
-    </>
+    <div className="flex flex-col gap-[2px] text-sm text-gray-600 leading-tight">
+      {orderDateLabel && <span>{orderDateLabel}</span>}
+      <span>{modeLabel}</span>
+      <span>{quantityLabel}</span>
+    </div>
   );
 });
 

@@ -8,6 +8,7 @@ import OfferSection from "./OfferSection";
 import { useCartItem } from "./hooks";
 import { DeliveryState } from "../hooks/useCartDelivery";
 import { OfferState } from "../hooks/useCartOffers";
+import { TrashIcon } from "@heroicons/react/24/outline";
 
 export type CartItemSelection = {
   isSelected: (variantId: number) => boolean;
@@ -153,14 +154,26 @@ const CartItem = ({
           />
         </div>
         <div className="flex flex-col items-end gap-2">
-          <button
-            type="button"
-            onClick={handleRemove}
-            className="text-sm text-gray-500 hover:text-red-600"
-            disabled={loading}
-          >
-            Retirer
-          </button>
+ <button
+  type="button"
+  onClick={handleRemove}
+  disabled={loading}
+  className="
+    flex items-center gap-1
+    cursor-pointer
+    text-sm text-red-600
+    transition
+    hover:text-red-700
+    disabled:cursor-not-allowed disabled:opacity-50
+  "
+  aria-label={`Retirer ${item.product.title} du panier`}
+>
+  <TrashIcon className="h-4 w-4 text-current" />
+  <span>Retirer</span>
+</button>
+
+
+
           <div className="text-right">
             <p className="text-sm text-gray-500">Total</p>
             <p className="text-base font-semibold text-gray-900">

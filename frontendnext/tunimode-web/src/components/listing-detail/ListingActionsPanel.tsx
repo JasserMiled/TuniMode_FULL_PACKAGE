@@ -64,15 +64,6 @@ export default function ListingActionsPanel({
               Republier l'annonce
             </Button>
 
-            <Button
-              size="md"
-              variant="secondary"
-              onClick={onDelete}
-              disabled={isDeleting}
-              className="w-full py-3"
-            >
-              {isDeleting ? "Suppression..." : "Supprimer"}
-            </Button>
           </div>
         ) : (
           <div className="flex flex-col gap-3 mt-5">
@@ -128,7 +119,7 @@ export default function ListingActionsPanel({
               ? "Produit indisponible"
               : isSeller
               ? "Seuls les clients peuvent commander"
-              : "Commander"}
+              : "Acheter maintenant"}
           </Button>
 
           {canShowOfferButton && (
