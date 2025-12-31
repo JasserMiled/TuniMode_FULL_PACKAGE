@@ -44,8 +44,9 @@ export const useListingLookups = ({
   const [colorsError, setColorsError] = useState<string | null>(null);
   const [sizesError, setSizesError] = useState<string | null>(null);
 
-  const [colorsLoaded, setColorsLoaded] = useState(false);
   const [sizesLoadedCategoryId, setSizesLoadedCategoryId] = useState<number | null>(null);
+
+  /* -------------------- Cities -------------------- */
 
   useEffect(() => {
     if (!open || cityOptions.length > 0) return;
@@ -55,12 +56,12 @@ export const useListingLookups = ({
 
     listingsClient
       .fetchCities()
-      .then((data) => {
-        setCityOptions(data);
-      })
+      .then(setCityOptions)
       .catch(() => setCitiesError("Impossible de charger les villes."))
       .finally(() => setCitiesLoading(false));
   }, [open, cityOptions.length]);
+
+  /* -------------------- Colors -------------------- */
 
   useEffect(() => {
     if (!open || colorOptions.length > 0) return;
@@ -72,35 +73,27 @@ export const useListingLookups = ({
       .fetchColors()
       .then((data) => {
         setColorOptions(data);
-        const filtered = normalizeColorSelection(colors, data);
-        if (filtered.length !== colors.length) {
-          onColorsChange(filtered);
-        }
+        onColorsChange(normalizeColorSelection(colors, data));
       })
       .catch(() => setColorsError("Impossible de charger les couleurs."))
-      .finally(() => {
-        setColorsLoading(false);
-        setColorsLoaded(true);
-      });
-  }, [open, colorOptions.length, colors, onColorsChange]);
+      .finally(() => setColorsLoading(false));
+  }, [open, colorOptions.length]);
+
+  /* -------------------- Sizes (FIXED) -------------------- */
 
   useEffect(() => {
     if (!open) return;
 
+    // Reset si pas de catégorie
     if (!categoryId) {
-      const hasSizes = sizes.length > 0;
-      const hasOptions = sizeOptions.length > 0;
-      if (hasOptions) {
-        setSizeOptions([]);
-      }
-      if (sizesLoadedCategoryId !== null) {
-        setSizesLoadedCategoryId(null);
-      }
-      if (hasSizes) {
-        onSizesChange([]);
-      }
+      setSizeOptions([]);
+      setSizesLoadedCategoryId(null);
+      onSizesChange([]);
       return;
     }
+
+    // Ne recharge que si la catégorie change
+    if (sizesLoadedCategoryId === categoryId) return;
 
     setSizesLoading(true);
     setSizesError(null);
@@ -113,52 +106,25 @@ export const useListingLookups = ({
         if (!active) return;
         setSizeOptions(list);
         setSizesLoadedCategoryId(categoryId);
-        const filtered = normalizeSelection(sizes, list);
-        if (filtered.length !== sizes.length) {
-          onSizesChange(filtered);
-        }
+        onSizesChange(normalizeSelection(sizes, list));
       })
       .catch(() => {
         if (!active) return;
         setSizesError("Impossible de charger les tailles.");
         setSizeOptions([]);
         setSizesLoadedCategoryId(categoryId);
-        if (sizes.length > 0) {
-          onSizesChange([]);
-        }
+        onSizesChange([]);
       })
       .finally(() => {
-        if (active) {
-          setSizesLoading(false);
-        }
+        if (active) setSizesLoading(false);
       });
 
     return () => {
       active = false;
     };
-  }, [
-    categoryId,
-    onSizesChange,
-    open,
-    sizeOptions.length,
-    sizes,
-    sizesLoadedCategoryId,
-  ]);
+  }, [open, categoryId, sizesLoadedCategoryId]);
 
-  useEffect(() => {
-    if (!colorsLoaded) return;
-    if (colorOptions.length === 0 && colors.length > 0) {
-      onColorsChange([]);
-    }
-  }, [colors, colorOptions.length, colorsLoaded, onColorsChange]);
-
-  useEffect(() => {
-    if (!sizesLoadedCategoryId) return;
-    if (sizesLoadedCategoryId !== categoryId) return;
-    if (sizeOptions.length === 0 && sizes.length > 0) {
-      onSizesChange([]);
-    }
-  }, [categoryId, sizeOptions.length, sizes, sizesLoadedCategoryId, onSizesChange]);
+  /* -------------------- City from listing -------------------- */
 
   const setCityFromListing = useCallback(() => {
     if (!listingCityName || cityId) return;
@@ -171,10 +137,11 @@ export const useListingLookups = ({
   }, [cityId, cityOptions, listingCityName, onCityIdChange]);
 
   useEffect(() => {
-    if (!open) return;
-    if (cityOptions.length === 0) return;
+    if (!open || cityOptions.length === 0) return;
     setCityFromListing();
   }, [open, cityOptions.length, setCityFromListing]);
+
+  /* -------------------- Memoized states -------------------- */
 
   const loading = useMemo(
     () => ({
