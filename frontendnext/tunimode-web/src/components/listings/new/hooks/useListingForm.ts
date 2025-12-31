@@ -16,7 +16,8 @@ const defaultValues: ListingFormValues = {
   categoryId: null,
   sizes: [],
   colors: [],
-  imageUrls: [],
+  images: [],
+  selectedVariantId: null,
 };
 
 type UseListingFormArgs = {
@@ -38,6 +39,15 @@ export const useListingForm = ({ open, listing }: UseListingFormArgs) => {
     if (!open) return;
 
     if (listing) {
+      const images =
+        listing.variants?.flatMap((variant) =>
+          (variant.images ?? []).map((url, index) => ({
+            url,
+            variant_id: variant.id,
+            sort_order: index,
+          }))
+        ) ?? [];
+
       setValues({
         title: listing.title ?? "",
         description: listing.description ?? "",
@@ -50,7 +60,8 @@ export const useListingForm = ({ open, listing }: UseListingFormArgs) => {
         categoryId: listing.categoryId ?? null,
         sizes: listing.sizes ?? [],
         colors: listing.colors ?? [],
-        imageUrls: listing.imageUrls ?? [],
+        images,
+        selectedVariantId: listing.variants?.[0]?.id ?? null,
       });
     } else {
       setValues(defaultValues);

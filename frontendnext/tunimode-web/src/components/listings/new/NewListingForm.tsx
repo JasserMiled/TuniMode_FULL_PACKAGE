@@ -1,12 +1,13 @@
 "use client";
 
-import { FormEvent, useCallback } from "react";
+import { FormEvent, useCallback, useEffect, useMemo } from "react";
 import type { Listing } from "@/src/models/Listing";
 import { useListingForm } from "@/src/components/listings/new/hooks/useListingForm";
 import { useListingLookups } from "@/src/components/listings/new/hooks/useListingLookups";
 import { useListingImages } from "@/src/components/listings/new/hooks/useListingImages";
 import { useListingValidation } from "@/src/components/listings/new/hooks/useListingValidation";
 import { useSubmitListing } from "@/src/components/listings/new/hooks/useSubmitListing";
+import type { ListingFormVariant } from "@/src/components/listings/new/domain/listing";
 import BasicInfoSection from "@/src/components/listings/new/sections/BasicInfoSection";
 import CategorySection from "@/src/components/listings/new/sections/CategorySection";
 import SizesSection from "@/src/components/listings/new/sections/SizesSection";
@@ -14,6 +15,7 @@ import ColorsSection from "@/src/components/listings/new/sections/ColorsSection"
 import DescriptionSection from "@/src/components/listings/new/sections/DescriptionSection";
 import DeliverySection from "@/src/components/listings/new/sections/DeliverySection";
 import ImagesSection from "@/src/components/listings/new/sections/ImagesSection";
+import VariantSelector from "@/src/components/listings/new/sections/VariantSelector";
 
 type NewListingFormProps = {
   open: boolean;
@@ -31,6 +33,66 @@ export default function NewListingForm({
   isEditMode,
 }: NewListingFormProps) {
   const { values, resetForm, updateField } = useListingForm({ open, listing });
+
+  const variants = useMemo(() => {
+    const sizes = values.sizes.length ? values.sizes : [null];
+    const colors = values.colors.length ? values.colors : [null];
+    const existingVariants = listing?.variants ?? [];
+    const existingMap = new Map(
+      existingVariants.map((variant) => [
+        `${variant.size ?? ""}::${variant.color ?? ""}`,
+        variant.id,
+      ])
+    );
+
+    const built: ListingFormVariant[] = [];
+    let tempIndex = 0;
+
+    sizes.forEach((size) => {
+      colors.forEach((color) => {
+        const key = `${size ?? ""}::${color ?? ""}`;
+        const existingId = existingMap.get(key);
+        if (existingId) {
+          built.push({ id: existingId, size, color, isTemp: false });
+        } else {
+          tempIndex += 1;
+          built.push({ id: -tempIndex, size, color, isTemp: true });
+        }
+      });
+    });
+
+    return built;
+  }, [listing?.variants, values.colors, values.sizes]);
+
+  useEffect(() => {
+    if (!variants.length) {
+      if (values.selectedVariantId !== null) {
+        updateField("selectedVariantId", null);
+      }
+      return;
+    }
+
+    const stillValid = variants.some((variant) => variant.id === values.selectedVariantId);
+    if (!stillValid) {
+      updateField("selectedVariantId", variants[0].id);
+    }
+  }, [updateField, values.selectedVariantId, variants]);
+
+  useEffect(() => {
+    const variantIds = new Set(variants.map((variant) => variant.id));
+    const filteredImages = values.images.filter((image) => variantIds.has(image.variant_id));
+    if (filteredImages.length !== values.images.length) {
+      updateField("images", filteredImages);
+    }
+  }, [updateField, values.images, variants]);
+
+  const selectedVariant = variants.find((variant) => variant.id === values.selectedVariantId);
+  const selectedVariantLabel = selectedVariant
+    ? selectedVariant.size && selectedVariant.color
+      ? `${selectedVariant.size} / ${selectedVariant.color}`
+      : selectedVariant.size ?? selectedVariant.color ?? "Unique"
+    : null;
+
   const { error: validationError, validate, clearError } = useListingValidation();
   const {
     submit,
@@ -57,9 +119,11 @@ export default function NewListingForm({
     error: uploadError,
     handleImageUpload,
     handleRemoveImage,
+    selectedImages,
   } = useListingImages({
-    imageUrls: values.imageUrls,
-    onChange: (urls) => updateField("imageUrls", urls),
+    images: values.images,
+    selectedVariantId: values.selectedVariantId,
+    onChange: (images) => updateField("images", images),
   });
 
   const handleToggleSize = useCallback(
@@ -141,8 +205,16 @@ export default function NewListingForm({
         onAcceptOffersChange={(value) => updateField("acceptOffers", value)}
       />
 
+      <VariantSelector
+        variants={variants}
+        selectedVariantId={values.selectedVariantId}
+        onSelect={(variantId) => updateField("selectedVariantId", variantId)}
+      />
+
       <ImagesSection
-        imageUrls={values.imageUrls}
+        images={selectedImages}
+        selectedVariantLabel={selectedVariantLabel}
+        hasSelectedVariant={Boolean(values.selectedVariantId)}
         uploading={uploading}
         uploadError={uploadError}
         onUpload={handleImageUpload}

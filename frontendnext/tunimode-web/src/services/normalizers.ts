@@ -105,6 +105,8 @@ type ListingVariantLike = Partial<ListingVariant> & {
   variant_color?: string | null;
   variant_size?: string | null;
   variant_price?: number | string | null;
+  images?: ImageLike[];
+  variant_images?: ImageLike[];
 };
 
 export type ColorOption = {
@@ -128,6 +130,17 @@ const extractImageUrls = (listing: ListingLike) => {
       .filter((url): url is string => Boolean(url));
   }
 
+  if (Array.isArray(listing.variants) && listing.variants.length > 0) {
+    return listing.variants
+      .flatMap((variant) => {
+        const variantImages = variant.images ?? variant.variant_images ?? [];
+        return variantImages
+          .map((img) => (typeof img === "string" ? img : img?.url ?? null))
+          .filter((url): url is string => Boolean(url));
+      })
+      .filter((url): url is string => Boolean(url));
+  }
+
   return [] as string[];
 };
 
@@ -142,6 +155,16 @@ export const extractListingImage = (listing: ListingLike): string | null => {
       ? typeof listing.images[0] === "string"
         ? listing.images[0]
         : listing.images[0]?.url ?? null
+      : null) ||
+    (listing.variants?.length
+      ? (() => {
+          const firstVariantImage =
+            listing.variants
+              .flatMap((variant) => variant.images ?? variant.variant_images ?? [])
+              .map((img) => (typeof img === "string" ? img : img?.url ?? null))
+              .find((url) => Boolean(url)) ?? null;
+          return firstVariantImage;
+        })()
       : null) ||
     (listing.imageUrls?.length
       ? typeof listing.imageUrls[0] === "string"
@@ -183,6 +206,11 @@ export const normalizeListing = (listing: ListingLike): Listing => {
       color: variant.color ?? variant.variant_color ?? null,
       size: variant.size ?? variant.variant_size ?? null,
       price: parseOptionalNumber(variant.price ?? variant.variant_price),
+      images: (variant.images ?? variant.variant_images ?? [])
+        .map((img) => (typeof img === "string" ? img : img?.url ?? null))
+        .filter((url): url is string => Boolean(url))
+        .map(resolveImageUrl)
+        .filter((url): url is string => Boolean(url)),
     }))
     .filter((variant) => Number.isInteger(variant.id) && variant.id > 0);
 
