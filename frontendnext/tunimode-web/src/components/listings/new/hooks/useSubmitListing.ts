@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { Listing } from "@/src/models/Listing";
 import { listingsClient } from "@/src/services/listingsClient";
 import {
+  buildListingFormVariants,
   normalizePayload,
   type ListingFormValues,
 } from "@/src/components/listings/new/domain/listing";
@@ -28,7 +29,12 @@ export const useSubmitListing = ({ listing, onSuccess }: UseSubmitListingArgs) =
       setError(null);
       setSuccessMessage(null);
 
-      const payload = normalizePayload(values);
+      const variants = buildListingFormVariants(
+        listing?.variants,
+        values.sizes,
+        values.colors
+      );
+      const payload = normalizePayload(values, variants);
 
       const ok = isEditMode && listing
         ? await listingsClient.updateListing({

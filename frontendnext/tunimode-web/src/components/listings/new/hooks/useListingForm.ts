@@ -17,7 +17,7 @@ const defaultValues: ListingFormValues = {
   sizes: [],
   colors: [],
   images: [],
-  selectedVariantId: null,
+  selectedColor: null,
 };
 
 type UseListingFormArgs = {
@@ -39,14 +39,26 @@ export const useListingForm = ({ open, listing }: UseListingFormArgs) => {
     if (!open) return;
 
     if (listing) {
-      const images =
-        listing.variants?.flatMap((variant) =>
-          (variant.images ?? []).map((url, index) => ({
+      const imagesByColor = new Map<string | null, { urls: Set<string>; list: ListingFormValues["images"] }>();
+      listing.variants?.forEach((variant) => {
+        const colorKey = variant.color ?? null;
+        const bucket =
+          imagesByColor.get(colorKey) ?? { urls: new Set<string>(), list: [] };
+
+        (variant.images ?? []).forEach((url) => {
+          if (bucket.urls.has(url)) return;
+          bucket.urls.add(url);
+          bucket.list.push({
             url,
-            variant_id: variant.id,
-            sort_order: index,
-          }))
-        ) ?? [];
+            color: colorKey,
+            sort_order: bucket.list.length,
+          });
+        });
+
+        imagesByColor.set(colorKey, bucket);
+      });
+
+      const images = Array.from(imagesByColor.values()).flatMap((bucket) => bucket.list);
 
       setValues({
         title: listing.title ?? "",
@@ -61,7 +73,7 @@ export const useListingForm = ({ open, listing }: UseListingFormArgs) => {
         sizes: listing.sizes ?? [],
         colors: listing.colors ?? [],
         images,
-        selectedVariantId: listing.variants?.[0]?.id ?? null,
+        selectedColor: listing.colors?.[0] ?? null,
       });
     } else {
       setValues(defaultValues);

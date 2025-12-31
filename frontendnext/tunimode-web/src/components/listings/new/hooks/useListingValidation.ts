@@ -2,8 +2,7 @@
 
 import { useCallback, useState } from "react";
 import {
-  normalizePayload,
-  validateListingPayload,
+  validateListingForm,
   type ListingFormValues,
 } from "@/src/components/listings/new/domain/listing";
 
@@ -11,8 +10,7 @@ export const useListingValidation = () => {
   const [error, setError] = useState<string | null>(null);
 
   const validate = useCallback((values: ListingFormValues) => {
-    const payload = normalizePayload(values);
-    const validationError = validateListingPayload(payload);
+    const validationError = validateListingForm(values);
     setError(validationError);
     return !validationError;
   }, []);
