@@ -2,18 +2,15 @@
 
 import { useEffect, useState } from "react";
 
-import {
-  listingsClient,
-  type CityOption,
-  type ColorOption,
-} from "@/src/services/listingsClient";
+import { listingsClient, type CityOption } from "@/src/services/listingsClient";
+import type { Color } from "@/src/models/Color";
 
 type UseQuickFiltersLookupsArgs = {
   open: boolean;
   categoryId: number | null;
-  selectedColors: string[];
+  selectedColors: number[];
   selectedSizes: string[];
-  onColorsChange: (colors: string[]) => void;
+  onColorsChange: (colors: number[]) => void;
   onSizesChange: (sizes: string[]) => void;
 };
 
@@ -26,7 +23,7 @@ export const useQuickFiltersLookups = ({
   onSizesChange,
 }: UseQuickFiltersLookupsArgs) => {
   const [cityOptions, setCityOptions] = useState<CityOption[]>([]);
-  const [colorOptions, setColorOptions] = useState<ColorOption[]>([]);
+  const [colorOptions, setColorOptions] = useState<Color[]>([]);
   const [sizeOptions, setSizeOptions] = useState<string[]>([]);
 
   const [citiesLoading, setCitiesLoading] = useState(false);
@@ -107,7 +104,7 @@ export const useQuickFiltersLookups = ({
     if (colorOptions.length === 0) return;
 
     const filtered = selectedColors.filter((color) =>
-      colorOptions.some((option) => option.name === color)
+      colorOptions.some((option) => option.id === color)
     );
     if (filtered.length !== selectedColors.length) {
       onColorsChange(filtered);

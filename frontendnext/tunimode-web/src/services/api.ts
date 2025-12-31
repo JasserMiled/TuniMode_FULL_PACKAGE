@@ -21,9 +21,6 @@ export {
 } from "@/src/services/normalizers";
 
 export { authClient } from "@/src/services/authClient";
-export {
-  listingsClient,
-  type ColorOption,
-} from "@/src/services/listingsClient";
+export { listingsClient } from "@/src/services/listingsClient";
 export { ordersClient } from "@/src/services/ordersClient";
 export { reviewsClient } from "@/src/services/reviewsClient";

@@ -16,7 +16,7 @@ export type SearchFilters = {
   maxPrice?: number;
   categoryId?: number;
   sizes?: string[];
-  colors?: string[];
+  colors?: number[];
   deliveryAvailable?: boolean;
 };
 

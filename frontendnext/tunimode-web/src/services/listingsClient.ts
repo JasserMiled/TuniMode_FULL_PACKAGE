@@ -1,6 +1,7 @@
 import { FavoriteCollections } from "@/src/models/Favorite";
 import { Category } from "@/src/models/Category";
 import { Listing } from "@/src/models/Listing";
+import type { Color } from "@/src/models/Color";
 import {
   API_BASE_URL,
   apiFetch,
@@ -8,15 +9,7 @@ import {
   extractPagination,
   handleResponse,
 } from "@/src/services/httpClient";
-import {
-  ColorOption,
-  ListingLike,
-  UserLike,
-  normalizeListing,
-  normalizeUser,
-} from "@/src/services/normalizers";
-
-export type { ColorOption };
+import { ListingLike, UserLike, normalizeListing, normalizeUser } from "@/src/services/normalizers";
 export type CityOption = { id: number; name: string };
 
 export const listingsClient = {
@@ -28,7 +21,7 @@ export const listingsClient = {
     maxPrice?: number;
     categoryId?: number;
     sizes?: string[];
-    colors?: string[];
+    colors?: number[];
     deliveryAvailable?: boolean;
     limit?: number;
     offset?: number;
@@ -116,7 +109,7 @@ export const listingsClient = {
     description?: string;
     price?: number;
     sizes?: string[];
-    colors?: string[];
+    colors?: number[];
     condition?: string;
     categoryId?: number;
     cityId?: number | null;
@@ -166,7 +159,7 @@ export const listingsClient = {
     description: string;
     price: number;
     sizes?: string[];
-    colors?: string[];
+    colors?: number[];
     condition?: string;
     categoryId?: number;
     cityId?: number | null;
@@ -211,7 +204,7 @@ export const listingsClient = {
       .filter((label) => label.trim().length > 0);
   },
 
-  async fetchColors(): Promise<ColorOption[]> {
+  async fetchColors(): Promise<Color[]> {
     const res = await apiFetch(`${API_BASE_URL}/api/colors`);
     const data = await handleResponse<
       Array<{ id?: number; name?: string; hex_code?: string | null; hex?: string | null }>
@@ -221,7 +214,7 @@ export const listingsClient = {
       .map((item, idx) => ({
         id: item.id ?? idx,
         name: item.name?.toString() ?? "",
-        hex: item.hex_code ?? item.hex ?? null,
+        hex_code: item.hex_code ?? item.hex ?? "",
       }))
       .filter((item) => item.name.trim().length > 0);
   },

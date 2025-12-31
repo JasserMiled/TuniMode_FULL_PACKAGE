@@ -4,6 +4,8 @@ import AddToCartButton from "@/src/cart/components/AddToCart/AddToCartButton";
 import { User } from "@/src/models/User";
 import { Listing } from "@/src/models/Listing";
 import { sanitizeText } from "@/src/utils/sanitize";
+import ColorSelector from "@/src/components/colors/ColorSelector";
+import { sanitizeColorOptions } from "@/src/domain/colorOptions";
 
 export type ListingActionsPanelProps = {
   listing: Listing;
@@ -22,15 +24,9 @@ export type ListingActionsPanelProps = {
   selectedVariantId: number | null;
   selectedSize: string | null;
   selectedColor: string | null;
-  availableColors: string[];
+  availableColors: Listing["colors"];
   onSelectSize: (size: string | null) => void;
   onSelectColor: (color: string | null) => void;
-};
-
-const normalizeOption = (value: string | null | undefined) => {
-  if (value === null || value === undefined) return null;
-  const normalized = String(value).trim().toLowerCase();
-  return normalized.length ? normalized : null;
 };
 
 export default function ListingActionsPanel({
@@ -56,14 +52,14 @@ export default function ListingActionsPanel({
 }: ListingActionsPanelProps) {
   const sizeOptions = listing.sizes ?? [];
   const colorOptions = listing.colors ?? [];
-  const colorNames = colorOptions.map((color) => color.name);
+  const colorOptionsSanitized = sanitizeColorOptions(colorOptions);
+  const availableColorIds = new Set(availableColors.map((color) => color.id));
+  const colorOptionsWithAvailability = colorOptionsSanitized.map((option) => ({
+    ...option,
+    available: availableColorIds.has(Number(option.raw)),
+  }));
   const isVariantRequired = Boolean(listing.variants?.length);
   const hasValidVariant = !isVariantRequired || Boolean(selectedVariantId);
-
-  const isColorAvailable = (color: string) =>
-    availableColors.some(
-      (available) => normalizeOption(available) === normalizeOption(color)
-    );
 
   return (
     <>
@@ -107,47 +103,13 @@ export default function ListingActionsPanel({
           )}
 
           {colorOptions.length > 0 && (
-            <fieldset className="space-y-2">
-              <legend className="text-sm font-medium text-neutral-700">
-                Couleur
-              </legend>
-              <div className="flex flex-wrap gap-3">
-                {colorOptions.map((color) => {
-                  const sanitizedColor = sanitizeText(color.name);
-                  const inputId = `color-${color.name}-${listing.id}`;
-                  const isAvailable = isColorAvailable(color.name);
-                  return (
-                    <label
-                      key={inputId}
-                      htmlFor={inputId}
-                      className={`relative flex items-center justify-center h-7 w-7 rounded-md border-2 transition ${
-                        selectedColor === color.name
-                          ? "border-[#660033] ring-1 ring-neutral-900 ring-offset-0"
-                          : "border-neutral-200"
-                      } ${
-                        isAvailable
-                          ? "cursor-pointer hover:border-neutral-400"
-                          : "cursor-not-allowed opacity-0"
-                      }`}
-                      title={sanitizedColor || color.name}
-                      style={{ backgroundColor: color.hex_code }}
-                    >
-                      <input
-                        id={inputId}
-                        type="radio"
-						
-                        name={`color-${listing.id}`}
-                        className="sr-only"
-                        checked={selectedColor === color.name}
-                        onChange={() => onSelectColor(color.name)}
-                        disabled={!isAvailable}
-                      />
-                      <span className="sr-only">{sanitizedColor || color.name}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
+            <ColorSelector
+              label="Couleur"
+              name={`color-${listing.id}`}
+              options={colorOptionsWithAvailability}
+              selected={selectedColor}
+              onSelect={(value) => onSelectColor(value)}
+            />
           )}
 
           {!hasValidVariant && (
@@ -206,7 +168,7 @@ export default function ListingActionsPanel({
               variantId={selectedVariantId}
               currentUser={currentUser}
               sizes={listing.sizes}
-              colors={colorNames}
+              colors={colorOptions}
               selectedSize={selectedSize}
               selectedColor={selectedColor}
               onSelectSize={onSelectSize}

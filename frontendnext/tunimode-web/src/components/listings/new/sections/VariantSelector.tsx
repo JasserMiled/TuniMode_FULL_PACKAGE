@@ -1,9 +1,13 @@
 "use client";
 
+import type { Color } from "@/src/models/Color";
+import ColorSelector from "@/src/components/colors/ColorSelector";
+import { sanitizeColorOptions } from "@/src/domain/colorOptions";
+
 type VariantSelectorProps = {
-  colors: string[];
-  selectedColor: string | null;
-  onSelect: (color: string) => void;
+  colors: Color[];
+  selectedColor: number | null;
+  onSelect: (color: number) => void;
 };
 
 export default function VariantSelector({
@@ -19,28 +23,18 @@ export default function VariantSelector({
     );
   }
 
+  const options = sanitizeColorOptions(colors);
+
   return (
-    <div className="space-y-2">
-      <p className="text-sm font-medium text-neutral-700 text-center">Couleurs</p>
-      <div className="flex flex-wrap justify-center gap-2">
-        {colors.map((color) => {
-          const isSelected = selectedColor === color;
-          return (
-            <button
-              key={color}
-              type="button"
-              onClick={() => onSelect(color)}
-              className={`px-3 py-1 rounded-full border text-sm transition ${
-                isSelected
-                  ? "bg-[#660033] text-white border-[#660033]"
-                  : "border-neutral-300 text-neutral-700 hover:border-[#660033]"
-              }`}
-            >
-              {color}
-            </button>
-          );
-        })}
-      </div>
-    </div>
+    <ColorSelector
+      label="Couleurs"
+      name="listing-image-color"
+      options={options}
+      selected={selectedColor === null ? null : String(selectedColor)}
+      onSelect={(value) => {
+        if (value === null) return;
+        onSelect(Number(value));
+      }}
+    />
   );
 }

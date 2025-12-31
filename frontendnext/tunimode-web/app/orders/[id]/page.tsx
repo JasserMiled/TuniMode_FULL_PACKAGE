@@ -22,6 +22,7 @@ import {
 } from "@/src/services/queries";
 import { queryKeys } from "@/src/services/queryKeys";
 import { sanitizeText } from "@/src/utils/sanitize";
+import ColorBadge from "@/src/components/colors/ColorBadge";
 import { formatAmount, formatOrderDate } from "@/src/utils/formatters";
 import { getOrderStatusColor, getOrderStatusLabel } from "@/src/utils/orderStatus";
 import useOrderActions from "@/src/hooks/useOrderActions";
@@ -363,7 +364,7 @@ const renderActions = () => {
   const safeListingReference = sanitizeText(listing?.referenceCode ?? order?.listingReferenceCode);
   const safeSellerName = sanitizeText(sellerName);
   const safeClientName = sanitizeText(order?.clientName);
-  const safeOrderColor = sanitizeText(order?.color);
+  const safeOrderColor = order?.color ?? null;
   const safeOrderSize = sanitizeText(order?.size);
   const isOfferOrder = order?.orderType === "OFFER_ORDER";
   const referenceTotal = order?.defaultTotalAmount ?? order?.totalAmount ?? 0;
@@ -578,12 +579,14 @@ const sellerRating = listing?.sellerRating ?? 0;
                             : "Retrait"}
                         </span>
                       </p>
-                      <p>
-                        Couleur :{" "}
-                        <span className="text-gray-800 font-medium">
-                          {safeOrderColor || "—"}
-                        </span>
-                      </p>
+                      <div className="flex items-center gap-2">
+                        <span className="text-gray-600">Couleur :</span>
+                        {safeOrderColor ? (
+                          <ColorBadge color={safeOrderColor} />
+                        ) : (
+                          <span className="text-gray-800 font-medium">—</span>
+                        )}
+                      </div>
                       <p>
                         Taille :{" "}
                         <span className="text-gray-800 font-medium">

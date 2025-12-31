@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { User } from "@/src/models/User";
+import type { Color } from "@/src/models/Color";
 import {
   canAddToCart,
   isClientUser,
@@ -14,7 +15,7 @@ type UseAddToCartPermissionsParams = {
   sellerId: number;
   variantId: number | null;
   sizes?: string[] | null;
-  colors?: string[] | null;
+  colors?: Color[] | null;
   loading: boolean;
   isSubmitting: boolean;
 };

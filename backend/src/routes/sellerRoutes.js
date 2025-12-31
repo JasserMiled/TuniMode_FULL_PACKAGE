@@ -6,6 +6,7 @@ const {
   parseFieldsParam,
   applyFieldSelection,
 } = require("../utils/pagination");
+const { getColorsByIds } = require("../services/colorService");
 
 const router = express.Router();
 
@@ -245,10 +246,16 @@ router.get("/me/stats", authRequired, requireRole("seller"), async (req, res) =>
 
     const totalListings = Number(totalListingsRes.rows[0]?.count) || 0;
     const totalRevenue = Number(totalRevenueRes.rows[0]?.total) || 0;
+    const listingsWithColors = await Promise.all(
+      listingsRes.rows.map(async (listing) => ({
+        ...listing,
+        colors: await getColorsByIds(listing.colors),
+      }))
+    );
 
     res.json({
       listings: {
-        data: applyFieldSelection(listingsRes.rows, listingFields),
+        data: applyFieldSelection(listingsWithColors, listingFields),
         total: totalListings,
         page,
         pageSize: limit,

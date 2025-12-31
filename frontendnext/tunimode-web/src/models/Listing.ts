@@ -1,16 +1,12 @@
+import type { Color } from "@/src/models/Color";
+
 export type ListingVariant = {
   id: number;
   sku: string | null;
-  color: string | null;
+  color: Color | null;
   size: string | null;
   price: number | null;
   images: string[];
-};
-
-export type ListingColor = {
-  id: number;
-  name: string;
-  hex_code: string;
 };
 
 export interface Listing {
@@ -27,7 +23,7 @@ export interface Listing {
   imageUrls: string[];            // ✅ toujours présent
 
   sizes: string[];
-  colors: ListingColor[];
+  colors: Color[];
 
   gender: string | null;
   condition: string | null;

@@ -1,4 +1,5 @@
 import { CartItem } from "@/src/models/CartItem";
+import type { Color } from "@/src/models/Color";
 import { API_BASE_URL, apiFetch, handleResponse } from "@/src/services/httpClient";
 import { normalizeListing } from "@/src/services/normalizers";
 
@@ -17,7 +18,7 @@ type CartItemLike = {
   variant?: {
     id: number;
     sku?: string | null;
-    color?: string | null;
+    color?: Color | string | null;
     size?: string | null;
   };
   product: {
@@ -82,7 +83,7 @@ const normalizeCartItem = (item: CartItemLike): CartItem => ({
     ? {
         id: item.variant.id,
         sku: item.variant.sku ?? null,
-        color: item.variant.color ?? null,
+        color: (item.variant.color as Color | null) ?? null,
         size: item.variant.size ?? null,
       }
     : undefined,

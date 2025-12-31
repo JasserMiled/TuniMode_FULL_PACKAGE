@@ -3,6 +3,7 @@
 import { memo } from "react";
 import ListingCard from "@/src/components/ListingCard";
 import { CartItem as CartItemModel } from "@/src/models/CartItem";
+import ColorBadge from "@/src/components/colors/ColorBadge";
 import DeliverySection from "./DeliverySection";
 import OfferSection from "./OfferSection";
 import { useCartItem } from "./hooks";
@@ -57,7 +58,7 @@ const CartItem = ({
   onRemove,
   onUpdateQuantity,
 }: CartItemProps) => {
-  const { totalPrice, canOffer, deliveryOptions, variantDetails, hasVariantDetails } =
+  const { totalPrice, canOffer, deliveryOptions, variantColor, variantSize, hasVariantDetails } =
     useCartItem(item);
 
   const isSelected = selection.isSelected(item.variantId);
@@ -138,7 +139,10 @@ const CartItem = ({
             Prix unitaire : {item.price.toFixed(2)} TND
           </p>
           {hasVariantDetails && (
-            <p className="text-sm text-gray-500">{variantDetails}</p>
+            <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500">
+              {variantColor && <ColorBadge color={variantColor} />}
+              {variantSize && <span>Taille : {variantSize}</span>}
+            </div>
           )}
           <DeliverySection
             options={deliveryOptions}

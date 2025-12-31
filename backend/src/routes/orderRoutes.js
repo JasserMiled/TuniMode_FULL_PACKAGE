@@ -109,7 +109,9 @@ router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema
       `
       SELECT lv.id AS variant_id,
              lv.sku AS variant_sku,
-             lv.color AS variant_color,
+             lv.color_id AS variant_color_id,
+             c.name AS variant_color_name,
+             c.hex_code AS variant_color_hex_code,
              lv.size AS variant_size,
              l.id AS listing_id,
              l.seller_id,
@@ -118,6 +120,7 @@ router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema
              l.reference_code,
              l.status
       FROM listing_variants lv
+      LEFT JOIN colors c ON c.id = lv.color_id
       JOIN listings l ON l.id = lv.listing_id
       WHERE lv.id = $1
       `,
@@ -173,8 +176,8 @@ router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema
       (buyer_id, seller_id, listing_id, listing_title, listing_reference_code,
        quantity, total_amount, default_total_amount, proposed_total_amount, order_type,
        reception_mode, shipping_address, phone, color, size, buyer_note,
-       variant_id, variant_sku, variant_color, variant_size, variant_price)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
+       variant_id, variant_sku, variant_color, variant_size, variant_price, color_id)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)
       RETURNING *
       `,
       [
@@ -191,14 +194,15 @@ router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema
         normalizedMode,
         normalizedMode === "livraison" ? shipping_address : null,
         normalizedMode === "livraison" ? phone : null,
-        variant.variant_color || null,
+        variant.variant_color_name || null,
         variant.variant_size || null,
         buyer_note || null,
         variant.variant_id,
         variant.variant_sku || null,
-        variant.variant_color || null,
+        variant.variant_color_name || null,
         variant.variant_size || null,
         unitPrice,
+        variant.variant_color_id ?? null,
       ]
     );
 
@@ -218,9 +222,19 @@ router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema
     await db.query("COMMIT");
     transactionStarted = false;
 
+    const orderColor = variant.variant_color_id
+      ? {
+          id: variant.variant_color_id,
+          name: variant.variant_color_name,
+          hex_code: variant.variant_color_hex_code,
+        }
+      : null;
+
     const order = addClientAlias({
       ...withReferenceRes.rows[0],
       listing_reference_code: variant.reference_code,
+      color: orderColor,
+      variant_color: orderColor,
     });
 
     // Emails
@@ -305,9 +319,13 @@ const getClientOrders = async (buyerId, query = {}) => {
     `
     SELECT o.*,
            COALESCE(o.listing_title, l.title, 'Annonce supprimée') AS listing_title,
-           COALESCE(o.listing_reference_code, l.reference_code) AS listing_reference_code
+           COALESCE(o.listing_reference_code, l.reference_code) AS listing_reference_code,
+           c.id AS order_color_id,
+           c.name AS order_color_name,
+           c.hex_code AS order_color_hex_code
     FROM orders o
     LEFT JOIN listings l ON o.listing_id = l.id
+    LEFT JOIN colors c ON c.id = o.color_id
     WHERE o.buyer_id = $1
     ORDER BY o.created_at DESC
     LIMIT $2 OFFSET $3
@@ -315,7 +333,21 @@ const getClientOrders = async (buyerId, query = {}) => {
     [buyerId, limit, offset]
   );
 
-  const rows = result.rows.map(addClientAlias);
+  const rows = result.rows.map((row) => {
+    const color =
+      row.order_color_id !== null && row.order_color_id !== undefined
+        ? {
+            id: row.order_color_id,
+            name: row.order_color_name,
+            hex_code: row.order_color_hex_code,
+          }
+        : null;
+    return addClientAlias({
+      ...row,
+      color,
+      variant_color: color,
+    });
+  });
 
   return {
     data: applyFieldSelection(rows, fields),
@@ -372,9 +404,13 @@ router.get("/me/seller", authRequired, requireRole("seller"), async (req, res) =
       `
       SELECT o.*,
              COALESCE(o.listing_title, l.title, 'Annonce supprimée') AS listing_title,
-             COALESCE(o.listing_reference_code, l.reference_code) AS listing_reference_code
+             COALESCE(o.listing_reference_code, l.reference_code) AS listing_reference_code,
+             c.id AS order_color_id,
+             c.name AS order_color_name,
+             c.hex_code AS order_color_hex_code
       FROM orders o
       LEFT JOIN listings l ON o.listing_id = l.id
+      LEFT JOIN colors c ON c.id = o.color_id
       WHERE o.seller_id = $1
       ORDER BY o.created_at DESC
       LIMIT $2 OFFSET $3
@@ -382,7 +418,21 @@ router.get("/me/seller", authRequired, requireRole("seller"), async (req, res) =
       [userId, limit, offset]
     );
 
-    const rows = result.rows.map(addClientAlias);
+    const rows = result.rows.map((row) => {
+      const color =
+        row.order_color_id !== null && row.order_color_id !== undefined
+          ? {
+              id: row.order_color_id,
+              name: row.order_color_name,
+              hex_code: row.order_color_hex_code,
+            }
+          : null;
+      return addClientAlias({
+        ...row,
+        color,
+        variant_color: color,
+      });
+    });
 
     res.json({
       data: applyFieldSelection(rows, fields),
@@ -413,7 +463,27 @@ router.patch("/:id/status", authRequired, requireRole("client", "seller"), async
       userId: req.user.id,
     });
 
-    res.json(addClientAlias(updatedOrder));
+    let enrichedOrder = updatedOrder;
+    if (updatedOrder?.color_id) {
+      const colorRes = await db.query(
+        "SELECT id, name, hex_code FROM colors WHERE id = $1",
+        [updatedOrder.color_id]
+      );
+      const color = colorRes.rows[0]
+        ? {
+            id: colorRes.rows[0].id,
+            name: colorRes.rows[0].name,
+            hex_code: colorRes.rows[0].hex_code,
+          }
+        : null;
+      enrichedOrder = {
+        ...updatedOrder,
+        color,
+        variant_color: color,
+      };
+    }
+
+    res.json(addClientAlias(enrichedOrder));
   } catch (err) {
     console.error(err);
     if (err.status) {

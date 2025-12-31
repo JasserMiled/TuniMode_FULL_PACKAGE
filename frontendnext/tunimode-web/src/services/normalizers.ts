@@ -1,4 +1,5 @@
-import { Listing, ListingColor, ListingVariant } from "@/src/models/Listing";
+import { Listing, ListingVariant } from "@/src/models/Listing";
+import type { Color } from "@/src/models/Color";
 import { Offer } from "@/src/models/Offer";
 import { Order } from "@/src/models/Order";
 import { Review } from "@/src/models/Review";
@@ -35,32 +36,50 @@ const parseOptionalNumber = (value: unknown) => {
   return Number.isFinite(parsed) ? parsed : null;
 };
 
-const normalizeListingColors = (colors: unknown): ListingColor[] => {
+const normalizeColor = (color: unknown): Color | null => {
+  if (!color) return null;
+
+  if (typeof color === "number") {
+    return {
+      id: color,
+      name: String(color),
+      hex_code: "",
+    };
+  }
+
+  if (typeof color === "string") {
+    return {
+      id: 0,
+      name: color,
+      hex_code: color,
+    };
+  }
+
+  const name = String((color as { name?: string; color?: string }).name ?? (color as { color?: string }).color ?? "")
+    .trim();
+  if (!name) return null;
+
+  const hex_code = String(
+    (color as { hex_code?: string; hexCode?: string; hex?: string }).hex_code ??
+      (color as { hexCode?: string }).hexCode ??
+      (color as { hex?: string }).hex ??
+      name
+  ).trim();
+  const parsedId = Number((color as { id?: number }).id ?? 0);
+
+  return {
+    id: Number.isFinite(parsedId) ? parsedId : 0,
+    name,
+    hex_code,
+  };
+};
+
+const normalizeListingColors = (colors: unknown): Color[] => {
   if (!Array.isArray(colors)) return [];
 
   return colors
-    .map((color) => {
-      if (typeof color === "string") {
-        return {
-          id: 0,
-          name: color,
-          hex_code: color,
-        };
-      }
-
-      const name = String(color?.name ?? color?.color ?? "").trim();
-      if (!name) return null;
-
-      const hex_code = String(color?.hex_code ?? color?.hexCode ?? name).trim();
-      const parsedId = Number(color?.id ?? 0);
-
-      return {
-        id: Number.isFinite(parsedId) ? parsedId : 0,
-        name,
-        hex_code,
-      };
-    })
-    .filter((color): color is ListingColor => Boolean(color));
+    .map((color) => normalizeColor(color))
+    .filter((color): color is Color => Boolean(color));
 };
 
 export type UserLike = Partial<User> & {
@@ -132,17 +151,11 @@ export type ListingLike = Partial<Listing> & {
 type ListingVariantLike = Partial<ListingVariant> & {
   variant_id?: number;
   variant_sku?: string | null;
-  variant_color?: string | null;
+  variant_color?: Color | string | null;
   variant_size?: string | null;
   variant_price?: number | string | null;
   images?: ImageLike[];
   variant_images?: ImageLike[];
-};
-
-export type ColorOption = {
-  id: number;
-  name: string;
-  hex?: string | null;
 };
 
 const extractImageUrls = (listing: ListingLike) => {
@@ -233,7 +246,7 @@ export const normalizeListing = (listing: ListingLike): Listing => {
     .map((variant) => ({
       id: Number(variant.id ?? variant.variant_id ?? 0),
       sku: variant.sku ?? variant.variant_sku ?? null,
-      color: variant.color ?? variant.variant_color ?? null,
+      color: normalizeColor(variant.color ?? variant.variant_color),
       size: variant.size ?? variant.variant_size ?? null,
       price: parseOptionalNumber(variant.price ?? variant.variant_price),
       images: (variant.images ?? variant.variant_images ?? [])
@@ -338,6 +351,7 @@ export type OfferLike = Partial<Offer> & {
   created_at?: string | null;
   updated_at?: string | null;
   product?: ListingLike;
+  color?: Color | string | null;
 };
 
 const toNumberOr = (value: unknown, fallback: number | null) => {
@@ -361,6 +375,7 @@ export const normalizeOffer = (offer: OfferLike): Offer => ({
     offer.createdAt ?? (offer as { created_at?: string | null }).created_at ?? null,
   updatedAt:
     offer.updatedAt ?? (offer as { updated_at?: string | null }).updated_at ?? null,
+  color: normalizeColor(offer.color),
   product: normalizeListing(offer.product ?? {}),
 });
 
@@ -395,7 +410,7 @@ export const normalizeOrder = (order: OrderLike): Order => {
       order.listingReferenceCode ?? order.listing_reference_code ?? null,
     sellerId: order.sellerId ?? order.seller_id ?? null,
     clientId: order.clientId ?? order.client_id ?? null,
-    color: order.color ?? null,
+    color: normalizeColor(order.color),
     size: order.size ?? null,
     shippingAddress: order.shippingAddress ?? order.shipping_address ?? null,
     phone: order.phone ?? null,

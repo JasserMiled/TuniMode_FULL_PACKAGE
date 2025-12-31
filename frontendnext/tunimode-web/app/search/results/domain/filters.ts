@@ -20,12 +20,12 @@ export type SearchApiParams = {
   maxPrice?: number;
   categoryId?: number;
   sizes?: string[];
-  colors?: string[];
+  colors?: number[];
   deliveryAvailable?: boolean;
 };
 
 export type NormalizeFilterOptions = {
-  availableColors?: string[];
+  availableColors?: number[];
   availableSizes?: string[];
   availableCityIds?: number[];
 };

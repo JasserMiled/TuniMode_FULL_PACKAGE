@@ -38,13 +38,22 @@ function orderSummaryHtml(order, listingTitle) {
   const finalTotal = order.total_amount;
   const proposedTotal = order.proposed_total_amount ?? null;
   const formatAmount = (value) => Number(value ?? 0).toFixed(2);
+  const resolveColorName = (value) => {
+    if (!value) return null;
+    if (typeof value === "string") return value;
+    return value.name ?? null;
+  };
+  const colorName =
+    resolveColorName(order.variant_color) ||
+    resolveColorName(order.color) ||
+    "Non précisé";
 
   return `
     <h2>Commande #${order.id}</h2>
     <p><strong>Produit :</strong> ${listingTitle}</p>
     <p><strong>Type :</strong> ${isOfferOrder ? "Commande avec offre" : "Commande classique"}</p>
     <p><strong>Quantité :</strong> ${order.quantity}</p>
-    <p><strong>Couleur :</strong> ${order.variant_color || order.color || "Non précisé"}</p>
+    <p><strong>Couleur :</strong> ${colorName}</p>
     <p><strong>Taille :</strong> ${order.variant_size || order.size || "Non précisé"}</p>
     <p><strong>Mode de réception :</strong> ${order.reception_mode}</p>
     ${order.reception_mode === "livraison" ? `<p><strong>Adresse :</strong> ${order.shipping_address || ""}</p>` : ""}

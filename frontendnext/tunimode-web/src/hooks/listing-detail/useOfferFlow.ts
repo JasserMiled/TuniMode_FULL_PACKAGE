@@ -90,6 +90,7 @@ export const useOfferFlow = ({
       }
       return offersClient.createOffer({
         productId: listing.id,
+        colorId: selectedColor ? Number(selectedColor) : null,
         price: Number(normalizedProposed.toFixed(2)),
       });
     },

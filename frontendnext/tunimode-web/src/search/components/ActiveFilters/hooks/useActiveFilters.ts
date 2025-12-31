@@ -19,7 +19,10 @@ export const useActiveFilters = (filters: SearchFilters): ActiveFilterItem[] => 
   );
 
   const formattedColors = useMemo(
-    () => (filters.colors?.length ? formatList(filters.colors) : ""),
+    () =>
+      filters.colors?.length
+        ? formatList(filters.colors.map((color) => String(color)))
+        : "",
     [filters.colors, formatList]
   );
 

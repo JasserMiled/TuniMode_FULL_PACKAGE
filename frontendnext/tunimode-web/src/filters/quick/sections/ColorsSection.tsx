@@ -1,14 +1,14 @@
 "use client";
 
 import ColorMultiSelect from "@/src/components/ColorMultiSelect";
-import type { ColorOption } from "@/src/services/listingsClient";
+import type { Color } from "@/src/models/Color";
 
 type ColorsSectionProps = {
-  value: string[];
-  options: ColorOption[];
+  value: number[];
+  options: Color[];
   loading: boolean;
   error: string | null;
-  onChange: (value: string[]) => void;
+  onChange: (value: number[]) => void;
 };
 
 export default function ColorsSection({

@@ -1,22 +1,23 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { listingsClient, type CityOption, type ColorOption } from "@/src/services/listingsClient";
+import { listingsClient, type CityOption } from "@/src/services/listingsClient";
+import type { Color } from "@/src/models/Color";
 
 const normalizeSelection = (selected: string[], options: string[]) =>
   selected.filter((value) => options.includes(value));
 
-const normalizeColorSelection = (selected: string[], options: ColorOption[]) =>
-  selected.filter((value) => options.some((option) => option.name === value));
+const normalizeColorSelection = (selected: number[], options: Color[]) =>
+  selected.filter((value) => options.some((option) => option.id === value));
 
 type UseListingLookupsArgs = {
   open: boolean;
   categoryId: number | null;
-  colors: string[];
+  colors: number[];
   sizes: string[];
   cityId: number | null;
   listingCityName?: string | null;
-  onColorsChange: (colors: string[]) => void;
+  onColorsChange: (colors: number[]) => void;
   onSizesChange: (sizes: string[]) => void;
   onCityIdChange: (cityId: number | null) => void;
 };
@@ -33,7 +34,7 @@ export const useListingLookups = ({
   onCityIdChange,
 }: UseListingLookupsArgs) => {
   const [cityOptions, setCityOptions] = useState<CityOption[]>([]);
-  const [colorOptions, setColorOptions] = useState<ColorOption[]>([]);
+  const [colorOptions, setColorOptions] = useState<Color[]>([]);
   const [sizeOptions, setSizeOptions] = useState<string[]>([]);
 
   const [citiesLoading, setCitiesLoading] = useState(false);

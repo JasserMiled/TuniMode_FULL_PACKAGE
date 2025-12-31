@@ -32,6 +32,7 @@ const toOptionalDate = z.preprocess((val) => {
 
 const offerCreateSchema = z.object({
   product_id: toPositiveInt,
+  color_id: toPositiveInt.optional().nullable(),
   price: toPositiveNumber,
   expires_at: toOptionalDate,
 });
@@ -62,6 +63,7 @@ router.post(
       const offer = await createOffer({
         buyerId: req.user.id,
         productId: req.body.product_id,
+        colorId: req.body.color_id ?? null,
         price: req.body.price,
         expiresAt: req.body.expires_at,
       });

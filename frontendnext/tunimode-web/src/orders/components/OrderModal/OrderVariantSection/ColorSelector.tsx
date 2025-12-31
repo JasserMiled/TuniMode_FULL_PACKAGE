@@ -1,26 +1,24 @@
-import React from "react";
-import { SanitizedOption } from "@/src/orders/components/OrderModal/domain/orderRules";
-import VariantSelector from "@/src/components/ui/VariantSelector";
+import type { SanitizedOption } from "@/src/domain/colorOptions";
+import ColorSelector from "@/src/components/colors/ColorSelector";
 
 type ColorSelectorProps = {
   options: SanitizedOption[];
   selectedColor: string | null;
-  onSelect: (value: string) => void;
+  onSelect: (value: string | null) => void;
 };
 
-const ColorSelector: React.FC<ColorSelectorProps> = ({
+const OrderColorSelector = ({
   options,
   selectedColor,
   onSelect,
-}) => (
-  <VariantSelector
+}: ColorSelectorProps) => (
+  <ColorSelector
     label="Couleur"
-    name="color"
+    name="order-color"
     options={options}
     selected={selectedColor}
     onSelect={onSelect}
-    optionVariant="radio"
   />
 );
 
-export default ColorSelector;
+export default OrderColorSelector;

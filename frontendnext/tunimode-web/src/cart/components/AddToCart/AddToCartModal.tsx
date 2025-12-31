@@ -1,17 +1,18 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { ColorSelector } from "./OptionSelector/ColorSelector";
 import { SizeSelector } from "./OptionSelector/SizeSelector";
-import { SanitizedOption } from "./domain/cartRules";
+import { SanitizedOption as SizeOption } from "./domain/cartRules";
+import type { SanitizedOption as ColorOption } from "@/src/domain/colorOptions";
+import ColorSelector from "@/src/components/colors/ColorSelector";
 
 type AddToCartModalProps = {
   isOpen: boolean;
   isMounted: boolean;
   requiresSize: boolean;
   requiresColor: boolean;
-  sizeOptions: SanitizedOption[];
-  colorOptions: SanitizedOption[];
+  sizeOptions: SizeOption[];
+  colorOptions: ColorOption[];
   selectedSize: string | null;
   selectedColor: string | null;
   modalError: string | null;
@@ -66,6 +67,7 @@ export const AddToCartModal = ({
 
           {requiresColor && (
             <ColorSelector
+              label="Couleur"
               options={colorOptions}
               selected={selectedColor}
               onSelect={onSelectColor}
