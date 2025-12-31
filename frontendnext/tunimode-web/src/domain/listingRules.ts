@@ -6,11 +6,19 @@ export type SanitizedOption = {
   label: string;
 };
 
-export const sanitizeOptions = (options: string[] = []): SanitizedOption[] =>
-  options.map((option) => ({
-    raw: option,
-    label: sanitizeText(option),
-  }));
+type OptionInput = string | { name: string };
+
+const normalizeOptionValue = (option: OptionInput) =>
+  typeof option === "string" ? option : option.name;
+
+export const sanitizeOptions = (options: OptionInput[] = []): SanitizedOption[] =>
+  options.map((option) => {
+    const value = normalizeOptionValue(option);
+    return {
+      raw: value,
+      label: sanitizeText(value),
+    };
+  });
 
 export const requiresSize = (listing: Listing): boolean =>
   Boolean(listing.sizes?.length);

@@ -5,7 +5,7 @@ const db = require("../db");
 const { authRequired, requireRole } = require("../middleware/auth");
 const { validate } = require("../middleware/validation");
 const { getCategoryWithChildren } = require("../services/categoryService");
-const { normalizeColors } = require("../services/colorService");
+const { normalizeColors, getColorsByNames } = require("../services/colorService");
 const { generateListingReference } = require("../services/listingReferenceService");
 const { mergeListingsWithMeta, invalidateListingMeta } = require("../services/listingCacheService");
 const {
@@ -316,9 +316,15 @@ router.get("/", async (req, res) => {
     const result = await db.query(sql, params);
     const total = Number(countRes.rows[0]?.count) || 0;
     const enrichedRows = await mergeListingsWithMeta(result.rows);
+    const listingsWithColors = await Promise.all(
+      enrichedRows.map(async (listing) => ({
+        ...listing,
+        colors: await getColorsByNames(listing.colors),
+      }))
+    );
 
     res.json({
-      data: applyFieldSelection(enrichedRows, fields),
+      data: applyFieldSelection(listingsWithColors, fields),
       total,
       page,
       pageSize: limit,
@@ -399,10 +405,14 @@ router.get("/:id", async (req, res) => {
 
     // 5️⃣ Enrichissement (images, seller, etc.)
     const [enrichedListing] = await mergeListingsWithMeta([listing]);
+    const listingWithColors = {
+      ...enrichedListing,
+      colors: await getColorsByNames(enrichedListing.colors),
+    };
 
     // 6️⃣ Réponse finale
     res.json({
-      ...enrichedListing,
+      ...listingWithColors,
       seller_phone: listing.seller_phone,
       variants: variantsWithImages, // ✅ AJOUT CRUCIAL
     });
