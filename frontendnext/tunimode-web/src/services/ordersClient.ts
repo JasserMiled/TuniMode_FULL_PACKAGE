@@ -94,7 +94,7 @@ export const ordersClient = {
   },
 
   async fetchSellerStats(
-    period: "day" | "month" | "year" = "month"
+    period: "day" | "month" | "year" | "all" = "month"
   ): Promise<SellerStats> {
     const search = period ? `?period=${period}` : "";
 
@@ -179,15 +179,64 @@ export const ordersClient = {
       : [];
 
     const normalizedPeriod =
-      rawOrders.period && ["day", "month", "year"].includes(rawOrders.period)
-        ? (rawOrders.period as "day" | "month" | "year")
+      rawOrders.period && ["day", "month", "year", "all"].includes(rawOrders.period)
+        ? (rawOrders.period as "day" | "month" | "year" | "all")
         : period;
+
+    const rawRevenues = (data.revenues ?? {}) as {
+      period?: string;
+      total?: number | string;
+      buckets?: Array<{ label?: string; total?: number | string }>;
+      by_listing?: Array<{
+        listing_id?: number | null;
+        title?: string;
+        total?: number | string;
+      }>;
+      byListing?: Array<{
+        listingId?: number | null;
+        title?: string;
+        total?: number | string;
+      }>;
+    };
+
+    const revenueBuckets = Array.isArray(rawRevenues.buckets)
+      ? rawRevenues.buckets.map((bucket) => ({
+          label: bucket.label ?? "",
+          total: Number(bucket.total) || 0,
+        }))
+      : [];
+
+    const revenueByListingSource = Array.isArray(rawRevenues.by_listing)
+      ? rawRevenues.by_listing
+      : Array.isArray(rawRevenues.byListing)
+      ? rawRevenues.byListing
+      : [];
+
+    const revenueByListing = revenueByListingSource.map((item) => ({
+      listingId:
+        (item as { listing_id?: number | null }).listing_id ??
+        (item as { listingId?: number | null }).listingId ??
+        null,
+      title: (item as { title?: string }).title ?? "Article",
+      total: Number((item as { total?: number | string }).total) || 0,
+    }));
+
+    const normalizedRevenuePeriod =
+      rawRevenues.period && ["day", "month", "year", "all"].includes(rawRevenues.period)
+        ? (rawRevenues.period as "day" | "month" | "year" | "all")
+        : normalizedPeriod;
 
     return {
       listings,
       orders: {
         period: normalizedPeriod,
         buckets,
+      },
+      revenues: {
+        period: normalizedRevenuePeriod,
+        total: Number(rawRevenues.total) || 0,
+        buckets: revenueBuckets,
+        byListing: revenueByListing,
       },
       clients,
     };

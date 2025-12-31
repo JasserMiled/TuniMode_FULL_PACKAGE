@@ -15,6 +15,17 @@ export type OrdersStatsBucket = {
   counts: Record<string, number>;
 };
 
+export type RevenueBucket = {
+  label: string;
+  total: number;
+};
+
+export type RevenueByListing = {
+  listingId: number | null;
+  title: string;
+  total: number;
+};
+
 export type SellerClientStat = {
   clientId: number | null;
   name: string;
@@ -24,8 +35,14 @@ export type SellerClientStat = {
 export type SellerStats = {
   listings: ListingStats[];
   orders: {
-    period: "day" | "month" | "year";
+    period: "day" | "month" | "year" | "all";
     buckets: OrdersStatsBucket[];
+  };
+  revenues: {
+    period: "day" | "month" | "year" | "all";
+    total: number;
+    buckets: RevenueBucket[];
+    byListing: RevenueByListing[];
   };
   clients: SellerClientStat[];
 };

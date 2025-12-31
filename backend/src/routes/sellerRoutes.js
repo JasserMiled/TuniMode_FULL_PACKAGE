@@ -10,7 +10,7 @@ const {
 const router = express.Router();
 
 const getPeriodSettings = (period) => {
-  const normalized = ["day", "month", "year"].includes(period) ? period : "month";
+  const normalized = ["day", "month", "year", "all"].includes(period) ? period : "month";
 
   if (normalized === "day") {
     return {
@@ -25,6 +25,14 @@ const getPeriodSettings = (period) => {
       normalized,
       labelExpr: "to_char(date_trunc('year', o.created_at), 'YYYY')",
       interval: "INTERVAL '5 years'",
+    };
+  }
+
+  if (normalized === "all") {
+    return {
+      normalized,
+      labelExpr: "to_char(date_trunc('month', o.created_at), 'YYYY-MM')",
+      interval: null,
     };
   }
 
@@ -140,14 +148,51 @@ router.get("/me/stats", authRequired, requireRole("seller"), async (req, res) =>
       [sellerId, limit, offset]
     );
 
+    const ordersDateFilter = interval ? `AND o.created_at >= NOW() - ${interval}` : "";
+
     const ordersPromise = db.query(
       `
       SELECT ${labelExpr} AS label, o.status, COUNT(*)::INT AS count
       FROM orders o
       WHERE o.seller_id = $1
-        AND o.created_at >= NOW() - ${interval}
+      ${ordersDateFilter}
       GROUP BY label, o.status
       ORDER BY label ASC
+      `,
+      [sellerId]
+    );
+
+    const revenueBucketsPromise = db.query(
+      `
+      SELECT ${labelExpr} AS label, COALESCE(SUM(o.total_amount), 0)::FLOAT AS total
+      FROM orders o
+      WHERE o.seller_id = $1
+      ${ordersDateFilter}
+      GROUP BY label
+      ORDER BY label ASC
+      `,
+      [sellerId]
+    );
+
+    const totalRevenuePromise = db.query(
+      `
+      SELECT COALESCE(SUM(o.total_amount), 0)::FLOAT AS total
+      FROM orders o
+      WHERE o.seller_id = $1
+      `,
+      [sellerId]
+    );
+
+    const revenueByListingPromise = db.query(
+      `
+      SELECT
+        o.listing_id,
+        o.listing_title,
+        COALESCE(SUM(o.total_amount), 0)::FLOAT AS total
+      FROM orders o
+      WHERE o.seller_id = $1
+      GROUP BY o.listing_id, o.listing_title
+      ORDER BY total DESC
       `,
       [sellerId]
     );
@@ -172,11 +217,22 @@ router.get("/me/stats", authRequired, requireRole("seller"), async (req, res) =>
       [sellerId]
     );
 
-    const [totalListingsRes, listingsRes, ordersRes, clientsRes] = await Promise.all([
+    const [
+      totalListingsRes,
+      listingsRes,
+      ordersRes,
+      clientsRes,
+      revenueBucketsRes,
+      totalRevenueRes,
+      revenueByListingRes,
+    ] = await Promise.all([
       totalListingsPromise,
       listingsPromise,
       ordersPromise,
       clientsPromise,
+      revenueBucketsPromise,
+      totalRevenuePromise,
+      revenueByListingPromise,
     ]);
 
     const ordersBuckets = {};
@@ -188,6 +244,7 @@ router.get("/me/stats", authRequired, requireRole("seller"), async (req, res) =>
     }
 
     const totalListings = Number(totalListingsRes.rows[0]?.count) || 0;
+    const totalRevenue = Number(totalRevenueRes.rows[0]?.total) || 0;
 
     res.json({
       listings: {
@@ -204,6 +261,19 @@ router.get("/me/stats", authRequired, requireRole("seller"), async (req, res) =>
             label,
             counts: ordersBuckets[label],
           })),
+      },
+      revenues: {
+        period,
+        total: totalRevenue,
+        buckets: revenueBucketsRes.rows.map((row) => ({
+          label: row.label,
+          total: Number(row.total) || 0,
+        })),
+        by_listing: revenueByListingRes.rows.map((row) => ({
+          listing_id: row.listing_id ?? null,
+          title: row.listing_title ?? "Article",
+          total: Number(row.total) || 0,
+        })),
       },
       clients: clientsRes.rows,
     });
