@@ -110,7 +110,7 @@ export default function ListingActionsPanel({
               <legend className="text-sm font-medium text-neutral-700">
                 Couleur
               </legend>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-3">
                 {colorOptions.map((color) => {
                   const sanitizedColor = sanitizeText(color);
                   const inputId = `color-${color}-${listing.id}`;
@@ -119,15 +119,17 @@ export default function ListingActionsPanel({
                     <label
                       key={inputId}
                       htmlFor={inputId}
-                      className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-medium transition ${
+                      className={`relative flex items-center justify-center h-10 w-10 rounded-full border-2 transition ${
                         selectedColor === color
-                          ? "border-neutral-900 bg-neutral-900 text-white"
-                          : "border-neutral-300 bg-white text-neutral-700"
+                          ? "border-neutral-900 ring-2 ring-neutral-900 ring-offset-2"
+                          : "border-neutral-200"
                       } ${
                         isAvailable
                           ? "cursor-pointer hover:border-neutral-400"
                           : "cursor-not-allowed opacity-40"
                       }`}
+                      title={sanitizedColor || color}
+                      style={{ backgroundColor: color }}
                     >
                       <input
                         id={inputId}
@@ -138,12 +140,7 @@ export default function ListingActionsPanel({
                         onChange={() => onSelectColor(color)}
                         disabled={!isAvailable}
                       />
-                      <span
-                        aria-hidden="true"
-                        className="h-4 w-4 rounded-full border border-neutral-300"
-                        style={{ backgroundColor: color }}
-                      />
-                      <span>{sanitizedColor || color}</span>
+                      <span className="sr-only">{sanitizedColor || color}</span>
                     </label>
                   );
                 })}
