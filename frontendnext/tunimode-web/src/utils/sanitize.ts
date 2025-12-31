@@ -13,8 +13,8 @@ const CONTROL_CHARS = /[\u0000-\u001F\u007F-\u009F]/g;
  * Removes control characters and encodes dangerous HTML entities to prevent XSS
  * when rendering user-provided text returned from the API.
  */
-export const sanitizeText = (value?: string | null): string => {
-  if (!value) return "";
+export const sanitizeText = (value: unknown): string => {
+  if (typeof value !== "string") return "";
 
   const withoutControl = value.replace(CONTROL_CHARS, "").trim();
 

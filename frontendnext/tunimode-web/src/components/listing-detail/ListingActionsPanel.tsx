@@ -84,7 +84,7 @@ export default function ListingActionsPanel({
                     <label
                       key={inputId}
                       htmlFor={inputId}
-                      className={`px-3 py-2 rounded-lg border text-sm font-medium transition cursor-pointer ${
+                      className={`px-2 py-1 rounded-lg border text-sm font-medium transition cursor-pointer ${
                         selectedSize === size
                           ? "border-neutral-900 bg-neutral-900 text-white"
                           : "border-neutral-300 bg-white text-neutral-700 hover:border-neutral-400"
@@ -120,14 +120,14 @@ export default function ListingActionsPanel({
                     <label
                       key={inputId}
                       htmlFor={inputId}
-                      className={`relative flex items-center justify-center h-10 w-10 rounded-full border-2 transition ${
+                      className={`relative flex items-center justify-center h-7 w-7 rounded-md border-2 transition ${
                         selectedColor === color.name
-                          ? "border-neutral-900 ring-2 ring-neutral-900 ring-offset-2"
+                          ? "border-[#660033] ring-1 ring-neutral-900 ring-offset-0"
                           : "border-neutral-200"
                       } ${
                         isAvailable
                           ? "cursor-pointer hover:border-neutral-400"
-                          : "cursor-not-allowed opacity-40"
+                          : "cursor-not-allowed opacity-0"
                       }`}
                       title={sanitizedColor || color.name}
                       style={{ backgroundColor: color.hex_code }}
@@ -135,6 +135,7 @@ export default function ListingActionsPanel({
                       <input
                         id={inputId}
                         type="radio"
+						
                         name={`color-${listing.id}`}
                         className="sr-only"
                         checked={selectedColor === color.name}
