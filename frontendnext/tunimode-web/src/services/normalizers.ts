@@ -71,6 +71,7 @@ export type UserLike = Partial<User> & {
   clientId?: number | null;
   user_id?: number | null;
   reviews_count?: number | null;
+  is_verified?: boolean | null;
   seller_description?: string | null;
   business_name?: string | null;
   seller_description_html?: string | null;
@@ -86,6 +87,7 @@ export const normalizeUser = (user: UserLike): User => ({
   phone: user.phone ?? null,
   rating: user.rating ?? null,
   reviewsCount: user.reviewsCount ?? user.reviews_count ?? 0,
+  isVerified: user.isVerified ?? user.is_verified ?? false,
   avatarUrl: resolveImageUrl(user.avatarUrl ?? user.avatar_url ?? null),
   address: user.address ?? null,
   businessName:
