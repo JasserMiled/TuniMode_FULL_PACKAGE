@@ -56,6 +56,7 @@ export default function ListingActionsPanel({
 }: ListingActionsPanelProps) {
   const sizeOptions = listing.sizes ?? [];
   const colorOptions = listing.colors ?? [];
+  const colorNames = colorOptions.map((color) => color.name);
   const isVariantRequired = Boolean(listing.variants?.length);
   const hasValidVariant = !isVariantRequired || Boolean(selectedVariantId);
 
@@ -112,15 +113,15 @@ export default function ListingActionsPanel({
               </legend>
               <div className="flex flex-wrap gap-3">
                 {colorOptions.map((color) => {
-                  const sanitizedColor = sanitizeText(color);
-                  const inputId = `color-${color}-${listing.id}`;
-                  const isAvailable = isColorAvailable(color);
+                  const sanitizedColor = sanitizeText(color.name);
+                  const inputId = `color-${color.name}-${listing.id}`;
+                  const isAvailable = isColorAvailable(color.name);
                   return (
                     <label
                       key={inputId}
                       htmlFor={inputId}
                       className={`relative flex items-center justify-center h-10 w-10 rounded-full border-2 transition ${
-                        selectedColor === color
+                        selectedColor === color.name
                           ? "border-neutral-900 ring-2 ring-neutral-900 ring-offset-2"
                           : "border-neutral-200"
                       } ${
@@ -128,19 +129,19 @@ export default function ListingActionsPanel({
                           ? "cursor-pointer hover:border-neutral-400"
                           : "cursor-not-allowed opacity-40"
                       }`}
-                      title={sanitizedColor || color}
-                      style={{ backgroundColor: color }}
+                      title={sanitizedColor || color.name}
+                      style={{ backgroundColor: color.hex_code }}
                     >
                       <input
                         id={inputId}
                         type="radio"
                         name={`color-${listing.id}`}
                         className="sr-only"
-                        checked={selectedColor === color}
-                        onChange={() => onSelectColor(color)}
+                        checked={selectedColor === color.name}
+                        onChange={() => onSelectColor(color.name)}
                         disabled={!isAvailable}
                       />
-                      <span className="sr-only">{sanitizedColor || color}</span>
+                      <span className="sr-only">{sanitizedColor || color.name}</span>
                     </label>
                   );
                 })}
@@ -204,7 +205,7 @@ export default function ListingActionsPanel({
               variantId={selectedVariantId}
               currentUser={currentUser}
               sizes={listing.sizes}
-              colors={listing.colors}
+              colors={colorNames}
               selectedSize={selectedSize}
               selectedColor={selectedColor}
               onSelectSize={onSelectSize}

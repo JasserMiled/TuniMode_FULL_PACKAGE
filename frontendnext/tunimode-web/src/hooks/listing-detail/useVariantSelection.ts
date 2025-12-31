@@ -16,7 +16,8 @@ export function useVariantSelection(listing?: Listing) {
   const availableColors = useMemo(() => {
     if (!listing) return [];
 
-    if (!selectedSize) return listing.colors ?? [];
+    const listingColorNames = (listing.colors ?? []).map((color) => color.name);
+    if (!selectedSize) return listingColorNames;
 
     const sizeKey = normalize(selectedSize);
     const colors = new Set<string>();

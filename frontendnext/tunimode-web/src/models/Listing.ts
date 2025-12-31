@@ -7,6 +7,12 @@ export type ListingVariant = {
   images: string[];
 };
 
+export type ListingColor = {
+  id: number;
+  name: string;
+  hex_code: string;
+};
+
 export interface Listing {
   id: number;
   sellerId: number;
@@ -21,7 +27,7 @@ export interface Listing {
   imageUrls: string[];            // ✅ toujours présent
 
   sizes: string[];
-  colors: string[];
+  colors: ListingColor[];
 
   gender: string | null;
   condition: string | null;

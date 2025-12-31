@@ -1,4 +1,4 @@
-import { Listing, ListingVariant } from "@/src/models/Listing";
+import { Listing, ListingColor, ListingVariant } from "@/src/models/Listing";
 import { Offer } from "@/src/models/Offer";
 import { Order } from "@/src/models/Order";
 import { Review } from "@/src/models/Review";
@@ -33,6 +33,34 @@ type ImageLike = { url?: string | null } | string;
 const parseOptionalNumber = (value: unknown) => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
+};
+
+const normalizeListingColors = (colors: unknown): ListingColor[] => {
+  if (!Array.isArray(colors)) return [];
+
+  return colors
+    .map((color) => {
+      if (typeof color === "string") {
+        return {
+          id: 0,
+          name: color,
+          hex_code: color,
+        };
+      }
+
+      const name = String(color?.name ?? color?.color ?? "").trim();
+      if (!name) return null;
+
+      const hex_code = String(color?.hex_code ?? color?.hexCode ?? name).trim();
+      const parsedId = Number(color?.id ?? 0);
+
+      return {
+        id: Number.isFinite(parsedId) ? parsedId : 0,
+        name,
+        hex_code,
+      };
+    })
+    .filter((color): color is ListingColor => Boolean(color));
 };
 
 export type UserLike = Partial<User> & {
@@ -234,7 +262,7 @@ export const normalizeListing = (listing: ListingLike): Listing => {
 
     price: listing.price ?? 0,
     sizes: listing.sizes ?? [],
-    colors: listing.colors ?? [],
+    colors: normalizeListingColors(listing.colors ?? []),
 
     categoryId:
       listing.categoryId ??

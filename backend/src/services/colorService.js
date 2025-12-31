@@ -40,7 +40,35 @@ const normalizeColors = async (colors) => {
   return normalized;
 };
 
+const getColorsByNames = async (colors) => {
+  if (!Array.isArray(colors) || colors.length === 0) {
+    return [];
+  }
+
+  const available = await colorModel.findAll();
+  const availableByLower = new Map(
+    available.map((color) => [color.name.toLowerCase(), color])
+  );
+
+  const resolved = [];
+  const seen = new Set();
+
+  for (const color of colors) {
+    const key = String(color).trim().toLowerCase();
+    if (!key) continue;
+
+    const match = availableByLower.get(key);
+    if (!match || seen.has(match.name)) continue;
+
+    resolved.push(match);
+    seen.add(match.name);
+  }
+
+  return resolved;
+};
+
 module.exports = {
   getAvailableColors,
   normalizeColors,
+  getColorsByNames,
 };
