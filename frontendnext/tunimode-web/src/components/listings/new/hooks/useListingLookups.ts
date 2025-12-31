@@ -88,9 +88,15 @@ export const useListingLookups = ({
     if (!open) return;
 
     if (!categoryId) {
-      setSizeOptions([]);
-      setSizesLoadedCategoryId(null);
-      if (sizes.length > 0) {
+      const hasSizes = sizes.length > 0;
+      const hasOptions = sizeOptions.length > 0;
+      if (hasOptions) {
+        setSizeOptions([]);
+      }
+      if (sizesLoadedCategoryId !== null) {
+        setSizesLoadedCategoryId(null);
+      }
+      if (hasSizes) {
         onSizesChange([]);
       }
       return;
@@ -130,7 +136,14 @@ export const useListingLookups = ({
     return () => {
       active = false;
     };
-  }, [categoryId, open, onSizesChange, sizes]);
+  }, [
+    categoryId,
+    onSizesChange,
+    open,
+    sizeOptions.length,
+    sizes,
+    sizesLoadedCategoryId,
+  ]);
 
   useEffect(() => {
     if (!colorsLoaded) return;
