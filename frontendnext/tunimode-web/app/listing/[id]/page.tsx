@@ -52,6 +52,21 @@ export default function ListingDetailPage() {
 
   const variantSelection = useVariantSelection(listing);
 
+  const baseImages = useMemo(() => {
+    if (!listing) return [];
+    if (listing.imageUrls?.length) return listing.imageUrls;
+    return listing.imageUrl ? [listing.imageUrl] : [];
+  }, [listing]);
+
+  const activeVariantImages = useMemo(() => {
+    if (!listing) return [];
+    const variant = listing.variants?.find(
+      (entry) => entry.id === variantSelection.selectedVariantId
+    );
+    // Fall back to listing images when the variant has no images.
+    return variant?.images?.length ? variant.images : baseImages;
+  }, [baseImages, listing, variantSelection.selectedVariantId]);
+
   const unitPrice = useMemo(() => {
     const price = Number(listing?.price ?? 0);
     return Number.isFinite(price) ? price : 0;
@@ -68,6 +83,9 @@ export default function ListingDetailPage() {
   const isListingCommandable = Boolean(
     listing && isListingActive && !listing.isDeleted && unitPrice > 0
   );
+  const hasVariantOptions = Boolean(listing?.variants?.length);
+  const hasValidVariant =
+    !hasVariantOptions || Boolean(variantSelection.selectedVariantId);
 
   const orderFlow = useOrderFlow({
     listing,
@@ -84,9 +102,9 @@ export default function ListingDetailPage() {
   const hasValidQuantity = orderFlow.formState.orderQuantity > 0;
   const canAcceptOffers = listing?.acceptOffers ?? true;
   const canShowOfferButton =
-    isListingCommandable && hasValidQuantity && canAcceptOffers;
+    isListingCommandable && hasValidQuantity && canAcceptOffers && hasValidVariant;
   const orderButtonDisabled =
-    Boolean(user && !isClient) || !isListingCommandable;
+    Boolean(user && !isClient) || !isListingCommandable || !hasValidVariant;
 
   const offerFlow = useOfferFlow({
     listing,
@@ -110,10 +128,9 @@ export default function ListingDetailPage() {
   const fetchError = listingError instanceof Error ? listingError.message : null;
 
   useEffect(() => {
-    if (listing) {
-      setSelectedImage(listing.imageUrls?.[0] ?? listing.imageUrl ?? null);
-    }
-  }, [listing]);
+    // Keep the main image in sync with the active variant images.
+    setSelectedImage(activeVariantImages[0] ?? null);
+  }, [activeVariantImages]);
 
   const handleToggleFavoriteListing = () => {
     if (!user) {
@@ -132,12 +149,10 @@ export default function ListingDetailPage() {
   };
 
   const handleOpenOrder = () => {
-    variantSelection.resetSelection();
     orderFlow.openOrderModal();
   };
 
   const handleOpenOffer = () => {
-    variantSelection.resetSelection();
     offerFlow.openOfferModal();
   };
 
@@ -170,11 +185,7 @@ export default function ListingDetailPage() {
   const safeGender = sanitizeText(listing.gender);
   const safeCity = sanitizeText(listing.city);
 
-  const galleryImages = listing.imageUrls?.length
-    ? listing.imageUrls
-    : listing.imageUrl
-    ? [listing.imageUrl]
-    : [];
+  const galleryImages = activeVariantImages;
 
   const isListingUnavailableForUser = Boolean(listing.isDeleted && !isOwner);
 
@@ -219,7 +230,7 @@ export default function ListingDetailPage() {
             onSelectImage={setSelectedImage}
             onOpenLightbox={(image) => {
               const nextImage =
-                image ?? listing.imageUrls?.[0] ?? listing.imageUrl ?? null;
+                image ?? activeVariantImages[0] ?? listing.imageUrl ?? null;
               setPopupImage(nextImage);
               if (nextImage) {
                 setIsLightboxOpen(true);
@@ -276,6 +287,7 @@ export default function ListingDetailPage() {
               selectedVariantId={variantSelection.selectedVariantId}
               selectedSize={variantSelection.selectedSize}
               selectedColor={variantSelection.selectedColor}
+              availableColors={variantSelection.availableColors}
               onSelectSize={variantSelection.setSelectedSize}
               onSelectColor={variantSelection.setSelectedColor}
             />
