@@ -218,7 +218,18 @@ const listingUpdateSchema = listingBaseSchema.partial().extend({
 
 router.get("/", async (req, res) => {
   try {
-    const { q, category_id, city, city_id, min_price, max_price, gender } = req.query;
+    const {
+      q,
+      category_id,
+      city,
+      city_id,
+      min_price,
+      max_price,
+      gender,
+      sizes,
+      colors,
+      delivery_available,
+    } = req.query;
     const { page, limit, offset } = parsePaginationParams(req.query);
   const allowedFields = [
     "id",
@@ -293,6 +304,27 @@ router.get("/", async (req, res) => {
     if (normalizedGender) {
       conditions.push(`LOWER(l.gender) = $${idx}`);
       params.push(normalizedGender);
+      idx++;
+    }
+
+    const parsedSizes = normalizeStringArray(sizes);
+    if (parsedSizes.length) {
+      conditions.push(`l.sizes && $${idx}::text[]`);
+      params.push(parsedSizes);
+      idx++;
+    }
+
+    const parsedColors = await normalizeColors(normalizeStringArray(colors));
+    if (parsedColors.length) {
+      conditions.push(`l.colors && $${idx}::text[]`);
+      params.push(parsedColors);
+      idx++;
+    }
+
+    if (delivery_available !== undefined) {
+      const parsedDeliveryAvailable = booleanInputSchema.parse(delivery_available);
+      conditions.push(`l.delivery_available = $${idx}`);
+      params.push(parsedDeliveryAvailable);
       idx++;
     }
 
