@@ -39,9 +39,9 @@ export const useListingForm = ({ open, listing }: UseListingFormArgs) => {
     if (!open) return;
 
     if (listing) {
-      const imagesByColor = new Map<string | null, { urls: Set<string>; list: ListingFormValues["images"] }>();
+      const imagesByColor = new Map<number | null, { urls: Set<string>; list: ListingFormValues["images"] }>();
       listing.variants?.forEach((variant) => {
-        const colorKey = variant.color ?? null;
+        const colorKey = variant.color?.id ?? null;
         const bucket =
           imagesByColor.get(colorKey) ?? { urls: new Set<string>(), list: [] };
 
@@ -60,7 +60,7 @@ export const useListingForm = ({ open, listing }: UseListingFormArgs) => {
 
       const images = Array.from(imagesByColor.values()).flatMap((bucket) => bucket.list);
 
-      const colorNames = listing.colors?.map((color) => color.name) ?? [];
+      const colorIds = listing.colors?.map((color) => color.id) ?? [];
 
       setValues({
         title: listing.title ?? "",
@@ -73,9 +73,9 @@ export const useListingForm = ({ open, listing }: UseListingFormArgs) => {
         acceptOffers: Boolean(listing.acceptOffers ?? true),
         categoryId: listing.categoryId ?? null,
         sizes: listing.sizes ?? [],
-        colors: colorNames,
+        colors: colorIds,
         images,
-        selectedColor: colorNames[0] ?? null,
+        selectedColor: colorIds[0] ?? null,
       });
     } else {
       setValues(defaultValues);

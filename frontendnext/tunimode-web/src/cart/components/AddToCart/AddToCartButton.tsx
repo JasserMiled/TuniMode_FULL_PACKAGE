@@ -5,17 +5,19 @@ import { AddToCartFeedback } from "./AddToCartFeedback";
 import { AddToCartModal } from "./AddToCartModal";
 import { AddToCartTrigger } from "./AddToCartTrigger";
 import { sanitizeOptions } from "./domain/cartRules";
+import { sanitizeColorOptions } from "@/src/domain/colorOptions";
 import { useAddToCartAction } from "./hooks/useAddToCartAction";
 import { useAddToCartModal } from "./hooks/useAddToCartModal";
 import { useAddToCartPermissions } from "./hooks/useAddToCartPermissions";
 import { useAddToCartState } from "./hooks/useAddToCartState";
+import type { Color } from "@/src/models/Color";
 
 type AddToCartButtonProps = {
   variantId: number | null;
   sellerId: number;
   currentUser: User | null;
   sizes?: string[] | null;
-  colors?: string[] | null;
+  colors?: Color[] | null;
   selectedSize: string | null;
   selectedColor: string | null;
   onSelectSize: (size: string | null) => void;
@@ -82,7 +84,7 @@ export default function AddToCartButton({
   } = useAddToCartModal();
 
   const sizeOptions = sanitizeOptions(sizes);
-  const colorOptions = sanitizeOptions(colors);
+  const colorOptions = sanitizeColorOptions(colors ?? []);
 
   // 👤 vendeur => caché
   if (!canRender) return null;

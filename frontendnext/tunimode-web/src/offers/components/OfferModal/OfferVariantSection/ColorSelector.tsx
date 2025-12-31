@@ -1,26 +1,24 @@
-import React from "react";
-import { SanitizedOption } from "@/src/offers/components/OfferModal/domain/offerRules";
-import VariantSelector from "@/src/components/ui/VariantSelector";
+import type { SanitizedOption } from "@/src/domain/colorOptions";
+import ColorSelector from "@/src/components/colors/ColorSelector";
 
 type ColorSelectorProps = {
   options: SanitizedOption[];
   selectedColor: string | null;
-  onSelect: (value: string) => void;
+  onSelect: (value: string | null) => void;
 };
 
-const ColorSelector: React.FC<ColorSelectorProps> = ({
+const OfferColorSelector = ({
   options,
   selectedColor,
   onSelect,
-}) => (
-  <VariantSelector
+}: ColorSelectorProps) => (
+  <ColorSelector
     label="Couleur"
-    name="color"
+    name="offer-color"
     options={options}
     selected={selectedColor}
     onSelect={onSelect}
-    optionVariant="radio"
   />
 );
 
-export default ColorSelector;
+export default OfferColorSelector;

@@ -3,6 +3,7 @@
 import { memo } from "react";
 import type { Order } from "@/src/models/Order";
 import TransactionMeta from "@/src/components/transactions/TransactionMeta";
+import ColorBadge from "@/src/components/colors/ColorBadge";
 
 type Props = {
   order: Order;
@@ -24,11 +25,19 @@ const OrderMeta = memo(function OrderMeta({
   const quantityLabel = `Quantité : ${order.quantity}`;
 
   return (
-    <TransactionMeta
-      orderDateLabel={orderDateLabel}
-      modeLabel={modeLabel}
-      quantityLabel={quantityLabel}
-    />
+    <div className="space-y-1">
+      <TransactionMeta
+        orderDateLabel={orderDateLabel}
+        modeLabel={modeLabel}
+        quantityLabel={quantityLabel}
+      />
+      {(order.color || order.size) && (
+        <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
+          {order.color && <ColorBadge color={order.color} size="sm" />}
+          {order.size && <span>Taille : {order.size}</span>}
+        </div>
+      )}
+    </div>
   );
 });
 

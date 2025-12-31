@@ -18,6 +18,7 @@ export const offersClient = {
 
   async createOffer(payload: {
     productId: number;
+    colorId?: number | null;
     price: number;
     expiresAt?: string | null;
   }): Promise<Offer> {
@@ -25,6 +26,7 @@ export const offersClient = {
       method: "POST",
       json: {
         product_id: payload.productId,
+        color_id: payload.colorId ?? null,
         price: payload.price,
         expires_at: payload.expiresAt ?? null,
       },

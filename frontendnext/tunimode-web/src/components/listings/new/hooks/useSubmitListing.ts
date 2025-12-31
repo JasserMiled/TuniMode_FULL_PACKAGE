@@ -29,8 +29,14 @@ export const useSubmitListing = ({ listing, onSuccess }: UseSubmitListingArgs) =
       setError(null);
       setSuccessMessage(null);
 
+      const existingVariants = listing?.variants?.map((variant) => ({
+        id: variant.id,
+        size: variant.size ?? null,
+        color: variant.color?.id ?? null,
+      }));
+
       const variants = buildListingFormVariants(
-        listing?.variants,
+        existingVariants,
         values.sizes,
         values.colors
       );

@@ -4,7 +4,7 @@ export type QuickFiltersSelection = {
   maxPrice?: number | null;
   categoryId?: number | null;
   sizes: string[];
-  colors: string[];
+  colors: number[];
   deliveryAvailable?: boolean | null;
 };
 
@@ -14,7 +14,7 @@ export type QuickFiltersFormValues = {
   maxPrice: string;
   categoryId: number | null;
   sizes: string[];
-  colors: string[];
+  colors: number[];
   deliveryAvailable: boolean | null;
 };
 

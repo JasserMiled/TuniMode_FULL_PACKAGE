@@ -2,12 +2,12 @@
 
 import { memo } from "react";
 import ColorMultiSelect from "@/src/components/ColorMultiSelect";
-import type { ColorOption } from "@/src/services/listingsClient";
+import type { Color } from "@/src/models/Color";
 
 type ColorFilterProps = {
-  options: ColorOption[];
-  value: string[];
-  onChange: (value: string[]) => void;
+  options: Color[];
+  value: number[];
+  onChange: (value: number[]) => void;
   placeholder?: string;
   helperText?: string | null;
   errorText?: string | null;

@@ -9,7 +9,8 @@ import ColorsSection from "@/src/filters/quick/sections/ColorsSection";
 import DeliverySection from "@/src/filters/quick/sections/DeliverySection";
 import BudgetSection from "@/src/filters/quick/sections/BudgetSection";
 import CitySection from "@/src/filters/quick/sections/CitySection";
-import type { CityOption, ColorOption } from "@/src/services/listingsClient";
+import type { CityOption } from "@/src/services/listingsClient";
+import type { Color } from "@/src/models/Color";
 
 type QuickFiltersFormProps = {
   values: QuickFiltersFormValues;
@@ -18,7 +19,7 @@ type QuickFiltersFormProps = {
     value: QuickFiltersFormValues[K]
   ) => void;
   cityOptions: CityOption[];
-  colorOptions: ColorOption[];
+  colorOptions: Color[];
   sizeOptions: string[];
   citiesLoading: boolean;
   colorsLoading: boolean;

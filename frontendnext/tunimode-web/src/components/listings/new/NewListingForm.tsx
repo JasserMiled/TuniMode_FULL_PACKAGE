@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect } from "react";
+import { FormEvent, useCallback, useEffect, useMemo } from "react";
 import type { Listing } from "@/src/models/Listing";
 import { useListingForm } from "@/src/components/listings/new/hooks/useListingForm";
 import { useListingLookups } from "@/src/components/listings/new/hooks/useListingLookups";
@@ -62,7 +62,12 @@ export default function NewListingForm({
     }
   }, [updateField, values.colors, values.images]);
 
-  const selectedColorLabel = values.selectedColor ?? null;
+  const selectedColors = useMemo(
+    () => colorOptions.filter((color) => values.colors.includes(color.id)),
+    [colorOptions, values.colors]
+  );
+  const selectedColorLabel =
+    colorOptions.find((color) => color.id === values.selectedColor)?.name ?? null;
 
   const { error: validationError, validate, clearError } = useListingValidation();
   const {
@@ -177,7 +182,7 @@ export default function NewListingForm({
       />
 
       <VariantSelector
-        colors={values.colors}
+        colors={selectedColors}
         selectedColor={values.selectedColor}
         onSelect={(color) => updateField("selectedColor", color)}
       />

@@ -98,6 +98,7 @@ export default function OfferCard({
               createdAt={offer.createdAt}
               receptionMode={offer.receptionMode}
               quantity={offer.quantity}
+              color={offer.color ?? null}
             />
 
             <OfferPricing

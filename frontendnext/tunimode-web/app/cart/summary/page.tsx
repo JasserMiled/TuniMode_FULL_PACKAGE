@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AppHeader from "@/src/components/AppHeader";
 import ListingCard from "@/src/components/ListingCard";
+import ColorBadge from "@/src/components/colors/ColorBadge";
 import { useAuth } from "@/src/context/AuthContext";
 import { useCart } from "@/src/context/CartContext";
 import {
@@ -172,17 +173,14 @@ export default function CartSummaryPage() {
                       Quantité : {item.quantity}
                     </p>
                     {(item.variant?.color || item.variant?.size) && (
-                      <p className="text-sm text-gray-600">
+                      <div className="flex flex-wrap items-center gap-3 text-sm text-gray-600">
                         {item.variant?.color && (
-                          <span>Couleur : {item.variant.color}</span>
-                        )}
-                        {item.variant?.color && item.variant?.size && (
-                          <span className="px-1">•</span>
+                          <ColorBadge color={item.variant.color} />
                         )}
                         {item.variant?.size && (
                           <span>Taille : {item.variant.size}</span>
                         )}
-                      </p>
+                      </div>
                     )}
                     <p className="text-sm text-gray-600">
                       Mode de livraison :{" "}

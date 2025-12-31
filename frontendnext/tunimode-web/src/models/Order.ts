@@ -1,3 +1,5 @@
+import type { Color } from "@/src/models/Color";
+
 export interface Order {
   id: number;
   listingId: number;
@@ -13,7 +15,7 @@ export interface Order {
   sellerName?: string | null;
   clientId?: number | null;
   clientName?: string | null;
-  color?: string | null;
+  color?: Color | null;
   size?: string | null;
   shippingAddress?: string | null;
   phone?: string | null;

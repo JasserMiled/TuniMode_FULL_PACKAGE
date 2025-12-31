@@ -9,9 +9,9 @@ export type ListingFormValues = {
   acceptOffers: boolean;
   categoryId: number | null;
   sizes: string[];
-  colors: string[];
+  colors: number[];
   images: ListingColorImageInput[];
-  selectedColor: string | null;
+  selectedColor: number | null;
 };
 
 export type ListingImageInput = {
@@ -22,14 +22,14 @@ export type ListingImageInput = {
 
 export type ListingColorImageInput = {
   url: string;
-  color: string | null;
+  color: number | null;
   sort_order: number;
 };
 
 export type ListingFormVariant = {
   id: number;
   size: string | null;
-  color: string | null;
+  color: number | null;
   isTemp: boolean;
 };
 
@@ -44,20 +44,20 @@ export type ListingPayload = {
   acceptOffers: boolean;
   categoryId: number | null;
   sizes: string[];
-  colors: string[];
+  colors: number[];
   images: ListingImageInput[];
 };
 
 type ListingVariantSource = {
   id: number;
   size: string | null;
-  color: string | null;
+  color: number | null;
 };
 
 export const buildListingFormVariants = (
   existingVariants: ListingVariantSource[] | undefined,
   sizes: string[],
-  colors: string[]
+  colors: number[]
 ): ListingFormVariant[] => {
   const resolvedSizes = sizes.length ? sizes : [null];
   const resolvedColors = colors.length ? colors : [null];
@@ -93,14 +93,14 @@ const normalizeImagesByColor = (
 ): ListingImageInput[] => {
   const imagesByColor = new Map<string, ListingColorImageInput[]>();
   images.forEach((image) => {
-    const colorKey = image.color ?? "";
+    const colorKey = image.color === null ? "null" : String(image.color ?? "");
     const list = imagesByColor.get(colorKey) ?? [];
     list.push(image);
     imagesByColor.set(colorKey, list);
   });
 
   return variants.flatMap((variant) => {
-    const colorKey = variant.color ?? "";
+    const colorKey = variant.color === null ? "null" : String(variant.color ?? "");
     const colorImages = (imagesByColor.get(colorKey) ?? []).sort(
       (a, b) => a.sort_order - b.sort_order
     );

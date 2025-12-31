@@ -1,5 +1,6 @@
 const db = require("../db");
 const cache = require("../utils/cache");
+const { getAvailableColors } = require("./colorService");
 
 const LISTING_META_TTL_MS = 5 * 60 * 1000;
 
@@ -87,10 +88,21 @@ const invalidateListingMeta = (listingId) => {
 
 const mergeListingsWithMeta = async (listings = []) => {
   const metaMap = await getListingMetaByIds(listings.map((l) => l.id));
+  const availableColors = await getAvailableColors();
+  const colorsById = new Map(
+    availableColors.map((color) => [Number(color.id), color])
+  );
+
   return listings.map((listing) => {
     const meta = metaMap[listing.id] || {};
+    const colorIds = Array.isArray(listing.colors) ? listing.colors : [];
+    const colors = colorIds
+      .map((colorId) => colorsById.get(Number(colorId)))
+      .filter(Boolean);
+
     return {
       ...listing,
+      colors,
       seller_name: meta.seller_name,
       category_name: meta.category_name,
       images: meta.images ?? [],

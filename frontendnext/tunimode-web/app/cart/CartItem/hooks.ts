@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { CartItem } from "@/src/models/CartItem";
+import type { Color } from "@/src/models/Color";
 
 type DeliveryOption = {
   value: "retrait" | "livraison";
@@ -21,22 +22,21 @@ export const useCartItem = (item: CartItem) => {
     return options;
   }, [item.product.deliveryAvailable, item.product.pickupOnSite]);
 
-  const variantDetails = useMemo(() => {
-    const details: string[] = [];
-    if (item.variant?.color) {
-      details.push(`Couleur : ${item.variant.color}`);
-    }
-    if (item.variant?.size) {
-      details.push(`Taille : ${item.variant.size}`);
-    }
-    return details.join(" • ");
-  }, [item.variant?.color, item.variant?.size]);
+  const variantColor = useMemo<Color | null>(
+    () => (item.variant?.color ?? null) as Color | null,
+    [item.variant?.color]
+  );
+  const variantSize = useMemo(
+    () => item.variant?.size ?? null,
+    [item.variant?.size]
+  );
 
   return {
     totalPrice,
     canOffer,
     deliveryOptions,
-    variantDetails,
-    hasVariantDetails: variantDetails.length > 0,
+    variantColor,
+    variantSize,
+    hasVariantDetails: Boolean(variantColor || variantSize),
   };
 };

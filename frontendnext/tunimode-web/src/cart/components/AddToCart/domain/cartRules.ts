@@ -1,5 +1,6 @@
 import { User } from "@/src/models/User";
 import { sanitizeText } from "@/src/utils/sanitize";
+import type { Color } from "@/src/models/Color";
 
 /* =========================
  * Types
@@ -60,7 +61,7 @@ export const canSeeAddToCart = (user: User | null): boolean => {
 export const requiresSize = (sizes?: string[] | null): boolean =>
   Boolean(sizes?.length);
 
-export const requiresColor = (colors?: string[] | null): boolean =>
+export const requiresColor = (colors?: Color[] | null): boolean =>
   Boolean(colors?.length);
 
 /* =========================

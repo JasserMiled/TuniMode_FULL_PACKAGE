@@ -16,19 +16,20 @@ export function useVariantSelection(listing?: Listing) {
   const availableColors = useMemo(() => {
     if (!listing) return [];
 
-    const listingColorNames = (listing.colors ?? []).map((color) => color.name);
-    if (!selectedSize) return listingColorNames;
+    if (!selectedSize) {
+      return listing.colors ?? [];
+    }
 
     const sizeKey = normalize(selectedSize);
-    const colors = new Set<string>();
+    const colorsById = new Map<number, typeof listing.colors[number]>();
 
     listing.variants?.forEach((variant) => {
       if (normalize(variant.size) === sizeKey && variant.color) {
-        colors.add(variant.color);
+        colorsById.set(variant.color.id, variant.color);
       }
     });
 
-    return Array.from(colors);
+    return Array.from(colorsById.values());
   }, [listing, selectedSize]);
 
   const selectedVariantId = useMemo(() => {
@@ -36,12 +37,10 @@ export function useVariantSelection(listing?: Listing) {
     if (!selectedSize || !selectedColor) return null;
 
     const sizeKey = normalize(selectedSize);
-    const colorKey = normalize(selectedColor);
-
     const match = listing.variants.find(
       (variant) =>
         normalize(variant.size) === sizeKey &&
-        normalize(variant.color) === colorKey
+        variant.color?.id === Number(selectedColor)
     );
 
     return match?.id ?? null;
@@ -61,7 +60,7 @@ export function useVariantSelection(listing?: Listing) {
     }
 
     if (!nextColor && availableColors.length > 0) {
-      nextColor = availableColors[0];
+      nextColor = String(availableColors[0].id);
     }
 
     if (nextSize !== selectedSize) setSelectedSize(nextSize);

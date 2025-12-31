@@ -3,7 +3,8 @@
 import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { SearchFilters } from "@/src/context/SearchContext";
-import { listingsClient, type CityOption, type ColorOption } from "@/src/services/listingsClient";
+import { listingsClient, type CityOption } from "@/src/services/listingsClient";
+import type { Color } from "@/src/models/Color";
 import { normalizeFilters } from "../domain/filters";
 
 const areFiltersEqual = (left: SearchFilters, right: SearchFilters) =>
@@ -15,7 +16,7 @@ type UseSearchOptionsParams = {
 };
 
 export const useSearchOptions = ({ filters, onNormalize }: UseSearchOptionsParams) => {
-  const colorsQuery = useQuery<ColorOption[]>({
+  const colorsQuery = useQuery<Color[]>({
     queryKey: ["search", "colors"],
     queryFn: () => listingsClient.fetchColors(),
   });
@@ -37,7 +38,7 @@ export const useSearchOptions = ({ filters, onNormalize }: UseSearchOptionsParam
 
   const normalizedFilters = useMemo(() => {
     return normalizeFilters(filters, {
-      availableColors: colorOptions.map((option) => option.name),
+      availableColors: colorOptions.map((option) => option.id),
       availableSizes: sizeOptions,
       availableCityIds: cityOptions.map((option) => option.id),
     });

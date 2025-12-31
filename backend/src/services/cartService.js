@@ -14,7 +14,13 @@ const buildCartItemPayload = (row) => ({
   variant: {
     id: row.variant_id,
     sku: row.variant_sku,
-    color: row.variant_color,
+    color: row.variant_color_id
+      ? {
+          id: row.variant_color_id,
+          name: row.variant_color_name,
+          hex_code: row.variant_color_hex_code,
+        }
+      : null,
     size: row.variant_size,
   },
   product: {
@@ -35,7 +41,9 @@ const fetchVariant = async (client, variantId) => {
     `
     SELECT lv.id AS variant_id,
            lv.sku AS variant_sku,
-           lv.color AS variant_color,
+           lv.color_id AS variant_color_id,
+           c.name AS variant_color_name,
+           c.hex_code AS variant_color_hex_code,
            lv.size AS variant_size,
            l.id AS listing_id,
            l.seller_id,
@@ -45,6 +53,7 @@ const fetchVariant = async (client, variantId) => {
            l.status,
            l.accept_offers
     FROM listing_variants lv
+    LEFT JOIN colors c ON c.id = lv.color_id
     JOIN listings l ON l.id = lv.listing_id
     WHERE lv.id = $1
     `,
@@ -59,7 +68,9 @@ const getCartItems = async (userId, client = db) => {
     SELECT ci.*,
            lv.id AS variant_id,
            lv.sku AS variant_sku,
-           lv.color AS variant_color,
+           lv.color_id AS variant_color_id,
+           c.name AS variant_color_name,
+           c.hex_code AS variant_color_hex_code,
            lv.size AS variant_size,
            l.id AS product_id,
            l.title AS product_title,
@@ -78,6 +89,7 @@ const getCartItems = async (userId, client = db) => {
            ) AS product_image_url
     FROM cart_items ci
     JOIN listing_variants lv ON lv.id = ci.variant_id
+    LEFT JOIN colors c ON c.id = lv.color_id
     JOIN listings l ON l.id = lv.listing_id
     WHERE ci.user_id = $1
     ORDER BY ci.created_at DESC
@@ -119,16 +131,24 @@ const addToCart = async ({ userId, variantId, quantity }) =>
 
     await client.query(
       `
-      INSERT INTO cart_items (user_id, variant_id, seller_id, quantity, price)
-      VALUES ($1, $2, $3, $4, $5)
+      INSERT INTO cart_items (user_id, variant_id, seller_id, quantity, price, color_id)
+      VALUES ($1, $2, $3, $4, $5, $6)
       ON CONFLICT (user_id, variant_id)
       DO UPDATE SET
         quantity = cart_items.quantity + EXCLUDED.quantity,
         price = EXCLUDED.price,
         seller_id = EXCLUDED.seller_id,
+        color_id = EXCLUDED.color_id,
         updated_at = NOW()
       `,
-      [userId, variantId, variant.seller_id, normalizedQuantity, unitPrice]
+      [
+        userId,
+        variantId,
+        variant.seller_id,
+        normalizedQuantity,
+        unitPrice,
+        variant.variant_color_id ?? null,
+      ]
     );
 
     return getCartItems(userId, client);
@@ -181,6 +201,7 @@ const syncCart = async ({ userId, localItems }) =>
     const variantsRes = await client.query(
       `
       SELECT lv.id AS variant_id,
+             lv.color_id AS variant_color_id,
              l.seller_id,
              l.price,
              l.status
@@ -208,16 +229,24 @@ const syncCart = async ({ userId, localItems }) =>
 
       await client.query(
         `
-        INSERT INTO cart_items (user_id, variant_id, seller_id, quantity, price)
-        VALUES ($1, $2, $3, $4, $5)
+        INSERT INTO cart_items (user_id, variant_id, seller_id, quantity, price, color_id)
+        VALUES ($1, $2, $3, $4, $5, $6)
         ON CONFLICT (user_id, variant_id)
         DO UPDATE SET
           quantity = EXCLUDED.quantity,
           price = EXCLUDED.price,
           seller_id = EXCLUDED.seller_id,
+          color_id = EXCLUDED.color_id,
           updated_at = NOW()
         `,
-        [userId, item.variantId, variant.seller_id, item.quantity, unitPrice]
+        [
+          userId,
+          item.variantId,
+          variant.seller_id,
+          item.quantity,
+          unitPrice,
+          variant.variant_color_id ?? null,
+        ]
       );
     }
 
@@ -244,8 +273,8 @@ const createOrderFromCartItem = async ({
     (buyer_id, seller_id, listing_id, listing_title, listing_reference_code,
      quantity, total_amount, default_total_amount, proposed_total_amount,
      order_type, reception_mode, shipping_address, phone, variant_id, variant_sku,
-     variant_color, variant_size, variant_price, color, size)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)
+     variant_color, variant_size, variant_price, color, size, color_id)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
     RETURNING *
     `,
     [
@@ -264,11 +293,12 @@ const createOrderFromCartItem = async ({
       receptionMode === "livraison" ? phone : null,
       variant.variant_id,
       variant.variant_sku,
-      variant.variant_color,
+      variant.variant_color_name,
       variant.variant_size,
       unitPrice,
-      variant.variant_color,
+      variant.variant_color_name,
       variant.variant_size,
+      variant.variant_color_id ?? null,
     ]
   );
 
@@ -325,7 +355,9 @@ const checkoutClassic = async ({
       `
       SELECT lv.id AS variant_id,
              lv.sku AS variant_sku,
-             lv.color AS variant_color,
+             lv.color_id AS variant_color_id,
+             c.name AS variant_color_name,
+             c.hex_code AS variant_color_hex_code,
              lv.size AS variant_size,
              l.id AS listing_id,
              l.seller_id,
@@ -334,6 +366,7 @@ const checkoutClassic = async ({
              l.price,
              l.status
       FROM listing_variants lv
+      LEFT JOIN colors c ON c.id = lv.color_id
       JOIN listings l ON l.id = lv.listing_id
       WHERE lv.id = ANY($1)
       `,
@@ -416,9 +449,10 @@ const checkoutOffer = async ({ userId, variantId, offeredPrice }) => {
   const { rows } = await db.query(
     `
     SELECT ci.id,
-           lv.listing_id
-FROM cart_items ci
-JOIN listing_variants lv ON lv.id = ci.variant_id
+           lv.listing_id,
+           lv.color_id
+    FROM cart_items ci
+    JOIN listing_variants lv ON lv.id = ci.variant_id
     WHERE ci.user_id = $1 AND ci.variant_id = $2
     `,
     [userId, variantId]
@@ -433,6 +467,7 @@ JOIN listing_variants lv ON lv.id = ci.variant_id
   const offer = await createOffer({
     buyerId: userId,
     productId: rows[0].listing_id,
+    colorId: rows[0].color_id ?? null,
     price: offeredPrice,
     expiresAt: null,
   });

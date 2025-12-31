@@ -181,7 +181,9 @@ export default function ListingDetailPage() {
   const safeReference = sanitizeText(listing.referenceCode);
   const safeCondition = sanitizeText(listing.condition);
   const safeSizes = sanitizeList(listing.sizes, " / ");
-  const safeColors = sanitizeList(listing.colors);
+  const safeColors = sanitizeList(
+    (listing.colors ?? []).map((color) => color.name)
+  );
   const safeGender = sanitizeText(listing.gender);
   const safeCity = sanitizeText(listing.city);
 

@@ -5,6 +5,7 @@ import {
   requiresSize,
   sanitizeOptions,
 } from "@/src/domain/listingRules";
+import { sanitizeColorOptions } from "@/src/domain/colorOptions";
 
 export const useListingVariantRules = (listing: Listing) => {
   const sanitizedSizes = useMemo(
@@ -12,7 +13,7 @@ export const useListingVariantRules = (listing: Listing) => {
     [listing.sizes]
   );
   const sanitizedColors = useMemo(
-    () => sanitizeOptions(listing.colors ?? []),
+    () => sanitizeColorOptions(listing.colors ?? []),
     [listing.colors]
   );
 

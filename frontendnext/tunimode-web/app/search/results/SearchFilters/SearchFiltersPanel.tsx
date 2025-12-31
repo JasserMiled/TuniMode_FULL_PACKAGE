@@ -5,7 +5,8 @@ import ActiveFiltersSummary, {
   type ActiveFilterKey,
 } from "@/src/search/components/ActiveFilters/ActiveFiltersSummary";
 import type { SearchFilters } from "@/src/context/SearchContext";
-import type { CityOption, ColorOption } from "@/src/services/listingsClient";
+import type { CityOption } from "@/src/services/listingsClient";
+import type { Color } from "@/src/models/Color";
 import FilterPills from "./FilterPills";
 import CategoryFilter from "./CategoryFilter";
 import SizeFilter from "./SizeFilter";
@@ -19,7 +20,7 @@ import { useFilterDropdown } from "./hooks";
 type SearchFiltersPanelProps = {
   filters: SearchFilters;
   pills: FilterPill[];
-  colorOptions: ColorOption[];
+  colorOptions: Color[];
   sizeOptions: string[];
   cityOptions: CityOption[];
   colorsLoading: boolean;

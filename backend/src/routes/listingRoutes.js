@@ -5,7 +5,7 @@ const db = require("../db");
 const { authRequired, requireRole } = require("../middleware/auth");
 const { validate } = require("../middleware/validation");
 const { getCategoryWithChildren } = require("../services/categoryService");
-const { normalizeColors, getColorsByNames } = require("../services/colorService");
+const { normalizeColorIds, getColorsByIds } = require("../services/colorService");
 const { generateListingReference } = require("../services/listingReferenceService");
 const { mergeListingsWithMeta, invalidateListingMeta } = require("../services/listingCacheService");
 const {
@@ -72,6 +72,18 @@ const normalizeStringArray = (value) => {
   return [];
 };
 
+const normalizeNumberArray = (value) => {
+  if (value === undefined || value === null) return [];
+  const raw = Array.isArray(value)
+    ? value
+    : typeof value === "string"
+      ? value.split(",")
+      : [];
+  return raw
+    .map((entry) => Number(String(entry).trim()))
+    .filter((entry) => Number.isInteger(entry) && entry > 0);
+};
+
 const resolveCityName = async ({ cityId, city }, executor = db) => {
   if (cityId === null || city === null) return null;
 
@@ -129,8 +141,29 @@ const generateSku = (listingId, size, color) => {
 
 const buildVariantKey = (size, color) => `${size ?? ""}::${color ?? ""}`;
 
+const resolveListingColors = async (colors) => {
+  if (!Array.isArray(colors) || colors.length === 0) return [];
+  if (typeof colors[0] === "object") return colors;
+  return getColorsByIds(colors);
+};
+
 const stringArrayInput = z
   .union([z.array(z.string().trim().min(1)), z.string().trim().min(1)])
+  .optional();
+
+const colorArrayInput = z
+  .preprocess((val) => {
+    if (val === undefined || val === null || val === "") return [];
+    if (Array.isArray(val)) {
+      return val.map((entry) => Number(String(entry).trim()));
+    }
+    if (typeof val === "string") {
+      return val
+        .split(",")
+        .map((entry) => Number(String(entry).trim()));
+    }
+    return val;
+  }, z.array(z.number().int().positive()))
   .optional();
 
 const categoryIdSchema = z.preprocess((val) => {
@@ -169,7 +202,7 @@ const listingBaseSchema = z.object({
   description: z.string().trim().min(1),
   price: priceSchema,
   sizes: stringArrayInput,
-  colors: stringArrayInput,
+  colors: colorArrayInput,
   condition: z.string().trim().min(1),
   category_id: categoryIdSchema,
   city_id: z.preprocess((val) => {
@@ -314,9 +347,9 @@ router.get("/", async (req, res) => {
       idx++;
     }
 
-    const parsedColors = await normalizeColors(normalizeStringArray(colors));
+    const parsedColors = await normalizeColorIds(normalizeNumberArray(colors));
     if (parsedColors.length) {
-      conditions.push(`l.colors && $${idx}::text[]`);
+      conditions.push(`l.colors && $${idx}::int[]`);
       params.push(parsedColors);
       idx++;
     }
@@ -351,7 +384,7 @@ router.get("/", async (req, res) => {
     const listingsWithColors = await Promise.all(
       enrichedRows.map(async (listing) => ({
         ...listing,
-        colors: await getColorsByNames(listing.colors),
+        colors: await resolveListingColors(listing.colors),
       }))
     );
 
@@ -400,14 +433,17 @@ router.get("/:id", async (req, res) => {
     const variantsRes = await db.query(
       `
       SELECT
-        id,
-        sku,
-        size,
-        color,
-        price
-      FROM listing_variants
-      WHERE listing_id = $1
-      ORDER BY size NULLS LAST, color NULLS LAST
+        lv.id,
+        lv.sku,
+        lv.size,
+        lv.color_id,
+        c.name AS color_name,
+        c.hex_code AS color_hex_code,
+        lv.price
+      FROM listing_variants lv
+      LEFT JOIN colors c ON c.id = lv.color_id
+      WHERE lv.listing_id = $1
+      ORDER BY lv.size NULLS LAST, c.name NULLS LAST
       `,
       [listing.id]
     );
@@ -431,7 +467,17 @@ router.get("/:id", async (req, res) => {
     });
 
     const variantsWithImages = variantsRes.rows.map((variant) => ({
-      ...variant,
+      id: variant.id,
+      sku: variant.sku,
+      size: variant.size,
+      price: variant.price,
+      color: variant.color_id
+        ? {
+            id: variant.color_id,
+            name: variant.color_name,
+            hex_code: variant.color_hex_code,
+          }
+        : null,
       images: imagesByVariant.get(variant.id) ?? [],
     }));
 
@@ -439,7 +485,7 @@ router.get("/:id", async (req, res) => {
     const [enrichedListing] = await mergeListingsWithMeta([listing]);
     const listingWithColors = {
       ...enrichedListing,
-      colors: await getColorsByNames(enrichedListing.colors),
+      colors: await resolveListingColors(enrichedListing.colors),
     };
 
     // 6️⃣ Réponse finale
@@ -482,7 +528,9 @@ router.post(
       const result = await db.withTransaction(async (client) => {
         const seller = await getSellerForUser(req.user.id, client);
         const parsedSizes = normalizeStringArray(sizes);
-        const parsedColors = await normalizeColors(normalizeStringArray(colors));
+        const parsedColors = await normalizeColorIds(normalizeNumberArray(colors));
+        const resolvedColors = await getColorsByIds(parsedColors);
+        const colorById = new Map(resolvedColors.map((color) => [color.id, color]));
         const gender = await deriveGenderFromCategory(category_id, client);
         const resolvedCity = await resolveCityName(
           { cityId: city_id, city },
@@ -538,11 +586,13 @@ router.post(
           for (const color of variantColors) {
             const key = buildVariantKey(size, color);
             if (variantMap.has(key)) continue;
+            const colorName = color ? colorById.get(color)?.name ?? null : null;
             variantMap.set(key, {
               listing_id: listing.id,
-              sku: generateSku(listing.id, size, color),
+              sku: generateSku(listing.id, size, colorName ?? color),
               size,
-              color,
+              color: colorName,
+              color_id: color,
               price: listing.price,
             });
           }
@@ -552,22 +602,23 @@ router.post(
         let insertedVariants = [];
         if (variants.length > 0) {
           const variantValues = variants.map((_, idx) => {
-            const offset = idx * 5;
-            return `($${offset + 1},$${offset + 2},$${offset + 3},$${offset + 4},$${offset + 5})`;
+            const offset = idx * 6;
+            return `($${offset + 1},$${offset + 2},$${offset + 3},$${offset + 4},$${offset + 5},$${offset + 6})`;
           });
           const variantParams = variants.flatMap((variant) => [
             variant.listing_id,
             variant.sku,
             variant.size,
             variant.color,
+            variant.color_id,
             variant.price,
           ]);
 
           const insertedRes = await client.query(
             `
-            INSERT INTO listing_variants (listing_id, sku, size, color, price)
+            INSERT INTO listing_variants (listing_id, sku, size, color, color_id, price)
             VALUES ${variantValues.join(",")}
-            RETURNING id, size, color
+            RETURNING id, size, color_id
             `,
             variantParams
           );
@@ -578,7 +629,7 @@ router.post(
           const variantIdSet = new Set(insertedVariants.map((variant) => variant.id));
           const variantIdByKey = new Map(
             insertedVariants.map((variant) => [
-              buildVariantKey(variant.size, variant.color),
+              buildVariantKey(variant.size, variant.color_id),
               variant.id,
             ])
           );
@@ -586,7 +637,7 @@ router.post(
           variants.forEach((variant, index) => {
             const tempId = -(index + 1);
             const actualId = variantIdByKey.get(
-              buildVariantKey(variant.size, variant.color)
+              buildVariantKey(variant.size, variant.color_id)
             );
             if (actualId) {
               tempVariantIdMap.set(tempId, actualId);
@@ -683,9 +734,11 @@ router.put(
         category_id !== undefined ? category_id : existing.category_id;
 
       const parsedSizes = normalizeStringArray(sizes ?? existing.sizes);
-      const parsedColors = await normalizeColors(
-        normalizeStringArray(colors ?? existing.colors)
+      const parsedColors = await normalizeColorIds(
+        normalizeNumberArray(colors ?? existing.colors)
       );
+      const resolvedColors = await getColorsByIds(parsedColors);
+      const colorById = new Map(resolvedColors.map((color) => [color.id, color]));
 
       const deliveryAvailable =
         delivery_available !== undefined
@@ -769,24 +822,26 @@ router.put(
         for (const color of variantColors) {
           const key = buildVariantKey(size, color);
           if (desiredVariants.has(key)) continue;
+          const colorName = color ? colorById.get(color)?.name ?? null : null;
           desiredVariants.set(key, {
             listing_id: Number(listingId),
             size,
-            color,
-            sku: generateSku(listingId, size, color),
+            color: colorName,
+            color_id: color,
+            sku: generateSku(listingId, size, colorName ?? color),
             price: parsedPrice,
           });
         }
       }
 
       const existingVariantsRes = await db.query(
-        "SELECT id, size, color FROM listing_variants WHERE listing_id = $1",
+        "SELECT id, size, color_id FROM listing_variants WHERE listing_id = $1",
         [listingId]
       );
       const existingByKey = new Map(
         existingVariantsRes.rows.map((row) => [
-          buildVariantKey(row.size, row.color),
-          { id: row.id, size: row.size, color: row.color },
+          buildVariantKey(row.size, row.color_id),
+          { id: row.id, size: row.size, color_id: row.color_id },
         ])
       );
 
@@ -808,7 +863,7 @@ router.put(
       }
 
       const toDeleteIds = existingVariantsRes.rows
-        .filter((row) => !desiredKeys.has(buildVariantKey(row.size, row.color)))
+        .filter((row) => !desiredKeys.has(buildVariantKey(row.size, row.color_id)))
         .map((row) => row.id);
 
       if (toDeleteIds.length) {
@@ -845,37 +900,40 @@ await db.query(
 
       if (toInsert.length) {
         const insertValues = toInsert.map((_, idx) => {
-          const offset = idx * 5;
-          return `($${offset + 1},$${offset + 2},$${offset + 3},$${offset + 4},$${offset + 5})`;
+          const offset = idx * 6;
+          return `($${offset + 1},$${offset + 2},$${offset + 3},$${offset + 4},$${offset + 5},$${offset + 6})`;
         });
         const insertParams = toInsert.flatMap((variant) => [
           variant.listing_id,
           variant.sku,
           variant.size,
           variant.color,
+          variant.color_id,
           variant.price,
         ]);
         await db.query(
           `
-          INSERT INTO listing_variants (listing_id, sku, size, color, price)
+          INSERT INTO listing_variants (listing_id, sku, size, color, color_id, price)
           VALUES ${insertValues.join(",")}
           `,
           insertParams
         );
       }
 
+      const variants = Array.from(desiredVariants.values());
+
       if (Array.isArray(images)) {
         await db.query("DELETE FROM listing_images WHERE listing_id = $1", [listingId]);
 
         if (images.length) {
           const updatedVariantsRes = await db.query(
-            "SELECT id, size, color FROM listing_variants WHERE listing_id = $1",
+            "SELECT id, size, color_id FROM listing_variants WHERE listing_id = $1",
             [listingId]
           );
           const variantIdSet = new Set(updatedVariantsRes.rows.map((variant) => variant.id));
           const variantIdByKey = new Map(
             updatedVariantsRes.rows.map((variant) => [
-              buildVariantKey(variant.size, variant.color),
+              buildVariantKey(variant.size, variant.color_id),
               variant.id,
             ])
           );
@@ -883,7 +941,7 @@ await db.query(
           variants.forEach((variant, index) => {
             const tempId = -(index + 1);
             const actualId = variantIdByKey.get(
-              buildVariantKey(variant.size, variant.color)
+              buildVariantKey(variant.size, variant.color_id)
             );
             if (actualId) {
               tempVariantIdMap.set(tempId, actualId);

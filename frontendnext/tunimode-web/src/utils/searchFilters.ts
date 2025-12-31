@@ -14,6 +14,14 @@ const toList = (value: string | null, fallback: string[] = []) => {
     .filter(Boolean);
 };
 
+const toNumberList = (value: string | null, fallback: number[] = []) => {
+  if (!value) return fallback;
+  return value
+    .split(",")
+    .map((v) => Number(v.trim()))
+    .filter((v) => Number.isFinite(v) && v > 0);
+};
+
 export const buildResultsUrl = (filters: SearchFilters) => {
   const params = new URLSearchParams();
 
@@ -41,7 +49,7 @@ export const filtersFromParams = (
   const categoryId = toNumber(params.get("category_id") ?? params.get("categoryId"));
   const cityId = toNumber(params.get("city_id") ?? params.get("cityId"));
   const sizes = toList(params.get("sizes"), fallback.sizes ?? []);
-  const colors = toList(params.get("colors"), fallback.colors ?? []);
+  const colors = toNumberList(params.get("colors"), fallback.colors ?? []);
   const deliveryParam = params.get("delivery_available") ?? params.get("delivery");
   const deliveryAvailable =
     deliveryParam === null ? fallback.deliveryAvailable : deliveryParam === "true";

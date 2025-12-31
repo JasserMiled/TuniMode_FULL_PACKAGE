@@ -1,4 +1,5 @@
 import { Listing } from "@/src/models/Listing";
+import type { Color } from "@/src/models/Color";
 
 export type Offer = {
   id: number;
@@ -16,5 +17,6 @@ export type Offer = {
   expiresAt?: string | null;
   createdAt?: string | null;
   updatedAt?: string | null;
+  color?: Color | null;
   product: Listing;
 };

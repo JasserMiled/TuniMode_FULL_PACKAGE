@@ -8,7 +8,7 @@ const MAX_IMAGES = 10;
 
 type UseListingImagesArgs = {
   images: ListingColorImageInput[];
-  selectedColor: string | null;
+  selectedColor: number | null;
   onChange: (images: ListingColorImageInput[]) => void;
 };
 
@@ -17,7 +17,7 @@ const sortByOrder = (images: ListingColorImageInput[]) =>
 
 const normalizeColorSortOrder = (
   images: ListingColorImageInput[],
-  color: string | null
+  color: number | null
 ) => {
   const otherImages = images.filter((image) => image.color !== color);
   const colorImages = sortByOrder(

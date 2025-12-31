@@ -1,4 +1,5 @@
 import { Listing } from "./Listing";
+import type { Color } from "@/src/models/Color";
 
 export type CartItem = {
   id: number;
@@ -14,7 +15,7 @@ export type CartItem = {
   variant?: {
     id: number;
     sku?: string | null;
-    color?: string | null;
+    color?: Color | null;
     size?: string | null;
   };
 

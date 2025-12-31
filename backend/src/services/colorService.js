@@ -4,64 +4,68 @@ const getAvailableColors = async () => {
   return colorModel.findAll();
 };
 
-const normalizeColors = async (colors) => {
+const normalizeColorIds = async (colors) => {
   if (!Array.isArray(colors) || colors.length === 0) {
     return [];
   }
 
   const available = await colorModel.findAll();
-  const availableByLower = new Map(
-    available.map((color) => [color.name.toLowerCase(), color])
+  const availableById = new Map(
+    available.map((color) => [Number(color.id), color])
   );
 
   const normalized = [];
   const seen = new Set();
 
   for (const color of colors) {
-    const key = String(color).trim().toLowerCase();
-    if (!key) continue;
+    const parsed = Number(color);
+    if (!Number.isInteger(parsed) || parsed <= 0) {
+      const err = new Error(`Identifiant couleur invalide: ${color}`);
+      err.statusCode = 400;
+      throw err;
+    }
 
-    const match = availableByLower.get(key);
+    const match = availableById.get(parsed);
     if (!match) {
-      const availableNames = available.map((c) => c.name).join(", ");
+      const availableIds = available.map((c) => c.id).join(", ");
       const err = new Error(
-        `La couleur "${color}" n'est pas disponible. Couleurs autorisées : ${availableNames}.`
+        `La couleur "${color}" n'est pas disponible. IDs autorisés : ${availableIds}.`
       );
       err.statusCode = 400;
       throw err;
     }
 
-    if (!seen.has(match.name)) {
-      normalized.push(match.name);
-      seen.add(match.name);
+    if (!seen.has(match.id)) {
+      normalized.push(match.id);
+      seen.add(match.id);
     }
   }
 
   return normalized;
 };
 
-const getColorsByNames = async (colors) => {
+const getColorsByIds = async (colors) => {
   if (!Array.isArray(colors) || colors.length === 0) {
     return [];
   }
 
   const available = await colorModel.findAll();
-  const availableByLower = new Map(
-    available.map((color) => [color.name.toLowerCase(), color])
+  const availableById = new Map(
+    available.map((color) => [Number(color.id), color])
   );
 
   const resolved = [];
   const seen = new Set();
 
   for (const color of colors) {
-    const key = String(color).trim().toLowerCase();
-    if (!key) continue;
+    const parsed = Number(color);
+    if (!Number.isInteger(parsed) || parsed <= 0) continue;
 
-    const match = availableByLower.get(key);
-    if (!match || seen.has(match.name)) continue;
+    const match = availableById.get(parsed);
+    if (!match || seen.has(match.id)) continue;
 
     resolved.push(match);
-    seen.add(match.name);
+    seen.add(match.id);
   }
 
   return resolved;
@@ -69,6 +73,6 @@ const getColorsByNames = async (colors) => {
 
 module.exports = {
   getAvailableColors,
-  normalizeColors,
-  getColorsByNames,
+  normalizeColorIds,
+  getColorsByIds,
 };

@@ -35,6 +35,9 @@ const fetchOfferWithListing = async (offerId, client = db) => {
   const { rows } = await client.query(
     `
     SELECT o.*,
+           c.id AS color_id,
+           c.name AS color_name,
+           c.hex_code AS color_hex_code,
            l.seller_id,
            l.title AS product_title,
            l.reference_code AS product_reference_code,
@@ -56,6 +59,7 @@ const fetchOfferWithListing = async (offerId, client = db) => {
              LIMIT 1
            ) AS product_image_url
     FROM offers o
+    LEFT JOIN colors c ON c.id = o.color_id
     JOIN listings l ON l.id = o.product_id
     WHERE o.id = $1
     FOR UPDATE
@@ -77,6 +81,13 @@ const buildOfferPayload = (offer) => ({
   expires_at: offer.expires_at,
   created_at: offer.created_at,
   updated_at: offer.updated_at,
+  color: offer.color_id
+    ? {
+        id: offer.color_id,
+        name: offer.color_name,
+        hex_code: offer.color_hex_code,
+      }
+    : null,
   product: {
     id: offer.product_id,
     title: offer.product_title,
@@ -87,7 +98,7 @@ const buildOfferPayload = (offer) => ({
   },
 });
 
-const createOffer = async ({ buyerId, productId, price, expiresAt }) =>
+const createOffer = async ({ buyerId, productId, colorId, price, expiresAt }) =>
   db.withTransaction(async (client) => {
     const listingRes = await client.query(
       "SELECT id, seller_id, status, accept_offers FROM listings WHERE id = $1",
@@ -121,8 +132,8 @@ const createOffer = async ({ buyerId, productId, price, expiresAt }) =>
     const offerRes = await client.query(
       `
       INSERT INTO offers
-      (product_id, buyer_id, status, last_price, expires_at)
-      VALUES ($1, $2, $3, $4, $5)
+      (product_id, buyer_id, status, last_price, expires_at, color_id)
+      VALUES ($1, $2, $3, $4, $5, $6)
       RETURNING *
       `,
       [
@@ -131,6 +142,7 @@ const createOffer = async ({ buyerId, productId, price, expiresAt }) =>
         OFFER_STATUSES.SUBMITTED,
         price,
         expiresAt ?? null,
+        colorId ?? null,
       ]
     );
 
@@ -346,8 +358,8 @@ if (uid !== buyerIdOffer) {
       INSERT INTO orders
       (buyer_id, seller_id, listing_id, listing_title, listing_reference_code,
        quantity, total_amount, default_total_amount, proposed_total_amount,
-       order_type, offer_id, reception_mode)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+       order_type, offer_id, reception_mode, color, color_id)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
       RETURNING *
       `,
       [
@@ -363,6 +375,8 @@ if (uid !== buyerIdOffer) {
         "OFFER_ORDER",
         offerId,
         "retrait",
+        offer.color_name ?? null,
+        offer.color_id ?? null,
       ]
     );
 
@@ -398,6 +412,9 @@ const listOffersForUser = async (userId) => {
            o.expires_at,
            o.created_at,
            o.updated_at,
+           o.color_id,
+           c.name AS color_name,
+           c.hex_code AS color_hex_code,
            l.seller_id,
            l.title AS product_title,
            l.reference_code AS product_reference_code,
@@ -418,6 +435,7 @@ const listOffersForUser = async (userId) => {
              LIMIT 1
            ) AS product_image_url
     FROM offers o
+    LEFT JOIN colors c ON c.id = o.color_id
     JOIN listings l ON l.id = o.product_id
     WHERE o.buyer_id = $1 OR l.seller_id = $1
     ORDER BY o.updated_at DESC
