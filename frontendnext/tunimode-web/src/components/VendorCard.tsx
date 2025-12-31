@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Button from "@/src/components/Button";
 import RatingStars from "@/src/components/RatingStars";
 import useUserProfile from "@/src/hooks/useUserProfile";
-import { Cog6ToothIcon } from "@heroicons/react/24/solid";
+import { CheckBadgeIcon, Cog6ToothIcon } from "@heroicons/react/24/solid";
 import { sanitizeText } from "@/src/utils/sanitize";
 
 type Props = {
@@ -19,6 +19,7 @@ type Props = {
   showEditButton?: boolean;
   avatarSize?: number;
   padding?: string;
+  isVerified?: boolean;
 };
 
 export default function VendorCard({
@@ -31,6 +32,7 @@ export default function VendorCard({
   showEditButton = false,
   avatarSize = 80,
   padding = "p-5",
+  isVerified = false,
 }: Props) {
   const router = useRouter();
 
@@ -41,6 +43,7 @@ export default function VendorCard({
     sanitizeText(address) || null
   );
   const [sellerName, setSellerName] = useState<string>(sanitizeText(name));
+  const [sellerVerified, setSellerVerified] = useState<boolean>(isVerified);
 
   const profile = useUserProfile({ userId, validateId: true });
 
@@ -52,6 +55,7 @@ export default function VendorCard({
     setAvatar(profile.avatarUrl ?? null);
     setSellerRating(profile.rating ?? null);
     setSellerReviews(profile.reviewsCount ?? 0);
+    setSellerVerified(Boolean(profile.isVerified));
   }, [profile]);
 
   // FETCH REVIEWS TO COMPUTE RATING  ← MISSING BEFORE
@@ -60,7 +64,8 @@ export default function VendorCard({
     setSellerReviews(reviewsCount ?? 0);
     setSellerName((prev) => sanitizeText(name) || prev);
     setSellerAddress((prev) => sanitizeText(address) || prev);
-  }, [address, name, rating, reviewsCount]);
+    setSellerVerified(isVerified);
+  }, [address, isVerified, name, rating, reviewsCount]);
 
   const goToSellerProfile = () => {
     router.push(`/profile/${userId}`);
@@ -121,7 +126,18 @@ export default function VendorCard({
         </div>
 
         <div>
-          <h1 className="font-semibold">{sellerName}</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="font-semibold">{sellerName}</h1>
+            {sellerVerified && (
+              <span className="flex items-center gap-1">
+                <CheckBadgeIcon
+                  className="h-5 w-5 text-[#3B82F6]"
+                  aria-hidden="true"
+                />
+                <span className="sr-only">Vendeur vérifié</span>
+              </span>
+            )}
+          </div>
 
           {sellerRating !== null ? (
             <div className="flex items-center gap-2 text-sm text-neutral-600">

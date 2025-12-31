@@ -13,4 +13,5 @@ export interface User {
   dateOfBirth?: string | null;
   rating?: number | null;
   reviewsCount?: number;
+  isVerified?: boolean;
 }
