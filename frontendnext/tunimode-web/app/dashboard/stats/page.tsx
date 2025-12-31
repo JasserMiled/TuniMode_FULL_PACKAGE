@@ -11,12 +11,13 @@ import { useAuth } from "@/src/context/AuthContext";
 import ListingsContainer from "./tabs/listings/ListingsContainer";
 import OrdersStatsTab from "./tabs/orders/OrdersStatsTab";
 import ClientsStatsTab from "./tabs/clients/ClientsStatsTab";
+import RevenueStatsTab from "./tabs/revenue/RevenueStatsTab";
 
 import { queryKeys } from "@/src/services/queryKeys";
 import { sellerStatsQueryOptions } from "@/src/services/queries";
 
-type TabKey = "listings" | "orders" | "clients";
-type PeriodKey = "day" | "month" | "year";
+type TabKey = "listings" | "orders" | "clients" | "revenue";
+type PeriodKey = "day" | "month" | "year" | "all";
 
 export default function Page() {
   const { user } = useAuth();
@@ -25,6 +26,13 @@ export default function Page() {
 
   const [activeTab, setActiveTab] = useState<TabKey>("listings");
   const [period, setPeriod] = useState<PeriodKey>("month");
+
+  const periodOptions: { key: PeriodKey; label: string }[] = [
+    { key: "day", label: "Par jour" },
+    { key: "month", label: "Par mois" },
+    { key: "year", label: "Par année" },
+    { key: "all", label: "Toute la période" },
+  ];
 
   const statsQuery = useQuery({
     ...sellerStatsQueryOptions(period),
@@ -72,6 +80,7 @@ export default function Page() {
                 tabs={[
                   { key: "listings", label: "Annonces" },
                   { key: "orders", label: "Commandes" },
+                  { key: "revenue", label: "Revenus" },
                   { key: "clients", label: "Clients" },
                 ]}
               />
@@ -98,25 +107,53 @@ export default function Page() {
                     <h2 className="text-lg font-semibold">Commandes</h2>
                     <div className="flex items-center gap-2 text-sm">
                       <span className="text-neutral-600">Période :</span>
-                      {(["day", "month", "year"] as PeriodKey[]).map((key) => (
+                      {periodOptions.map((option) => (
                         <button
-                          key={key}
-                          onClick={() => setPeriod(key)}
+                          key={option.key}
+                          onClick={() => setPeriod(option.key)}
                           className={`px-3 py-1 rounded-md border ${
-                            period === key
+                            period === option.key
                               ? "bg-blue-50 border-blue-500 text-blue-700"
                               : "bg-white border-neutral-200"
                           }`}
                         >
-                          {key === "day" && "Par jour"}
-                          {key === "month" && "Par mois"}
-                          {key === "year" && "Par année"}
+                          {option.label}
                         </button>
                       ))}
                     </div>
                   </div>
 
                   <OrdersStatsTab buckets={stats.orders?.buckets ?? []} />
+                </section>
+              )}
+
+              {!loading && stats && activeTab === "revenue" && (
+                <section className="space-y-4">
+                  <div className="flex flex-wrap justify-between items-center gap-3">
+                    <h2 className="text-lg font-semibold">Revenus</h2>
+                    <div className="flex items-center gap-2 text-sm">
+                      <span className="text-neutral-600">Période :</span>
+                      {periodOptions.map((option) => (
+                        <button
+                          key={option.key}
+                          onClick={() => setPeriod(option.key)}
+                          className={`px-3 py-1 rounded-md border ${
+                            period === option.key
+                              ? "bg-blue-50 border-blue-500 text-blue-700"
+                              : "bg-white border-neutral-200"
+                          }`}
+                        >
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <RevenueStatsTab
+                    total={stats.revenues?.total ?? 0}
+                    buckets={stats.revenues?.buckets ?? []}
+                    byListing={stats.revenues?.byListing ?? []}
+                  />
                 </section>
               )}
 

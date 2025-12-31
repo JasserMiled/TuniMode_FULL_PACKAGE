@@ -41,7 +41,9 @@ export const offersQueryOptions = {
   queryFn: () => offersClient.fetchOffers(),
 };
 
-export const sellerStatsQueryOptions = (period: "day" | "month" | "year") => ({
+export const sellerStatsQueryOptions = (
+  period: "day" | "month" | "year" | "all"
+) => ({
   queryKey: queryKeys.sellerStats(period),
   queryFn: () => ordersClient.fetchSellerStats(period),
 });

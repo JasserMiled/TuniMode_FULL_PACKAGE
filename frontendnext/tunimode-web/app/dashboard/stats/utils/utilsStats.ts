@@ -48,6 +48,12 @@ export const paginate = <T,>(items: T[], page: number, size: number) => {
   return items.slice(start, start + size);
 };
 
+export const formatCurrency = (value: number) =>
+  `${value.toLocaleString("fr-FR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })} DT`;
+
 export const getListingStatusInfo = (listing: ListingStats) => {
   const rawStatus =
     listing.status ??
