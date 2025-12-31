@@ -10,13 +10,19 @@ export type ListingFormValues = {
   categoryId: number | null;
   sizes: string[];
   colors: string[];
-  images: ListingImageInput[];
-  selectedVariantId: number | null;
+  images: ListingColorImageInput[];
+  selectedColor: string | null;
 };
 
 export type ListingImageInput = {
   url: string;
   variant_id: number;
+  sort_order: number;
+};
+
+export type ListingColorImageInput = {
+  url: string;
+  color: string | null;
   sort_order: number;
 };
 
@@ -42,7 +48,74 @@ export type ListingPayload = {
   images: ListingImageInput[];
 };
 
-export const normalizePayload = (values: ListingFormValues): ListingPayload => {
+type ListingVariantSource = {
+  id: number;
+  size: string | null;
+  color: string | null;
+};
+
+export const buildListingFormVariants = (
+  existingVariants: ListingVariantSource[] | undefined,
+  sizes: string[],
+  colors: string[]
+): ListingFormVariant[] => {
+  const resolvedSizes = sizes.length ? sizes : [null];
+  const resolvedColors = colors.length ? colors : [null];
+  const existingMap = new Map(
+    (existingVariants ?? []).map((variant) => [
+      `${variant.size ?? ""}::${variant.color ?? ""}`,
+      variant.id,
+    ])
+  );
+
+  const built: ListingFormVariant[] = [];
+  let tempIndex = 0;
+
+  resolvedSizes.forEach((size) => {
+    resolvedColors.forEach((color) => {
+      const key = `${size ?? ""}::${color ?? ""}`;
+      const existingId = existingMap.get(key);
+      if (existingId) {
+        built.push({ id: existingId, size, color, isTemp: false });
+      } else {
+        tempIndex += 1;
+        built.push({ id: -tempIndex, size, color, isTemp: true });
+      }
+    });
+  });
+
+  return built;
+};
+
+const normalizeImagesByColor = (
+  images: ListingColorImageInput[],
+  variants: ListingFormVariant[]
+): ListingImageInput[] => {
+  const imagesByColor = new Map<string, ListingColorImageInput[]>();
+  images.forEach((image) => {
+    const colorKey = image.color ?? "";
+    const list = imagesByColor.get(colorKey) ?? [];
+    list.push(image);
+    imagesByColor.set(colorKey, list);
+  });
+
+  return variants.flatMap((variant) => {
+    const colorKey = variant.color ?? "";
+    const colorImages = (imagesByColor.get(colorKey) ?? []).sort(
+      (a, b) => a.sort_order - b.sort_order
+    );
+    return colorImages.map((image) => ({
+      url: image.url,
+      variant_id: variant.id,
+      sort_order: image.sort_order,
+    }));
+  });
+};
+
+export const normalizePayload = (
+  values: ListingFormValues,
+  variants: ListingFormVariant[]
+): ListingPayload => {
   const parsedPrice = Number(values.price);
 
   return {
@@ -57,29 +130,26 @@ export const normalizePayload = (values: ListingFormValues): ListingPayload => {
     categoryId: values.categoryId,
     sizes: values.sizes,
     colors: values.colors,
-    images: values.images,
+    images: normalizeImagesByColor(values.images, variants),
   };
 };
 
-export const validateListingPayload = (payload: ListingPayload): string | null => {
-  if (!payload.categoryId) {
+export const validateListingForm = (values: ListingFormValues): string | null => {
+  if (!values.categoryId) {
     return "Veuillez sélectionner une catégorie.";
   }
 
-  if (payload.price <= 0) {
+  const parsedPrice = Number(values.price);
+  if (Number.isNaN(parsedPrice) || parsedPrice <= 0) {
     return "Veuillez saisir un prix valide.";
   }
 
-  if (!payload.deliveryAvailable && !payload.pickupOnSite) {
+  if (!values.deliveryAvailable && !values.pickupOnSite) {
     return "Veuillez sélectionner une option de livraison ou de retrait.";
   }
 
-  if (payload.images.length > 10) {
+  if (values.images.length > 10) {
     return "Vous pouvez ajouter jusqu'à 10 images maximum.";
-  }
-
-  if (payload.images.some((image) => !Number.isFinite(image.variant_id))) {
-    return "Veuillez associer chaque image à une variante.";
   }
 
   return null;

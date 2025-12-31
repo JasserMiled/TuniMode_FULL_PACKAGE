@@ -1,12 +1,12 @@
 "use client";
 
 import ImageUploader from "@/src/components/ImageUploader";
-import type { ListingImageInput } from "@/src/components/listings/new/domain/listing";
+import type { ListingColorImageInput } from "@/src/components/listings/new/domain/listing";
 
 type ImagesSectionProps = {
-  images: ListingImageInput[];
-  selectedVariantLabel: string | null;
-  hasSelectedVariant: boolean;
+  images: ListingColorImageInput[];
+  selectedColorLabel: string | null;
+  hasSelectedColor: boolean;
   uploading: boolean;
   uploadError: string | null;
   onUpload: (file: File) => void;
@@ -15,8 +15,8 @@ type ImagesSectionProps = {
 
 export default function ImagesSection({
   images,
-  selectedVariantLabel,
-  hasSelectedVariant,
+  selectedColorLabel,
+  hasSelectedColor,
   uploading,
   uploadError,
   onUpload,
@@ -26,14 +26,14 @@ export default function ImagesSection({
     <div className="flex justify-center">
       <div className="w-full max-w-md space-y-2">
         <label className="text-sm font-medium text-neutral-700 block text-center">
-          Images {selectedVariantLabel ? `• ${selectedVariantLabel}` : ""}
+          Images {selectedColorLabel ? `• ${selectedColorLabel}` : ""}
         </label>
 
-        {hasSelectedVariant ? (
+        {hasSelectedColor ? (
           <ImageUploader onUpload={onUpload} loading={uploading} />
         ) : (
           <div className="border border-dashed border-neutral-300 rounded-lg p-4 text-center text-sm text-neutral-500">
-            Sélectionnez une variante pour ajouter des images.
+            Sélectionnez une couleur pour ajouter des images.
           </div>
         )}
 
@@ -47,7 +47,7 @@ export default function ImagesSection({
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {images.map((image) => (
               <div
-                key={`${image.variant_id}-${image.url}`}
+                key={`${image.color ?? "unique"}-${image.url}`}
                 className="relative border rounded-lg overflow-hidden bg-neutral-100"
               >
                 <img

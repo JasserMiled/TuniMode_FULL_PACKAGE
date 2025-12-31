@@ -2,53 +2,53 @@
 
 import { useCallback, useState } from "react";
 import { uploadImage } from "@/src/services/uploadService";
-import type { ListingImageInput } from "@/src/components/listings/new/domain/listing";
+import type { ListingColorImageInput } from "@/src/components/listings/new/domain/listing";
 
 const MAX_IMAGES = 10;
 
 type UseListingImagesArgs = {
-  images: ListingImageInput[];
-  selectedVariantId: number | null;
-  onChange: (images: ListingImageInput[]) => void;
+  images: ListingColorImageInput[];
+  selectedColor: string | null;
+  onChange: (images: ListingColorImageInput[]) => void;
 };
 
-const sortByOrder = (images: ListingImageInput[]) =>
+const sortByOrder = (images: ListingColorImageInput[]) =>
   [...images].sort((a, b) => a.sort_order - b.sort_order);
 
-const normalizeVariantSortOrder = (
-  images: ListingImageInput[],
-  variantId: number
+const normalizeColorSortOrder = (
+  images: ListingColorImageInput[],
+  color: string | null
 ) => {
-  const otherImages = images.filter((image) => image.variant_id !== variantId);
-  const variantImages = sortByOrder(
-    images.filter((image) => image.variant_id === variantId)
+  const otherImages = images.filter((image) => image.color !== color);
+  const colorImages = sortByOrder(
+    images.filter((image) => image.color === color)
   ).map((image, index) => ({
     ...image,
     sort_order: index,
   }));
 
-  return [...otherImages, ...variantImages];
+  return [...otherImages, ...colorImages];
 };
 
 export const useListingImages = ({
   images,
-  selectedVariantId,
+  selectedColor,
   onChange,
 }: UseListingImagesArgs) => {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const selectedImages =
-    selectedVariantId === null
+    selectedColor === null
       ? []
-      : sortByOrder(images.filter((image) => image.variant_id === selectedVariantId));
+      : sortByOrder(images.filter((image) => image.color === selectedColor));
 
   const totalImagesCount = images.length;
 
   const handleImageUpload = useCallback(
     async (file: File) => {
-      if (selectedVariantId === null) {
-        setError("Sélectionnez d'abord une variante.");
+      if (selectedColor === null) {
+        setError("Sélectionnez d'abord une couleur.");
         return;
       }
 
@@ -62,16 +62,16 @@ export const useListingImages = ({
 
       try {
         const url = await uploadImage(file, "listing");
-        const nextImages = normalizeVariantSortOrder(
+        const nextImages = normalizeColorSortOrder(
           [
             ...images,
             {
               url,
-              variant_id: selectedVariantId,
+              color: selectedColor,
               sort_order: selectedImages.length,
             },
           ],
-          selectedVariantId
+          selectedColor
         );
         if (nextImages.length <= MAX_IMAGES) {
           onChange(nextImages);
@@ -89,21 +89,21 @@ export const useListingImages = ({
         setUploading(false);
       }
     },
-    [images, onChange, selectedImages.length, selectedVariantId, totalImagesCount]
+    [images, onChange, selectedImages.length, selectedColor, totalImagesCount]
   );
 
   const handleRemoveImage = useCallback(
     (url: string) => {
-      if (selectedVariantId === null) {
+      if (selectedColor === null) {
         return;
       }
 
       const filtered = images.filter(
-        (image) => image.variant_id !== selectedVariantId || image.url !== url
+        (image) => image.color !== selectedColor || image.url !== url
       );
-      onChange(normalizeVariantSortOrder(filtered, selectedVariantId));
+      onChange(normalizeColorSortOrder(filtered, selectedColor));
     },
-    [images, onChange, selectedVariantId]
+    [images, onChange, selectedColor]
   );
 
   const clearError = useCallback(() => {
