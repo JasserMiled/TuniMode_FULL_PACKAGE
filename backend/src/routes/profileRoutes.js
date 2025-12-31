@@ -37,25 +37,27 @@ router.get("/users/:id", async (req, res) => {
     const { rows } = await db.query(
       `
       SELECT
-        u.id,
-        COALESCE(
-          s.shop_name,
-          c.profile_name
-        ) AS name,
-        u.email,
-        u.role,
-        s.id AS seller_id,
-        c.id AS client_id,
-        s.description,
-        u.rating,
-        u.reviews_count,
-        u.phone,
-        u.address,
-        u.avatar_url
-      FROM users u
-      LEFT JOIN sellers s ON s.user_id = u.id
-      LEFT JOIN clients c ON c.user_id = u.id
-      WHERE u.id = $1
+  u.id,
+  COALESCE(
+    s.shop_name,
+    c.profile_name
+  ) AS name,
+  u.email,
+  u.role,
+  s.id AS seller_id,
+  c.id AS client_id,
+  s.description,
+  u.rating,
+  u.reviews_count,
+  u.phone,
+  u.address,
+  u.avatar_url,
+  s.is_verified AS is_verified   -- ✅ ICI
+FROM users u
+LEFT JOIN sellers s ON s.user_id = u.id
+LEFT JOIN clients c ON c.user_id = u.id
+WHERE u.id = $1
+
       `,
       [userId]
     );

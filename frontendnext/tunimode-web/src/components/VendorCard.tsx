@@ -56,6 +56,11 @@ export default function VendorCard({
     setSellerRating(profile.rating ?? null);
     setSellerReviews(profile.reviewsCount ?? 0);
     setSellerVerified(Boolean(profile.isVerified));
+	console.log("verified:", {
+  prop: isVerified,
+  profile: profile?.isVerified,
+  computed: sellerVerified,
+});
   }, [profile]);
 
   // FETCH REVIEWS TO COMPUTE RATING  ← MISSING BEFORE
@@ -128,15 +133,22 @@ export default function VendorCard({
         <div>
           <div className="flex items-center gap-2">
             <h1 className="font-semibold">{sellerName}</h1>
-            {sellerVerified && (
-              <span className="flex items-center gap-1">
-                <CheckBadgeIcon
-                  className="h-5 w-5 text-[#3B82F6]"
-                  aria-hidden="true"
-                />
-                <span className="sr-only">Vendeur vérifié</span>
-              </span>
-            )}
+{sellerVerified && (
+  <span
+    className="
+      inline-flex items-center gap-1
+      rounded-full
+      bg-blue-50 text-blue-600
+      px-2 py-0.5
+      text-xs font-medium
+    "
+    title="Vendeur vérifié"
+  >
+    <CheckBadgeIcon className="h-4 w-4" />
+    Vérifié
+  </span>
+)}
+
           </div>
 
           {sellerRating !== null ? (
