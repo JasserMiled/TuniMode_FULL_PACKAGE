@@ -4,6 +4,7 @@ export type ListingVariant = {
   color: string | null;
   size: string | null;
   price: number | null;
+  images: string[];
 };
 
 export interface Listing {

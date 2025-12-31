@@ -127,6 +127,8 @@ const generateSku = (listingId, size, color) => {
   return `L${listingId}-${normalizePart(size)}-${normalizePart(color)}`;
 };
 
+const buildVariantKey = (size, color) => `${size ?? ""}::${color ?? ""}`;
+
 const stringArrayInput = z
   .union([z.array(z.string().trim().min(1)), z.string().trim().min(1)])
   .optional();
@@ -150,6 +152,18 @@ const booleanInputSchema = z.preprocess((val) => {
   return Boolean(val);
 }, z.boolean());
 
+const listingImageSchema = z.object({
+  url: z.string().trim().min(1),
+  variant_id: z.preprocess((val) => {
+    if (val === undefined || val === null || val === "") return val;
+    return Number(val);
+  }, z.number().int()),
+  sort_order: z.preprocess((val) => {
+    if (val === undefined || val === null || val === "") return undefined;
+    return Number(val);
+  }, z.number().int().min(0).optional()),
+});
+
 const listingBaseSchema = z.object({
   title: z.string().trim().min(1).max(255),
   description: z.string().trim().min(1),
@@ -171,7 +185,7 @@ const listingBaseSchema = z.object({
   delivery_available: booleanInputSchema.default(false),
   pickup_on_site: booleanInputSchema.default(true),
   accept_offers: booleanInputSchema.default(true),
-  images: z.array(z.string().trim().min(1)).optional(),
+  images: z.array(listingImageSchema).optional(),
 });
 
 const listingCreateSchema = listingBaseSchema.refine(
@@ -360,14 +374,37 @@ router.get("/:id", async (req, res) => {
       [listing.id]
     );
 
-    // 4️⃣ Enrichissement (images, seller, etc.)
+    // 4️⃣ Chargement des images par variante
+    const imagesRes = await db.query(
+      `
+      SELECT variant_id, url
+      FROM listing_images
+      WHERE listing_id = $1
+      ORDER BY sort_order ASC, id ASC
+      `,
+      [listing.id]
+    );
+
+    const imagesByVariant = new Map();
+    imagesRes.rows.forEach((row) => {
+      const list = imagesByVariant.get(row.variant_id) ?? [];
+      list.push(row.url);
+      imagesByVariant.set(row.variant_id, list);
+    });
+
+    const variantsWithImages = variantsRes.rows.map((variant) => ({
+      ...variant,
+      images: imagesByVariant.get(variant.id) ?? [],
+    }));
+
+    // 5️⃣ Enrichissement (images, seller, etc.)
     const [enrichedListing] = await mergeListingsWithMeta([listing]);
 
-    // 5️⃣ Réponse finale
+    // 6️⃣ Réponse finale
     res.json({
       ...enrichedListing,
       seller_phone: listing.seller_phone,
-      variants: variantsRes.rows, // ✅ AJOUT CRUCIAL
+      variants: variantsWithImages, // ✅ AJOUT CRUCIAL
     });
   } catch (err) {
     console.error("GET /api/listings/:id failed", err);
@@ -457,7 +494,7 @@ router.post(
 
         for (const size of variantSizes) {
           for (const color of variantColors) {
-            const key = `${size ?? ""}::${color ?? ""}`;
+            const key = buildVariantKey(size, color);
             if (variantMap.has(key)) continue;
             variantMap.set(key, {
               listing_id: listing.id,
@@ -470,6 +507,7 @@ router.post(
         }
 
         const variants = Array.from(variantMap.values());
+        let insertedVariants = [];
         if (variants.length > 0) {
           const variantValues = variants.map((_, idx) => {
             const offset = idx * 5;
@@ -483,28 +521,56 @@ router.post(
             variant.price,
           ]);
 
-          await client.query(
+          const insertedRes = await client.query(
             `
             INSERT INTO listing_variants (listing_id, sku, size, color, price)
             VALUES ${variantValues.join(",")}
+            RETURNING id, size, color
             `,
             variantParams
           );
+          insertedVariants = insertedRes.rows;
         }
 
         if (Array.isArray(images) && images.length > 0) {
-          const values = images.map(
-            (_, i) => `($1,$${i * 2 + 2},$${i * 2 + 3})`
+          const variantIdSet = new Set(insertedVariants.map((variant) => variant.id));
+          const variantIdByKey = new Map(
+            insertedVariants.map((variant) => [
+              buildVariantKey(variant.size, variant.color),
+              variant.id,
+            ])
           );
+          const tempVariantIdMap = new Map();
+          variants.forEach((variant, index) => {
+            const tempId = -(index + 1);
+            const actualId = variantIdByKey.get(
+              buildVariantKey(variant.size, variant.color)
+            );
+            if (actualId) {
+              tempVariantIdMap.set(tempId, actualId);
+            }
+          });
 
+          const values = images.map(
+            (_, i) => `($1,$${i * 3 + 2},$${i * 3 + 3},$${i * 3 + 4})`
+          );
           const params = [
             listing.id,
-            ...images.flatMap((url, i) => [url, i]),
+            ...images.flatMap((image, i) => {
+              const candidateId = Number(image.variant_id);
+              const resolvedVariantId = variantIdSet.has(candidateId)
+                ? candidateId
+                : tempVariantIdMap.get(candidateId);
+              if (!resolvedVariantId) {
+                throw new Error("Variante d'image invalide.");
+              }
+              return [resolvedVariantId, image.url, image.sort_order ?? i];
+            }),
           ];
 
           await client.query(
             `
-            INSERT INTO listing_images (listing_id, url, sort_order)
+            INSERT INTO listing_images (listing_id, variant_id, url, sort_order)
             VALUES ${values.join(",")}
             `,
             params
@@ -659,7 +725,7 @@ router.put(
 
       for (const size of variantSizes) {
         for (const color of variantColors) {
-          const key = `${size ?? ""}::${color ?? ""}`;
+          const key = buildVariantKey(size, color);
           if (desiredVariants.has(key)) continue;
           desiredVariants.set(key, {
             listing_id: Number(listingId),
@@ -677,7 +743,7 @@ router.put(
       );
       const existingByKey = new Map(
         existingVariantsRes.rows.map((row) => [
-          `${row.size ?? ""}::${row.color ?? ""}`,
+          buildVariantKey(row.size, row.color),
           { id: row.id, size: row.size, color: row.color },
         ])
       );
@@ -700,7 +766,7 @@ router.put(
       }
 
       const toDeleteIds = existingVariantsRes.rows
-        .filter((row) => !desiredKeys.has(`${row.size ?? ""}::${row.color ?? ""}`))
+        .filter((row) => !desiredKeys.has(buildVariantKey(row.size, row.color)))
         .map((row) => row.id);
 
       if (toDeleteIds.length) {
@@ -760,11 +826,47 @@ await db.query(
         await db.query("DELETE FROM listing_images WHERE listing_id = $1", [listingId]);
 
         if (images.length) {
-          const values = images.map((_, idx) => `($1,$${idx * 2 + 2},$${idx * 2 + 3})`);
-          const params = [listingId, ...images.flatMap((url, idx) => [url, idx])];
+          const updatedVariantsRes = await db.query(
+            "SELECT id, size, color FROM listing_variants WHERE listing_id = $1",
+            [listingId]
+          );
+          const variantIdSet = new Set(updatedVariantsRes.rows.map((variant) => variant.id));
+          const variantIdByKey = new Map(
+            updatedVariantsRes.rows.map((variant) => [
+              buildVariantKey(variant.size, variant.color),
+              variant.id,
+            ])
+          );
+          const tempVariantIdMap = new Map();
+          variants.forEach((variant, index) => {
+            const tempId = -(index + 1);
+            const actualId = variantIdByKey.get(
+              buildVariantKey(variant.size, variant.color)
+            );
+            if (actualId) {
+              tempVariantIdMap.set(tempId, actualId);
+            }
+          });
+
+          const values = images.map(
+            (_, idx) => `($1,$${idx * 3 + 2},$${idx * 3 + 3},$${idx * 3 + 4})`
+          );
+          const params = [
+            listingId,
+            ...images.flatMap((image, idx) => {
+              const candidateId = Number(image.variant_id);
+              const resolvedVariantId = variantIdSet.has(candidateId)
+                ? candidateId
+                : tempVariantIdMap.get(candidateId);
+              if (!resolvedVariantId) {
+                throw new Error("Variante d'image invalide.");
+              }
+              return [resolvedVariantId, image.url, image.sort_order ?? idx];
+            }),
+          ];
 
           await db.query(
-            `INSERT INTO listing_images (listing_id, url, sort_order)
+            `INSERT INTO listing_images (listing_id, variant_id, url, sort_order)
              VALUES ${values.join(",")}`,
             params
           );

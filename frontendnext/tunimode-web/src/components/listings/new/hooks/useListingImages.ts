@@ -2,21 +2,57 @@
 
 import { useCallback, useState } from "react";
 import { uploadImage } from "@/src/services/uploadService";
+import type { ListingImageInput } from "@/src/components/listings/new/domain/listing";
 
 const MAX_IMAGES = 10;
 
 type UseListingImagesArgs = {
-  imageUrls: string[];
-  onChange: (urls: string[]) => void;
+  images: ListingImageInput[];
+  selectedVariantId: number | null;
+  onChange: (images: ListingImageInput[]) => void;
 };
 
-export const useListingImages = ({ imageUrls, onChange }: UseListingImagesArgs) => {
+const sortByOrder = (images: ListingImageInput[]) =>
+  [...images].sort((a, b) => a.sort_order - b.sort_order);
+
+const normalizeVariantSortOrder = (
+  images: ListingImageInput[],
+  variantId: number
+) => {
+  const otherImages = images.filter((image) => image.variant_id !== variantId);
+  const variantImages = sortByOrder(
+    images.filter((image) => image.variant_id === variantId)
+  ).map((image, index) => ({
+    ...image,
+    sort_order: index,
+  }));
+
+  return [...otherImages, ...variantImages];
+};
+
+export const useListingImages = ({
+  images,
+  selectedVariantId,
+  onChange,
+}: UseListingImagesArgs) => {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const selectedImages =
+    selectedVariantId === null
+      ? []
+      : sortByOrder(images.filter((image) => image.variant_id === selectedVariantId));
+
+  const totalImagesCount = images.length;
+
   const handleImageUpload = useCallback(
     async (file: File) => {
-      if (imageUrls.length >= MAX_IMAGES) {
+      if (selectedVariantId === null) {
+        setError("Sélectionnez d'abord une variante.");
+        return;
+      }
+
+      if (totalImagesCount >= MAX_IMAGES) {
         setError("Vous pouvez ajouter jusqu'à 10 images maximum.");
         return;
       }
@@ -26,11 +62,21 @@ export const useListingImages = ({ imageUrls, onChange }: UseListingImagesArgs) 
 
       try {
         const url = await uploadImage(file, "listing");
-        const updated = [...imageUrls, url];
-        if (updated.length <= MAX_IMAGES) {
-          onChange(updated);
+        const nextImages = normalizeVariantSortOrder(
+          [
+            ...images,
+            {
+              url,
+              variant_id: selectedVariantId,
+              sort_order: selectedImages.length,
+            },
+          ],
+          selectedVariantId
+        );
+        if (nextImages.length <= MAX_IMAGES) {
+          onChange(nextImages);
         }
-        if (updated.length >= MAX_IMAGES) {
+        if (nextImages.length >= MAX_IMAGES) {
           setError("Limite de 10 images atteinte.");
         }
       } catch (uploadError) {
@@ -43,14 +89,21 @@ export const useListingImages = ({ imageUrls, onChange }: UseListingImagesArgs) 
         setUploading(false);
       }
     },
-    [imageUrls, onChange]
+    [images, onChange, selectedImages.length, selectedVariantId, totalImagesCount]
   );
 
   const handleRemoveImage = useCallback(
     (url: string) => {
-      onChange(imageUrls.filter((img) => img !== url));
+      if (selectedVariantId === null) {
+        return;
+      }
+
+      const filtered = images.filter(
+        (image) => image.variant_id !== selectedVariantId || image.url !== url
+      );
+      onChange(normalizeVariantSortOrder(filtered, selectedVariantId));
     },
-    [imageUrls, onChange]
+    [images, onChange, selectedVariantId]
   );
 
   const clearError = useCallback(() => {
@@ -60,6 +113,7 @@ export const useListingImages = ({ imageUrls, onChange }: UseListingImagesArgs) 
   return {
     uploading,
     error,
+    selectedImages,
     handleImageUpload,
     handleRemoveImage,
     clearError,

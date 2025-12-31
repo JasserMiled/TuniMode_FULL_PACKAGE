@@ -10,7 +10,21 @@ export type ListingFormValues = {
   categoryId: number | null;
   sizes: string[];
   colors: string[];
-  imageUrls: string[];
+  images: ListingImageInput[];
+  selectedVariantId: number | null;
+};
+
+export type ListingImageInput = {
+  url: string;
+  variant_id: number;
+  sort_order: number;
+};
+
+export type ListingFormVariant = {
+  id: number;
+  size: string | null;
+  color: string | null;
+  isTemp: boolean;
 };
 
 export type ListingPayload = {
@@ -25,7 +39,7 @@ export type ListingPayload = {
   categoryId: number | null;
   sizes: string[];
   colors: string[];
-  images: string[];
+  images: ListingImageInput[];
 };
 
 export const normalizePayload = (values: ListingFormValues): ListingPayload => {
@@ -43,7 +57,7 @@ export const normalizePayload = (values: ListingFormValues): ListingPayload => {
     categoryId: values.categoryId,
     sizes: values.sizes,
     colors: values.colors,
-    images: values.imageUrls,
+    images: values.images,
   };
 };
 
@@ -62,6 +76,10 @@ export const validateListingPayload = (payload: ListingPayload): string | null =
 
   if (payload.images.length > 10) {
     return "Vous pouvez ajouter jusqu'à 10 images maximum.";
+  }
+
+  if (payload.images.some((image) => !Number.isFinite(image.variant_id))) {
+    return "Veuillez associer chaque image à une variante.";
   }
 
   return null;
