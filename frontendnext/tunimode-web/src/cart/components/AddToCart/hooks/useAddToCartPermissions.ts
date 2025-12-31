@@ -6,6 +6,7 @@ import {
   isSameSeller,
   requiresColor,
   requiresSize,
+  canSeeAddToCart,
 } from "../domain/cartRules";
 
 type UseAddToCartPermissionsParams = {
@@ -28,11 +29,14 @@ export const useAddToCartPermissions = ({
   isSubmitting,
 }: UseAddToCartPermissionsParams) => {
   return useMemo(() => {
+    const canRender = canSeeAddToCart(currentUser);
     const isClient = isClientUser(currentUser);
     const sameSeller = isSameSeller(currentUser, sellerId);
+
     const sizeRequired = requiresSize(sizes);
     const colorRequired = requiresColor(colors);
     const hasOptions = sizeRequired || colorRequired;
+
     const { ok, reason } = canAddToCart({
       isSameSeller: sameSeller,
       isSubmitting,
@@ -42,6 +46,7 @@ export const useAddToCartPermissions = ({
     });
 
     return {
+      canRender,
       isClient,
       isSameSeller: sameSeller,
       hasOptions,
@@ -51,12 +56,12 @@ export const useAddToCartPermissions = ({
       disabledReason: reason,
     };
   }, [
-    colors,
     currentUser,
-    isSubmitting,
-    loading,
     sellerId,
-    sizes,
     variantId,
+    sizes,
+    colors,
+    loading,
+    isSubmitting,
   ]);
 };

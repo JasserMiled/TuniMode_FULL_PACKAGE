@@ -56,7 +56,7 @@ export default function AddToCartButton({
   });
 
   const {
-    isClient,
+    canRender,
     isSameSeller,
     hasOptions,
     requiresSize,
@@ -84,17 +84,34 @@ export default function AddToCartButton({
   const sizeOptions = sanitizeOptions(sizes);
   const colorOptions = sanitizeOptions(colors);
 
-  if (!isClient) return null;
+  // 👤 vendeur => caché
+  if (!canRender) return null;
+
+  const redirectToLogin = () => {
+    window.location.href = "/auth/login";
+  };
 
   const handleTrigger = () => {
+    // guest => visible mais login obligatoire
+    if (!currentUser) {
+      redirectToLogin();
+      return;
+    }
+
     if (hasOptions) {
       openModal();
       return;
     }
+
     void addToCart();
   };
 
   const handleConfirm = async () => {
+    if (!currentUser) {
+      redirectToLogin();
+      return;
+    }
+
     const isValid = validateSelection({
       requiresSize,
       requiresColor,
