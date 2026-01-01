@@ -29,15 +29,15 @@ export default function ColorSelector({
           return (
             <label
               key={option.raw}
-              className={`flex items-center gap-2 rounded-full border px-3 py-2 text-sm transition focus-within:ring-2 focus-within:ring-primary/40 ${
+              className={`flex items-center gap-2 rounded-md border px-2 py-2 text-sm transition focus-within:ring-2 focus-within:ring-primary/40 ${
                 isDisabled
                   ? "cursor-not-allowed border-gray-200 bg-gray-50 opacity-60"
-                  : "cursor-pointer border-gray-300 hover:border-gray-400"
+                  : "cursor-pointer border-gray-300 hover:border-white"
               } ${isSelected ? "border-primary bg-primary/5" : ""}`}
             >
               <span
-                className={`inline-block h-4 w-4 rounded-full border border-gray-300 ${
-                  isSelected ? "ring-2 ring-primary/50" : ""
+                className={`inline-block h-4 w-4 rounded-md border border-gray-200 ${
+                  isSelected ? "ring-1 ring-primary/50" : ""
                 }`}
                 style={{ backgroundColor: option.hex_code || "#f3f4f6" }}
                 aria-hidden="true"

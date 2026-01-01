@@ -34,35 +34,36 @@ const assertMutable = (offer) => {
 const fetchOfferWithListing = async (offerId, client = db) => {
   const { rows } = await client.query(
     `
-    SELECT o.*,
-           c.id AS color_id,
-           c.name AS color_name,
-           c.hex_code AS color_hex_code,
-           l.seller_id,
-           l.title AS product_title,
-           l.reference_code AS product_reference_code,
-           l.price AS product_price,
-           l.status AS product_status,
-           l.city AS product_city,
-           (
-             SELECT om.sender_id
-             FROM offer_messages om
-             WHERE om.offer_id = o.id
-             ORDER BY om.created_at DESC, om.id DESC
-             LIMIT 1
-           ) AS last_sender_id,
-           (
-             SELECT li.url
-             FROM listing_images li
-             WHERE li.listing_id = l.id
-             ORDER BY li.sort_order ASC
-             LIMIT 1
-           ) AS product_image_url
-    FROM offers o
-    LEFT JOIN colors c ON c.id = o.color_id
-    JOIN listings l ON l.id = o.product_id
-    WHERE o.id = $1
-    FOR UPDATE
+   SELECT o.*,
+       c.id AS color_id,
+       c.name AS color_name,
+       c.hex_code AS color_hex_code,
+       l.seller_id,
+       l.title AS product_title,
+       l.reference_code AS product_reference_code,
+       l.price AS product_price,
+       l.status AS product_status,
+       l.city AS product_city,
+       (
+         SELECT om.sender_id
+         FROM offer_messages om
+         WHERE om.offer_id = o.id
+         ORDER BY om.created_at DESC, om.id DESC
+         LIMIT 1
+       ) AS last_sender_id,
+       (
+         SELECT li.url
+         FROM listing_images li
+         WHERE li.listing_id = l.id
+         ORDER BY li.sort_order ASC
+         LIMIT 1
+       ) AS product_image_url
+FROM offers o
+LEFT JOIN colors c ON c.id = o.color_id
+JOIN listings l ON l.id = o.product_id
+WHERE o.id = $1
+FOR UPDATE OF o;
+
     `,
     [offerId]
   );

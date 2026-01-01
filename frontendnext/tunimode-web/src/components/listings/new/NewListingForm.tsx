@@ -32,7 +32,17 @@ export default function NewListingForm({
   isEditMode,
 }: NewListingFormProps) {
   const { values, resetForm, updateField } = useListingForm({ open, listing });
-
+ const { cityOptions, colorOptions, sizeOptions, loading, errors } = useListingLookups({
+    open,
+    categoryId: values.categoryId,
+    colors: values.colors,
+    sizes: values.sizes,
+    cityId: values.cityId,
+    listingCityName: listing?.city,
+    onColorsChange: (colors) => updateField("colors", colors),
+    onSizesChange: (sizes) => updateField("sizes", sizes),
+    onCityIdChange: (cityId) => updateField("cityId", cityId),
+  });
   useEffect(() => {
     if (values.colors.length === 0) {
       if (values.selectedColor !== null) {
@@ -78,17 +88,7 @@ export default function NewListingForm({
     clearStatus,
   } = useSubmitListing({ listing, onSuccess });
 
-  const { cityOptions, colorOptions, sizeOptions, loading, errors } = useListingLookups({
-    open,
-    categoryId: values.categoryId,
-    colors: values.colors,
-    sizes: values.sizes,
-    cityId: values.cityId,
-    listingCityName: listing?.city,
-    onColorsChange: (colors) => updateField("colors", colors),
-    onSizesChange: (sizes) => updateField("sizes", sizes),
-    onCityIdChange: (cityId) => updateField("cityId", cityId),
-  });
+ 
 
   const {
     uploading,

@@ -27,7 +27,7 @@ export default function ColorBadge({
       <span
         className={`inline-block rounded-full border border-gray-300 ${sizeStyles[size]}`}
         style={{ backgroundColor: color.hex_code || "#f3f4f6" }}
-        aria-hidden="true"
+        aria-hidden="false"
       />
       {showLabel && <span className="text-sm text-gray-600">{color.name}</span>}
       <span className="sr-only">Couleur: {color.name}</span>
