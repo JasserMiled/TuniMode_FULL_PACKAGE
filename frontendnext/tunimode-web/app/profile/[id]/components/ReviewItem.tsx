@@ -16,7 +16,7 @@ export function ReviewItem({ review }: ReviewItemProps) {
   const safeOrderRef = sanitizeText(review.orderReference);
 
   return (
-    <div className="bg-[#FCFAF9] rounded-xl p-4 shadow-md">
+    <div className="bg-[#FCFAF9] rounded-xl p-2 shadow-md">
       <div className="flex items-start gap-3">
         <ReviewerAvatar
           reviewerId={review.reviewerId}
@@ -39,7 +39,7 @@ export function ReviewItem({ review }: ReviewItemProps) {
               </p>
             ))}
 
-          <div className="flex items-center gap-2 mt-0.5">
+          <div className="flex items-center gap-2">
             <RatingStars rating={review.rating} size="md" />
             <span className="text-neutral-500 text-sm">
               {new Date(review.createdAt).toLocaleDateString()}
@@ -47,9 +47,9 @@ export function ReviewItem({ review }: ReviewItemProps) {
           </div>
 
           {safeOrderRef && (
-            <p className="text-neutral-500 text-sm mt-2">
-              Commande : {safeOrderRef}
-            </p>
+<p className="text-neutral-400 text-[10px] leading-none">
+  Commande : {safeOrderRef}
+</p>
           )}
 
           {safeComment && <p className="mt-2 text-neutral-800">{safeComment}</p>}
