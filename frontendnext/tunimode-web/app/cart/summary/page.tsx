@@ -221,7 +221,7 @@ export default function CartSummaryPage() {
             type="button"
             onClick={handleConfirmCheckout}
             disabled={loading || hasDeliveryErrors}
-            className="rounded-md bg-primary px-6 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+            className="cursor-pointer rounded-md bg-primary px-6 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
             Confirmer la commande
           </button>

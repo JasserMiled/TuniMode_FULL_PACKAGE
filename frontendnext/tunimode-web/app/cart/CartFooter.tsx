@@ -26,7 +26,7 @@ const CartFooter = ({
         type="button"
         onClick={onConfirm}
         disabled={isDisabled}
-        className="rounded-md bg-primary px-6 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+        className="cursor-pointer rounded-md bg-primary px-6 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
       >
         Commander
       </button>

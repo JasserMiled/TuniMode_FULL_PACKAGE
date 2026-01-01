@@ -106,33 +106,75 @@ const CartItem = ({
           <ListingCard listing={item.product} compact />
         </div>
         <div className="flex-1">
-          <h2 className="text-lg font-semibold text-gray-900">
-            {item.product.title}
-          </h2>
+<div className="flex items-center gap-2">
+  <h2 className="text-lg font-semibold text-gray-900">
+    {item.product.title}
+  </h2>
+
+  <button
+  type="button"
+  onClick={handleRemove}
+  disabled={loading}
+  className="
+    ml-2
+    flex items-center gap-1
+    cursor-pointer
+    text-sm text-red-600
+    transition
+    hover:text-red-700
+    disabled:cursor-not-allowed disabled:opacity-50
+  "
+  aria-label={`Retirer ${item.product.title} du panier`}
+>
+  <TrashIcon className="h-4 w-4" />
+  <span>Retirer</span>
+</button>
+
+</div>
+
+
+		  
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-gray-500">
             <span>Quantité :</span>
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleDecrease}
-                className="flex h-7 w-7 items-center justify-center rounded-full border border-gray-200 text-gray-700 transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
-                disabled={quantityDecreaseDisabled}
-                aria-label={`Réduire la quantité de ${item.product.title}`}
-              >
-                −
-              </button>
+<button
+  type="button"
+  onClick={handleDecrease}
+  disabled={quantityDecreaseDisabled}
+  className="
+    flex h-6 w-6
+    items-center justify-center
+    rounded-full border border-gray-200
+    text-xs text-gray-700
+    cursor-pointer
+    transition
+    hover:border-primary hover:text-primary
+    disabled:cursor-not-allowed disabled:opacity-50
+  "
+>
+  −
+</button>
               <span className="min-w-[24px] text-center font-medium text-gray-900">
                 {item.quantity}
               </span>
-              <button
-                type="button"
-                onClick={handleIncrease}
-                className="flex h-7 w-7 items-center justify-center rounded-full border border-gray-200 text-gray-700 transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
-                disabled={quantityIncreaseDisabled}
-                aria-label={`Augmenter la quantité de ${item.product.title}`}
-              >
-                +
-              </button>
+<button
+  type="button"
+  onClick={handleIncrease}
+  disabled={quantityIncreaseDisabled}
+  className="
+    flex h-6 w-6
+    items-center justify-center
+    rounded-full border border-gray-200
+    text-xs text-gray-700
+    cursor-pointer
+    transition
+    hover:border-primary hover:text-primary
+    disabled:cursor-not-allowed disabled:opacity-50
+  "
+>
+  +
+</button>
+
             </div>
           </div>
           <p className="text-sm text-gray-500">
@@ -158,23 +200,7 @@ const CartItem = ({
           />
         </div>
         <div className="flex flex-col items-end gap-2">
- <button
-  type="button"
-  onClick={handleRemove}
-  disabled={loading}
-  className="
-    flex items-center gap-1
-    cursor-pointer
-    text-sm text-red-600
-    transition
-    hover:text-red-700
-    disabled:cursor-not-allowed disabled:opacity-50
-  "
-  aria-label={`Retirer ${item.product.title} du panier`}
->
-  <TrashIcon className="h-4 w-4 text-current" />
-  <span>Retirer</span>
-</button>
+
 
 
 

@@ -54,14 +54,14 @@ const DeliverySection = ({
   };
 
   return (
-    <div className="mt-3 space-y-2">
-      <label className="block text-sm font-medium text-gray-700">
+    <div className="mt-1 space-y-1">
+      <label className="block text-sm font-medium text-gray-500">
         Mode de livraison
       </label>
       <select
         value={deliveryState.mode}
         onChange={(event) => handleModeChange(event.target.value as DeliveryMode)}
-        className="w-full max-w-xs rounded-md border border-gray-300 px-3 py-2 text-sm"
+        className="w-48 rounded-md border border-gray-300 px-3 py-2 text-sm"
       >
         <option value="" disabled>
           Sélectionner un mode
@@ -74,7 +74,7 @@ const DeliverySection = ({
       </select>
 
       {showDeliveryInputs && (
-        <div className="space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-3">
+        <div className="space-y-3 rounded-lg border border-primary/20 bg-primary/1 p-3">
           <div className="space-y-1">
             <label className="block text-sm font-medium">Adresse</label>
             <input
@@ -84,7 +84,18 @@ const DeliverySection = ({
                 onUpdateDelivery({ address: event.target.value })
               }
               placeholder="Saisissez votre adresse"
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+               className="
+  w-full
+  rounded-md
+  border border-gray-300
+  bg-white
+  px-3 py-2
+  text-sm text-gray-700
+  placeholder:text-gray-400
+  focus:border-primary
+  focus:ring-0 focus:ring-primary
+  focus:outline-none
+"
             />
           </div>
           <div className="space-y-1">
@@ -96,7 +107,18 @@ const DeliverySection = ({
                 onUpdateDelivery({ phone: event.target.value })
               }
               placeholder="Saisissez votre numéro"
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+              className="
+  w-full
+  rounded-md
+  border border-gray-300
+  bg-white
+  px-3 py-2
+  text-sm text-gray-700
+  placeholder:text-gray-400
+  focus:border-primary
+  focus:ring-0 focus:ring-primary
+  focus:outline-none
+"
             />
           </div>
           {showProfileToggle && (
