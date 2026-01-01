@@ -7,67 +7,100 @@ export default function AboutPage() {
     <main className="bg-white min-h-screen">
       <AppHeader />
 
-      <section className="bg-gradient-to-r from-[#E0F7FA] via-white to-[#E8F5E9] border-b border-neutral-200">
+      {/* HERO */}
+      <section className="bg-gradient-to-r from-[#F6ECEE] via-white to-[#F9F3F4] border-b border-neutral-200">
         <div className="max-w-5xl mx-auto px-6 py-12 space-y-4">
-          <p className="text-sm font-semibold text-[#00A0B0] uppercase tracking-wide">
-            Notre histoire
+          <p className="text-sm font-semibold text-[#7A1E2D] uppercase tracking-wide">
+            À propos de Vetrina
           </p>
+
           <h1 className="text-3xl font-bold text-neutral-900">
-            La mode circulaire au cœur de TuniMode
+            La marketplace pensée pour connecter vendeurs et clients en Tunisie
           </h1>
-          <p className="text-base text-neutral-700 max-w-3xl">
-            TuniMode est une plateforme tunisienne dédiée à la seconde main. Nous aidons
-            chacun à donner une nouvelle vie aux vêtements tout en favorisant un mode de
-            consommation plus responsable, simple et sécurisé.
+
+          <p className="text-base text-neutral-700 max-w-3xl leading-relaxed">
+            Vetrina est une marketplace nationale qui met en relation des vendeurs
+            professionnels et des clients partout en Tunisie.  
+            La plateforme propose des produits variés, un parcours d’achat fluide
+            et un suivi de commande clair, afin d’offrir une expérience fiable et
+            transparente à chaque étape.
           </p>
         </div>
       </section>
 
-      <section className="max-w-5xl mx-auto px-6 py-12 space-y-10">
+      {/* CONTENT */}
+      <section className="max-w-5xl mx-auto px-6 py-12 space-y-12">
+        {/* FEATURES */}
         <div className="grid gap-8 md:grid-cols-3">
-          {[
-            {
-              title: "Acheter en confiance",
-              description:
-                "Parcourez des milliers d’articles vérifiés par notre communauté, avec des filtres précis pour trouver exactement ce qu’il vous faut.",
-            },
-            {
-              title: "Vendre facilement",
-              description:
-                "Publiez vos annonces en quelques minutes, gérez vos conversations et vos commandes directement depuis votre compte.",
-            },
-            {
-              title: "Réduire l’empreinte",
-              description:
-                "En donnant une seconde vie aux vêtements, vous participez activement à la réduction du gaspillage textile en Tunisie.",
-            },
-          ].map((item) => (
-            <article
-              key={item.title}
-              className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm space-y-3"
-            >
-              <h2 className="text-xl font-semibold text-neutral-900">{item.title}</h2>
-              <p className="text-sm text-neutral-700 leading-relaxed">
-                {item.description}
-              </p>
-            </article>
-          ))}
+          <article className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm space-y-3">
+            <h2 className="text-xl font-semibold text-neutral-900">
+              Acheter simplement
+            </h2>
+            <p className="text-sm text-neutral-700 leading-relaxed">
+              Accédez à une large sélection de produits proposés par des vendeurs
+              à travers toute la Tunisie, avec une expérience d’achat claire,
+              rapide et intuitive.
+            </p>
+          </article>
+
+          <article className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm space-y-3">
+            <h2 className="text-xl font-semibold text-neutral-900">
+              Suivi de commande détaillé
+            </h2>
+            <p className="text-sm text-neutral-700 leading-relaxed">
+              Suivez votre commande étape par étape grâce à un workflow simple
+              et lisible : confirmation, préparation, expédition et livraison.
+            </p>
+          </article>
+
+          <article className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm space-y-3">
+            <h2 className="text-xl font-semibold text-neutral-900">
+              Outils dédiés aux vendeurs
+            </h2>
+            <p className="text-sm text-neutral-700 leading-relaxed">
+              Tableau de bord, visualisation des performances et gestion des
+              commandes pour accompagner les vendeurs dans le développement
+              de leur activité.
+            </p>
+          </article>
         </div>
 
-        <div className="rounded-3xl border border-neutral-200 bg-neutral-50 p-8 space-y-4">
-          <h2 className="text-2xl font-semibold text-neutral-900">Nos engagements</h2>
-          <ul className="space-y-3 text-neutral-700 text-sm leading-relaxed">
+        {/* ADN */}
+        <div className="rounded-3xl border border-neutral-200 bg-[#FAF6F7] p-8 space-y-4">
+          <h2 className="text-2xl font-semibold text-neutral-900">
+            L’ADN de Vetrina
+          </h2>
+
+          <ul className="space-y-3 text-sm text-neutral-700 leading-relaxed">
             <li>
-              <span className="font-semibold text-neutral-900">Simplicité :</span>{" "}
-              une expérience fluide depuis la recherche jusqu’à la livraison.
+              <span className="font-semibold text-neutral-900">
+                Une marketplace nationale :
+              </span>{" "}
+              des vendeurs présents sur l’ensemble du territoire tunisien.
             </li>
             <li>
-              <span className="font-semibold text-neutral-900">Transparence :</span>{" "}
-              des informations claires sur les articles, les vendeurs et les frais.
+              <span className="font-semibold text-neutral-900">
+                Des produits variés :
+              </span>{" "}
+              une diversité de catégories pour répondre aux besoins du quotidien.
             </li>
             <li>
-              <span className="font-semibold text-neutral-900">Sécurité :</span>{" "}
-              des outils de messagerie et de suivi intégrés pour protéger chaque échange.
+              <span className="font-semibold text-neutral-900">
+                Un parcours clair :
+              </span>{" "}
+              une expérience structurée, de la recherche jusqu’à la livraison.
+            </li>
+            <li>
+              <span className="font-semibold text-neutral-900">
+                Des outils de pilotage :
+              </span>{" "}
+              statistiques, performances et suivi pour les vendeurs professionnels.
+            </li>
+            <li>
+              <span className="font-semibold text-neutral-900">
+                Des avantages pour les clients :
+              </span>{" "}
+              promotions, offres et fonctionnalités pensées pour faciliter l’achat.
             </li>
           </ul>
         </div>

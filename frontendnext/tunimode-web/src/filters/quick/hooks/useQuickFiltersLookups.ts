@@ -34,24 +34,9 @@ export const useQuickFiltersLookups = ({
   const [colorsError, setColorsError] = useState<string | null>(null);
   const [sizesError, setSizesError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    if (colorOptions.length > 0) return;
-
-    setColorsLoading(true);
-    setColorsError(null);
-
-    listingsClient
-      .fetchColors()
-      .then((data) => {
-        setColorOptions(data);
-      })
-      .catch(() => {
-        setColorsError("Impossible de charger les couleurs disponibles.");
-      })
-      .finally(() => setColorsLoading(false));
-  }, [open, colorOptions.length]);
-
+  /* ------------------------------------------------------------------
+   * CITIES
+   * ------------------------------------------------------------------ */
   useEffect(() => {
     if (!open) return;
     if (cityOptions.length > 0) return;
@@ -67,17 +52,59 @@ export const useQuickFiltersLookups = ({
       .catch(() => {
         setCitiesError("Impossible de charger les villes.");
       })
-      .finally(() => setCitiesLoading(false));
+      .finally(() => {
+        setCitiesLoading(false);
+      });
   }, [open, cityOptions.length]);
 
+  /* ------------------------------------------------------------------
+   * COLORS
+   * ------------------------------------------------------------------ */
+  useEffect(() => {
+    if (!open) return;
+    if (colorOptions.length > 0) return;
+
+    setColorsLoading(true);
+    setColorsError(null);
+
+    listingsClient
+      .fetchColors()
+      .then((data) => {
+        setColorOptions(data);
+      })
+      .catch(() => {
+        setColorsError("Impossible de charger les couleurs disponibles.");
+      })
+      .finally(() => {
+        setColorsLoading(false);
+      });
+  }, [open, colorOptions.length]);
+
+  // Nettoyage des couleurs sélectionnées quand les options changent
+  useEffect(() => {
+    if (!open) return;
+    if (!colorOptions.length) return;
+    if (!selectedColors.length) return;
+
+    const filtered = selectedColors.filter((color) =>
+      colorOptions.some((option) => option.id === color)
+    );
+
+    if (filtered.length !== selectedColors.length) {
+      onColorsChange(filtered);
+    }
+  }, [open, colorOptions, selectedColors, onColorsChange]);
+
+  /* ------------------------------------------------------------------
+   * SIZES — Effet 1 : chargement (DEPEND UNIQUEMENT DE categoryId)
+   * ------------------------------------------------------------------ */
   useEffect(() => {
     if (!open) return;
 
     if (!categoryId) {
       setSizeOptions([]);
-      if (selectedSizes.length > 0) {
-        onSizesChange([]);
-      }
+      setSizesLoading(false);
+      setSizesError(null);
       return;
     }
 
@@ -88,28 +115,36 @@ export const useQuickFiltersLookups = ({
       .fetchSizesForCategory(categoryId)
       .then((list) => {
         setSizeOptions(list);
-        const filtered = selectedSizes.filter((size) => list.includes(size));
-        if (filtered.length !== selectedSizes.length) {
-          onSizesChange(filtered);
-        }
       })
       .catch(() => {
-        setSizesError("Impossible de charger les tailles pour cette catégorie.");
+        setSizesError(
+          "Impossible de charger les tailles pour cette catégorie."
+        );
+        setSizeOptions([]);
       })
-      .finally(() => setSizesLoading(false));
-  }, [open, categoryId, selectedSizes, onSizesChange]);
+      .finally(() => {
+        setSizesLoading(false);
+      });
+  }, [open, categoryId]);
 
+  /* ------------------------------------------------------------------
+   * SIZES — Effet 2 : nettoyage de la sélection (PAS DE LOADER)
+   * ------------------------------------------------------------------ */
   useEffect(() => {
     if (!open) return;
-    if (colorOptions.length === 0) return;
+    if (!sizeOptions.length) return;
+    if (!selectedSizes.length) return;
 
-    const filtered = selectedColors.filter((color) =>
-      colorOptions.some((option) => option.id === color)
+    const filtered = selectedSizes.filter((size) =>
+      sizeOptions.includes(size)
     );
-    if (filtered.length !== selectedColors.length) {
-      onColorsChange(filtered);
+
+    if (filtered.length !== selectedSizes.length) {
+      onSizesChange(filtered);
     }
-  }, [open, colorOptions, selectedColors, onColorsChange]);
+  }, [open, sizeOptions, selectedSizes, onSizesChange]);
+
+  /* ------------------------------------------------------------------ */
 
   return {
     cityOptions,
