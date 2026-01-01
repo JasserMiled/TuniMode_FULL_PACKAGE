@@ -156,6 +156,11 @@ export default function CartSummaryPage() {
             const address = summary.deliveryAddresses[item.variantId];
             const phone = summary.deliveryPhones[item.variantId];
             const deliveryError = getItemDeliveryErrors(item.variantId);
+            const deliveryLabel = item.product.deliveryAvailable
+              ? item.product.deliveryPrice === 0
+                ? "Free delivery"
+                : `${item.product.deliveryPrice.toFixed(2)} TND`
+              : "Livraison indisponible";
             return (
               <div
                 key={item.variantId}
@@ -171,6 +176,9 @@ export default function CartSummaryPage() {
                     </h2>
                     <p className="text-sm text-gray-600">
                       Quantité : {item.quantity}
+                    </p>
+                    <p className="text-sm text-gray-600">
+                      Prix livraison : {deliveryLabel}
                     </p>
                     {(item.variant?.color || item.variant?.size) && (
                       <div className="flex flex-wrap items-center gap-3 text-sm text-gray-600">

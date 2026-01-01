@@ -174,9 +174,11 @@ export default function NewListingForm({
 
       <DeliverySection
         deliveryAvailable={values.deliveryAvailable}
+        deliveryPrice={values.deliveryPrice}
         pickupOnSite={values.pickupOnSite}
         acceptOffers={values.acceptOffers}
         onDeliveryChange={(value) => updateField("deliveryAvailable", value)}
+        onDeliveryPriceChange={(value) => updateField("deliveryPrice", value)}
         onPickupChange={(value) => updateField("pickupOnSite", value)}
         onAcceptOffersChange={(value) => updateField("acceptOffers", value)}
       />

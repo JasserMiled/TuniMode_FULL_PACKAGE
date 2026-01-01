@@ -369,6 +369,14 @@ const renderActions = () => {
   const isOfferOrder = order?.orderType === "OFFER_ORDER";
   const referenceTotal = order?.defaultTotalAmount ?? order?.totalAmount ?? 0;
   const proposedTotal = order?.proposedTotalAmount ?? order?.totalAmount ?? 0;
+  const deliveryPrice = order?.deliveryPrice ?? listing?.deliveryPrice ?? 0;
+  const unitPrice = order?.unitPrice ?? listing?.price ?? null;
+  const productTotal =
+    order && unitPrice !== null && unitPrice !== undefined
+      ? unitPrice * order.quantity
+      : referenceTotal - deliveryPrice;
+  const deliveryLabel =
+    deliveryPrice === 0 ? "Free delivery" : `${formatAmount(deliveryPrice)} DT`;
   const formattedOrderDate = order?.createdAt
     ? formatOrderDate(order.createdAt)
     : null;
@@ -542,6 +550,18 @@ const sellerRating = listing?.sellerRating ?? 0;
                         Type :{" "}
                         <span className="text-gray-800 font-medium">
                           {isOfferOrder ? "Offre" : "Classique"}
+                        </span>
+                      </p>
+                      <p>
+                        Prix produit :{" "}
+                        <span className="text-gray-800 font-medium">
+                          {formatAmount(productTotal)} DT
+                        </span>
+                      </p>
+                      <p>
+                        Prix livraison :{" "}
+                        <span className="text-gray-800 font-medium">
+                          {deliveryLabel}
                         </span>
                       </p>
 

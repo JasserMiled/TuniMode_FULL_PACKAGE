@@ -2,6 +2,7 @@ export type ListingFormValues = {
   title: string;
   description: string;
   price: string;
+  deliveryPrice: string;
   cityId: number | null;
   condition: string;
   deliveryAvailable: boolean;
@@ -37,6 +38,7 @@ export type ListingPayload = {
   title: string;
   description: string;
   price: number;
+  deliveryPrice: number;
   cityId: number | null;
   condition: string;
   deliveryAvailable: boolean;
@@ -117,11 +119,13 @@ export const normalizePayload = (
   variants: ListingFormVariant[]
 ): ListingPayload => {
   const parsedPrice = Number(values.price);
+  const parsedDeliveryPrice = Number(values.deliveryPrice);
 
   return {
     title: values.title.trim(),
     description: values.description.trim(),
     price: Number.isNaN(parsedPrice) ? 0 : parsedPrice,
+    deliveryPrice: Number.isNaN(parsedDeliveryPrice) ? 0 : parsedDeliveryPrice,
     cityId: values.cityId,
     condition: values.condition.trim(),
     deliveryAvailable: values.deliveryAvailable,
@@ -146,6 +150,13 @@ export const validateListingForm = (values: ListingFormValues): string | null =>
 
   if (!values.deliveryAvailable && !values.pickupOnSite) {
     return "Veuillez sélectionner une option de livraison ou de retrait.";
+  }
+
+  if (values.deliveryAvailable) {
+    const parsedDeliveryPrice = Number(values.deliveryPrice);
+    if (Number.isNaN(parsedDeliveryPrice) || parsedDeliveryPrice < 0) {
+      return "Veuillez saisir un prix de livraison valide.";
+    }
   }
 
   if (values.images.length > 10) {

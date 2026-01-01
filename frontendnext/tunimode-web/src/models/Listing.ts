@@ -18,6 +18,7 @@ export interface Listing {
   description: string | null;
 
   price: number;
+  deliveryPrice: number;
 
   imageUrl: string | null;        // ✅ nullable, jamais undefined
   imageUrls: string[];            // ✅ toujours présent
