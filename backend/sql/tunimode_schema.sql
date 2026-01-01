@@ -86,6 +86,7 @@ CREATE TABLE IF NOT EXISTS listings (
     title VARCHAR(255) NOT NULL,
     description TEXT,
     price NUMERIC(10,2) NOT NULL,
+    delivery_price NUMERIC(10,2) NOT NULL DEFAULT 0,
     sizes TEXT[] NOT NULL DEFAULT ARRAY[]::text[],
     colors TEXT[] NOT NULL DEFAULT ARRAY[]::text[],
     gender VARCHAR(10) CHECK (gender IN ('homme','femme','enfant','unisexe') OR gender IS NULL),
@@ -136,6 +137,7 @@ CREATE TABLE IF NOT EXISTS orders (
     quantity INTEGER NOT NULL DEFAULT 1,
     total_amount NUMERIC(10,2) NOT NULL,
     default_total_amount NUMERIC(10,2) NOT NULL,
+    delivery_price NUMERIC(10,2) NOT NULL DEFAULT 0,
     proposed_total_amount NUMERIC(10,2),
     order_type VARCHAR(20) NOT NULL DEFAULT 'STANDARD_ORDER'
         CHECK (order_type IN ('STANDARD_ORDER','OFFER_ORDER')),

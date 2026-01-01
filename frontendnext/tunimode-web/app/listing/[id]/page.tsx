@@ -260,6 +260,8 @@ export default function ListingDetailPage() {
             <ListingInfoPanel
               title={safeTitle}
               price={listing.price}
+              deliveryPrice={listing.deliveryPrice}
+              deliveryAvailable={listing.deliveryAvailable}
               reference={safeReference}
               condition={safeCondition}
               sizes={safeSizes}

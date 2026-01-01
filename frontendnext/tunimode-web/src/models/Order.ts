@@ -5,6 +5,8 @@ export interface Order {
   listingId: number;
   listingTitle: string;
   quantity: number;
+  unitPrice?: number | null;
+  deliveryPrice?: number | null;
   totalAmount: number;
   status: string;
   receptionMode: string;

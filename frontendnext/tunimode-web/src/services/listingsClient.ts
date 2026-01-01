@@ -108,6 +108,7 @@ export const listingsClient = {
     title?: string;
     description?: string;
     price?: number;
+    deliveryPrice?: number;
     sizes?: string[];
     colors?: number[];
     condition?: string;
@@ -125,6 +126,7 @@ export const listingsClient = {
         title: payload.title,
         description: payload.description,
         price: payload.price,
+        delivery_price: payload.deliveryPrice,
         sizes: payload.sizes,
         colors: payload.colors,
         condition: payload.condition,
@@ -158,6 +160,7 @@ export const listingsClient = {
     title: string;
     description: string;
     price: number;
+    deliveryPrice?: number;
     sizes?: string[];
     colors?: number[];
     condition?: string;
@@ -174,6 +177,7 @@ export const listingsClient = {
         title: payload.title,
         description: payload.description,
         price: payload.price,
+        delivery_price: payload.deliveryPrice ?? 0,
         sizes: payload.sizes ?? [],
         colors: payload.colors ?? [],
         condition: payload.condition,

@@ -201,6 +201,7 @@ const listingBaseSchema = z.object({
   title: z.string().trim().min(1).max(255),
   description: z.string().trim().min(1),
   price: priceSchema,
+  delivery_price: priceSchema.default(0),
   sizes: stringArrayInput,
   colors: colorArrayInput,
   condition: z.string().trim().min(1),
@@ -270,6 +271,7 @@ router.get("/", async (req, res) => {
     "title",
     "description",
     "price",
+    "delivery_price",
     "sizes",
     "colors",
     "gender",
@@ -513,6 +515,7 @@ router.post(
         title,
         description,
         price,
+        delivery_price,
         sizes,
         colors,
         condition,
@@ -552,9 +555,9 @@ router.post(
         const listingRes = await client.query(
           `
           INSERT INTO listings
-          (seller_id, title, description, price, sizes, colors, gender, condition,
+          (seller_id, title, description, price, delivery_price, sizes, colors, gender, condition,
            category_id, city, delivery_available, pickup_on_site, accept_offers, reference_code)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
           RETURNING *
           `,
           [
@@ -562,6 +565,7 @@ router.post(
             title,
             description,
             price,
+            delivery_price ?? 0,
             parsedSizes,
             parsedColors,
             gender,
@@ -716,6 +720,7 @@ router.put(
         title,
         description,
         price,
+        delivery_price,
         sizes,
         colors,
         condition,
@@ -730,6 +735,10 @@ router.put(
       } = req.body;
 
       const parsedPrice = price ?? Number(existing.price);
+      const parsedDeliveryPrice =
+        delivery_price !== undefined
+          ? Number(delivery_price)
+          : Number(existing.delivery_price ?? 0);
       const parsedCategoryId =
         category_id !== undefined ? category_id : existing.category_id;
 
@@ -782,23 +791,25 @@ router.put(
          SET title = $1,
              description = $2,
              price = $3,
-             sizes = $4,
-             colors = $5,
-             condition = $6,
-             category_id = $7,
-             city = $8,
-             delivery_available = $9,
-             pickup_on_site = $10,
-             accept_offers = $11,
-             gender = $12,
-             status = $13,
+             delivery_price = $4,
+             sizes = $5,
+             colors = $6,
+             condition = $7,
+             category_id = $8,
+             city = $9,
+             delivery_available = $10,
+             pickup_on_site = $11,
+             accept_offers = $12,
+             gender = $13,
+             status = $14,
              updated_at = NOW()
-         WHERE id = $14
+         WHERE id = $15
          RETURNING *`,
         [
           title ?? existing.title,
           description ?? existing.description,
           parsedPrice,
+          parsedDeliveryPrice,
           parsedSizes,
           parsedColors,
           condition ?? existing.condition,
