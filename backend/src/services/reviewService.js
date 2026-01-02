@@ -6,14 +6,27 @@ const {
 
 async function fetchOrder(orderId) {
   const { rows } = await db.query(
-    "SELECT id, buyer_id, seller_id, listing_id, reference FROM orders WHERE id = $1",
+    `
+    SELECT so.id,
+           so.reference,
+           so.seller_user_id,
+           o.client_user_id,
+           MIN(l.id) AS listing_id
+    FROM seller_orders so
+    JOIN orders o ON o.id = so.order_id
+    JOIN order_items oi ON oi.seller_order_id = so.id
+    JOIN listing_variants lv ON lv.id = oi.variant_id
+    JOIN listings l ON l.id = lv.listing_id
+    WHERE so.id = $1
+    GROUP BY so.id, so.reference, so.seller_user_id, o.client_user_id
+    `,
     [orderId]
   );
   return rows[0] || null;
 }
 
 function assertParticipant(order, userId) {
-  if (order.buyer_id !== userId && order.seller_id !== userId) {
+  if (order.client_user_id !== userId && order.seller_user_id !== userId) {
     throw new ReviewValidationError(
       "Vous ne pouvez pas évaluer cette commande",
       403
@@ -51,11 +64,11 @@ async function createReview({ orderId, rating, comment, reviewer }) {
   let reviewedUserId;
   let reviewedRole;
 
-  if (reviewer.id === order.buyer_id) {
-    reviewedUserId = order.seller_id;
+  if (reviewer.id === order.client_user_id) {
+    reviewedUserId = order.seller_user_id;
     reviewedRole = "SELLER";
-  } else if (reviewer.id === order.seller_id) {
-    reviewedUserId = order.buyer_id;
+  } else if (reviewer.id === order.seller_user_id) {
+    reviewedUserId = order.client_user_id;
     reviewedRole = "CLIENT";
   } else {
     throw new ReviewValidationError("Reviewer invalide", 403);
@@ -106,16 +119,17 @@ async function listOrderReviews(orderId) {
 
       r.created_at AS "createdAt",          -- 👈 camelCase
       CASE
-        WHEN r.reviewer_id = o.buyer_id THEN c.profile_name
-        WHEN r.reviewer_id = o.seller_id THEN s.shop_name
+        WHEN r.reviewer_id = o.client_user_id THEN c.profile_name
+        WHEN r.reviewer_id = so.seller_user_id THEN s.shop_name
         ELSE u.email
       END AS "reviewerName"                 -- 👈 camelCase
 
     FROM reviews r
-    LEFT JOIN orders o ON o.id = r.order_id
+    LEFT JOIN seller_orders so ON so.id = r.order_id
+    LEFT JOIN orders o ON o.id = so.order_id
     JOIN users u ON u.id = r.reviewer_id
-    LEFT JOIN clients c ON c.user_id = o.buyer_id
-    LEFT JOIN sellers s ON s.user_id = o.seller_id
+    LEFT JOIN clients c ON c.user_id = o.client_user_id
+    LEFT JOIN sellers s ON s.user_id = so.seller_user_id
     WHERE r.order_id = $1
     ORDER BY r.created_at DESC
     `,
@@ -143,16 +157,17 @@ async function listReviewsForUser(userId, options = {}) {
       u.avatar_url AS "reviewerAvatarUrl",
 
       CASE
-        WHEN r.reviewer_id = o.buyer_id THEN c.profile_name
-        WHEN r.reviewer_id = o.seller_id THEN s.shop_name
+        WHEN r.reviewer_id = o.client_user_id THEN c.profile_name
+        WHEN r.reviewer_id = so.seller_user_id THEN s.shop_name
         ELSE u.email
       END AS "reviewerName"
 
     FROM reviews r
-    LEFT JOIN orders o ON o.id = r.order_id
+    LEFT JOIN seller_orders so ON so.id = r.order_id
+    LEFT JOIN orders o ON o.id = so.order_id
     JOIN users u ON u.id = r.reviewer_id
-    LEFT JOIN clients c ON c.user_id = o.buyer_id
-    LEFT JOIN sellers s ON s.user_id = o.seller_id
+    LEFT JOIN clients c ON c.user_id = o.client_user_id
+    LEFT JOIN sellers s ON s.user_id = so.seller_user_id
     WHERE r.reviewed_user_id = $1
     ORDER BY r.created_at DESC
     `;

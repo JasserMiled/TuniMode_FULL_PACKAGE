@@ -65,13 +65,13 @@ const normalizeRole = (role) => {
 };
 
 const ensureParticipant = ({ order, role, userId }) => {
-  if (role === "buyer" && order.buyer_id !== userId) {
+  if (role === "buyer" && order.client_user_id !== userId) {
     const error = new Error("Accès refusé");
     error.status = 403;
     throw error;
   }
 
-  if (role === "seller" && order.seller_id !== userId) {
+  if (role === "seller" && order.seller_user_id !== userId) {
     const error = new Error("Accès refusé");
     error.status = 403;
     throw error;
@@ -103,7 +103,15 @@ const updateOrderStatus = async ({ orderId, nextStatus, role, userId }) => {
 
   const normalizedNextStatus = normalizeStatus(nextStatus);
   const { rows } = await db.query(
-    "SELECT id, buyer_id, seller_id, status FROM orders WHERE id = $1",
+    `
+    SELECT so.id,
+           so.status,
+           so.seller_user_id,
+           o.client_user_id
+    FROM seller_orders so
+    JOIN orders o ON o.id = so.order_id
+    WHERE so.id = $1
+    `,
     [orderId]
   );
   const order = rows[0];
@@ -122,17 +130,62 @@ const updateOrderStatus = async ({ orderId, nextStatus, role, userId }) => {
     role: normalizedRole,
   });
 
-  const updateResult = await db.query(
+  await db.query(
     `
-    UPDATE orders
+    UPDATE seller_orders
     SET status = $1, updated_at = NOW()
     WHERE id = $2
-    RETURNING *
     `,
     [normalizedNextStatus, orderId]
   );
 
-  return updateResult.rows[0];
+  const { rows } = await db.query(
+    `
+    SELECT so.id,
+           so.order_id,
+           so.seller_user_id AS seller_id,
+           o.client_user_id AS client_id,
+           so.reference,
+           so.order_type,
+           so.shipping_price,
+           so.subtotal_products,
+           so.total_amount,
+           so.status,
+           so.reception_mode,
+           so.shipping_address,
+           so.phone,
+           o.created_at,
+           json_agg(
+             json_build_object(
+               'variant_id', oi.variant_id,
+               'listing_id', l.id,
+               'listing_title', COALESCE(l.title, 'Annonce supprimée'),
+               'listing_reference_code', l.reference_code,
+               'quantity', oi.quantity,
+               'unit_price', oi.unit_price,
+               'total_price', oi.total_price,
+               'color', CASE WHEN c.id IS NULL THEN NULL ELSE json_build_object(
+                 'id', c.id,
+                 'name', c.name,
+                 'hex_code', c.hex_code
+               ) END,
+               'size', lv.size
+             )
+             ORDER BY oi.id
+           ) AS items
+    FROM seller_orders so
+    JOIN orders o ON o.id = so.order_id
+    JOIN order_items oi ON oi.seller_order_id = so.id
+    JOIN listing_variants lv ON lv.id = oi.variant_id
+    JOIN listings l ON l.id = lv.listing_id
+    LEFT JOIN colors c ON c.id = lv.color_id
+    WHERE so.id = $1
+    GROUP BY so.id, o.id
+    `,
+    [orderId]
+  );
+
+  return rows[0];
 };
 
 module.exports = {

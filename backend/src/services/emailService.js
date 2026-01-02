@@ -33,39 +33,27 @@ async function sendMail({ to, subject, html }) {
 }
 
 function orderSummaryHtml(order, listingTitle) {
-  const isOfferOrder = order.order_type === "OFFER_ORDER";
-  const defaultTotal = order.default_total_amount ?? order.total_amount;
-  const finalTotal = order.total_amount;
-  const proposedTotal = order.proposed_total_amount ?? null;
+  const items = Array.isArray(order.items) ? order.items : [];
+  const quantity = items.reduce((sum, item) => sum + (item.quantity || 0), 0);
+  const firstItem = items[0];
   const formatAmount = (value) => Number(value ?? 0).toFixed(2);
   const resolveColorName = (value) => {
     if (!value) return null;
     if (typeof value === "string") return value;
     return value.name ?? null;
   };
-  const colorName =
-    resolveColorName(order.variant_color) ||
-    resolveColorName(order.color) ||
-    "Non précisé";
+  const colorName = resolveColorName(firstItem?.color) || "Non précisé";
 
   return `
     <h2>Commande #${order.id}</h2>
     <p><strong>Produit :</strong> ${listingTitle}</p>
-    <p><strong>Type :</strong> ${isOfferOrder ? "Commande avec offre" : "Commande classique"}</p>
-    <p><strong>Quantité :</strong> ${order.quantity}</p>
+    <p><strong>Quantité :</strong> ${quantity}</p>
     <p><strong>Couleur :</strong> ${colorName}</p>
-    <p><strong>Taille :</strong> ${order.variant_size || order.size || "Non précisé"}</p>
+    <p><strong>Taille :</strong> ${firstItem?.size || "Non précisé"}</p>
     <p><strong>Mode de réception :</strong> ${order.reception_mode}</p>
     ${order.reception_mode === "livraison" ? `<p><strong>Adresse :</strong> ${order.shipping_address || ""}</p>` : ""}
     ${order.reception_mode === "livraison" ? `<p><strong>Téléphone :</strong> ${order.phone || ""}</p>` : ""}
-    <p><strong>Total par défaut :</strong> ${formatAmount(defaultTotal)} TND</p>
-    ${
-      isOfferOrder
-        ? `<p><strong>Total proposé :</strong> ${formatAmount(
-            proposedTotal ?? finalTotal
-          )} TND</p><p><strong>Total final :</strong> ${formatAmount(finalTotal)} TND</p>`
-        : `<p><strong>Total :</strong> ${formatAmount(finalTotal)} TND</p>`
-    }
+    <p><strong>Total :</strong> ${formatAmount(order.total_amount)} TND</p>
     <p>Statut : ${order.status}</p>
   `;
 }
