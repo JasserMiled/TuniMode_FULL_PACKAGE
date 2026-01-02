@@ -276,10 +276,6 @@ export const normalizeListing = (listing: ListingLike): Listing => {
       null,
 
     price: listing.price ?? 0,
-    deliveryPrice:
-      listing.deliveryPrice ??
-      (listing as { delivery_price?: number | null }).delivery_price ??
-      0,
     sizes: listing.sizes ?? [],
     colors: normalizeListingColors(listing.colors ?? []),
 
@@ -395,14 +391,6 @@ export const normalizeOrder = (order: OrderLike): Order => {
     listingId: order.listingId ?? order.listing_id ?? 0,
     listingTitle: order.listingTitle ?? order.listing_title ?? "Annonce supprimée",
     quantity: order.quantity ?? 0,
-    unitPrice: toNumberOr(
-      order.unitPrice ??
-        order.variant_price ??
-        order.listing_unit_price ??
-        order.listing_price,
-      null
-    ),
-    deliveryPrice: toNumberOr(order.deliveryPrice ?? order.delivery_price, null),
     totalAmount,
     defaultTotalAmount: defaultTotal,
     proposedTotalAmount: toNumberOr(

@@ -93,12 +93,6 @@ const CartItem = ({
     }
   };
 
-  const deliveryLabel = item.product.deliveryAvailable
-    ? item.product.deliveryPrice === 0
-      ? "Free delivery"
-      : `${item.product.deliveryPrice.toFixed(2)} TND`
-    : "Livraison indisponible";
-
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-start gap-4">
@@ -185,9 +179,6 @@ const CartItem = ({
           </div>
           <p className="text-sm text-gray-500">
             Prix unitaire : {item.price.toFixed(2)} TND
-          </p>
-          <p className="text-sm text-gray-500">
-            Prix livraison : {deliveryLabel}
           </p>
           {hasVariantDetails && (
             <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500">

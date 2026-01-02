@@ -41,19 +41,6 @@ export default function OrderCard({
   const permissions = useOrderPermissions(order, role);
   const statusText = statusLabel(order.status);
   const statusColorClass = statusColor(order.status);
-  const deliveryPrice = order.deliveryPrice ?? listing?.deliveryPrice ?? 0;
-  const unitPrice =
-    order.unitPrice ??
-    listing?.price ??
-    (order.defaultTotalAmount
-      ? (order.defaultTotalAmount - deliveryPrice) / order.quantity
-      : null);
-  const productTotal =
-    unitPrice !== null && unitPrice !== undefined
-      ? unitPrice * order.quantity
-      : order.defaultTotalAmount
-        ? order.defaultTotalAmount - deliveryPrice
-        : null;
 
   return (
     <div
@@ -100,8 +87,6 @@ export default function OrderCard({
 
             <OrderPricing
               isOfferOrder={presentation.isOfferOrder}
-              productTotal={productTotal}
-              deliveryPrice={deliveryPrice}
               referenceTotal={presentation.referenceTotal}
               proposedTotal={presentation.proposedTotal}
               totalAmount={order.totalAmount}

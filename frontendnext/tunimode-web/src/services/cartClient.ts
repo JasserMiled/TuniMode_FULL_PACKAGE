@@ -26,7 +26,6 @@ type CartItemLike = {
     title: string;
     reference_code: string | null;
     price: number;
-    delivery_price?: number;
     status: string;
     image_url: string | null;
     delivery_available?: boolean;
@@ -93,7 +92,6 @@ const normalizeCartItem = (item: CartItemLike): CartItem => ({
     title: item.product.title,
     referenceCode: item.product.reference_code ?? null,
     price: Number(item.product.price),
-    delivery_price: item.product.delivery_price ?? 0,
      status: item.product.status || "active",
     image_url: item.product.image_url,
     delivery_available: item.product.delivery_available ?? false,

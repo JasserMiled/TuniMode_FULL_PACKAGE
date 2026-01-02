@@ -116,7 +116,6 @@ router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema
              l.id AS listing_id,
              l.seller_id,
              l.price,
-             l.delivery_price,
              l.title,
              l.reference_code,
              l.status
@@ -146,12 +145,7 @@ router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema
       return res.status(400).json({ message: "Produit non commandable" });
     }
 
-    const deliveryPrice = Number(variant.delivery_price ?? 0);
-    const appliedDeliveryPrice =
-      normalizedMode === "livraison" ? deliveryPrice : 0;
-    const defaultTotal = Number(
-      (unitPrice * normalizedQuantity + appliedDeliveryPrice).toFixed(2)
-    );
+    const defaultTotal = Number((unitPrice * normalizedQuantity).toFixed(2));
     let finalTotal = defaultTotal;
     let normalizedProposed = proposed_total_amount ?? null;
 
@@ -168,7 +162,7 @@ router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema
           message: "Le prix proposé ne peut pas être inférieur à 70% du prix total de la commande.",
         });
       }
-      finalTotal = Number((normalizedProposed + appliedDeliveryPrice).toFixed(2));
+      finalTotal = normalizedProposed;
     } else {
       normalizedProposed = null;
     }
@@ -181,9 +175,9 @@ router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema
       INSERT INTO orders
       (buyer_id, seller_id, listing_id, listing_title, listing_reference_code,
        quantity, total_amount, default_total_amount, proposed_total_amount, order_type,
-       reception_mode, shipping_address, phone, color, size, buyer_note, delivery_price,
+       reception_mode, shipping_address, phone, color, size, buyer_note,
        variant_id, variant_sku, variant_color, variant_size, variant_price, color_id)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)
       RETURNING *
       `,
       [
@@ -203,7 +197,6 @@ router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema
         variant.variant_color_name || null,
         variant.variant_size || null,
         buyer_note || null,
-        deliveryPrice,
         variant.variant_id,
         variant.variant_sku || null,
         variant.variant_color_name || null,
@@ -292,7 +285,6 @@ const defaultOrderFields = [
   "total_amount",
   "default_total_amount",
   "proposed_total_amount",
-  "delivery_price",
   "variant_id",
   "variant_sku",
   "variant_color",
