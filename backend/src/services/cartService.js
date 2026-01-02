@@ -33,6 +33,9 @@ const buildCartItemPayload = (row) => ({
     pickup_on_site: row.product_pickup_on_site,
     image_url: row.product_image_url,
     accept_offers: row.product_accept_offers, // ✅ IMPORTANT
+    seller_name: row.seller_name,
+    shipping_price: row.seller_shipping_price,
+    free_shipping_threshold: row.seller_free_shipping_threshold,
   },
 });
 
@@ -80,6 +83,9 @@ const getCartItems = async (userId, client = db) => {
            l.delivery_available AS product_delivery_available,
            l.pickup_on_site AS product_pickup_on_site,
 		   l.accept_offers AS product_accept_offers,
+           u.display_name AS seller_name,
+           s.shipping_price AS seller_shipping_price,
+           s.free_shipping_threshold AS seller_free_shipping_threshold,
            (
              SELECT li.url
              FROM listing_images li
@@ -91,6 +97,8 @@ const getCartItems = async (userId, client = db) => {
     JOIN listing_variants lv ON lv.id = ci.variant_id
     LEFT JOIN colors c ON c.id = lv.color_id
     JOIN listings l ON l.id = lv.listing_id
+    LEFT JOIN sellers s ON s.user_id = ci.seller_id
+    LEFT JOIN users u ON u.id = ci.seller_id
     WHERE ci.user_id = $1
     ORDER BY ci.created_at DESC
     `,

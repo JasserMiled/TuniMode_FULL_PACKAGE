@@ -44,6 +44,7 @@ type CartItemProps = {
   hasProfileContact: boolean;
   showDeliverySection: boolean;
   sellerLabel?: string;
+  deliveryOptions: Array<{ value: "retrait" | "livraison"; label: string }>;
   shippingPrice: number;
   freeShippingThreshold: number | null;
   sellerSubtotal: number;
@@ -62,14 +63,23 @@ const CartItem = ({
   hasProfileContact,
   showDeliverySection,
   sellerLabel,
+  deliveryOptions,
   shippingPrice,
   freeShippingThreshold,
   sellerSubtotal,
   onRemove,
   onUpdateQuantity,
 }: CartItemProps) => {
-  const { totalPrice, canOffer, deliveryOptions, variantColor, variantSize, hasVariantDetails } =
-    useCartItem(item);
+  const {
+    totalPrice,
+    canOffer,
+    deliveryOptions: fallbackDeliveryOptions,
+    variantColor,
+    variantSize,
+    hasVariantDetails,
+  } = useCartItem(item);
+  const resolvedDeliveryOptions =
+    deliveryOptions.length > 0 ? deliveryOptions : fallbackDeliveryOptions;
 
   const isSelected = selection.isSelected(item.variantId);
   const deliveryState = delivery.get(item.sellerId);
@@ -198,7 +208,7 @@ const CartItem = ({
           )}
           {showDeliverySection ? (
             <DeliverySection
-              options={deliveryOptions}
+              options={resolvedDeliveryOptions}
               selected={isSelected}
               deliveryState={deliveryState}
               deliveryError={deliveryError}
