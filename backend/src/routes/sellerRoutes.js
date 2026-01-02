@@ -16,7 +16,7 @@ const getPeriodSettings = (period) => {
   if (normalized === "day") {
     return {
       normalized,
-      labelExpr: "to_char(date_trunc('day', o.created_at), 'YYYY-MM-DD')",
+      labelExpr: "to_char(date_trunc('day', so.created_at), 'YYYY-MM-DD')",
       interval: "INTERVAL '30 days'",
     };
   }
@@ -24,7 +24,7 @@ const getPeriodSettings = (period) => {
   if (normalized === "year") {
     return {
       normalized,
-      labelExpr: "to_char(date_trunc('year', o.created_at), 'YYYY')",
+      labelExpr: "to_char(date_trunc('year', so.created_at), 'YYYY')",
       interval: "INTERVAL '5 years'",
     };
   }
@@ -32,14 +32,14 @@ const getPeriodSettings = (period) => {
   if (normalized === "all") {
     return {
       normalized,
-      labelExpr: "to_char(date_trunc('month', o.created_at), 'YYYY-MM')",
+      labelExpr: "to_char(date_trunc('month', so.created_at), 'YYYY-MM')",
       interval: null,
     };
   }
 
   return {
     normalized: "month",
-    labelExpr: "to_char(date_trunc('month', o.created_at), 'YYYY-MM')",
+    labelExpr: "to_char(date_trunc('month', so.created_at), 'YYYY-MM')",
     interval: "INTERVAL '12 months'",
   };
 };
@@ -85,10 +85,13 @@ router.get("/me/stats", authRequired, requireRole("seller"), async (req, res) =>
     const listingsPromise = db.query(
       `
       WITH listing_orders AS (
-        SELECT listing_id, status, COUNT(*)::INT AS count
-        FROM orders
-        WHERE seller_id = $1
-        GROUP BY listing_id, status
+        SELECT l.id AS listing_id, so.status, COUNT(*)::INT AS count
+        FROM seller_orders so
+        JOIN order_items oi ON oi.seller_order_id = so.id
+        JOIN listing_variants lv ON lv.id = oi.variant_id
+        JOIN listings l ON l.id = lv.listing_id
+        WHERE so.seller_user_id = $1
+        GROUP BY l.id, so.status
       )
       SELECT
         l.id,
@@ -149,15 +152,15 @@ router.get("/me/stats", authRequired, requireRole("seller"), async (req, res) =>
       [sellerId, limit, offset]
     );
 
-    const ordersDateFilter = interval ? `AND o.created_at >= NOW() - ${interval}` : "";
+    const ordersDateFilter = interval ? `AND so.created_at >= NOW() - ${interval}` : "";
 
     const ordersPromise = db.query(
       `
-      SELECT ${labelExpr} AS label, o.status, COUNT(*)::INT AS count
-      FROM orders o
-      WHERE o.seller_id = $1
+      SELECT ${labelExpr} AS label, so.status, COUNT(*)::INT AS count
+      FROM seller_orders so
+      WHERE so.seller_user_id = $1
       ${ordersDateFilter}
-      GROUP BY label, o.status
+      GROUP BY label, so.status
       ORDER BY label ASC
       `,
       [sellerId]
@@ -165,9 +168,9 @@ router.get("/me/stats", authRequired, requireRole("seller"), async (req, res) =>
 
     const revenueBucketsPromise = db.query(
       `
-      SELECT ${labelExpr} AS label, COALESCE(SUM(o.total_amount), 0)::FLOAT AS total
-      FROM orders o
-      WHERE o.seller_id = $1
+      SELECT ${labelExpr} AS label, COALESCE(SUM(so.total_amount), 0)::FLOAT AS total
+      FROM seller_orders so
+      WHERE so.seller_user_id = $1
       ${ordersDateFilter}
       GROUP BY label
       ORDER BY label ASC
@@ -177,9 +180,9 @@ router.get("/me/stats", authRequired, requireRole("seller"), async (req, res) =>
 
     const totalRevenuePromise = db.query(
       `
-      SELECT COALESCE(SUM(o.total_amount), 0)::FLOAT AS total
-      FROM orders o
-      WHERE o.seller_id = $1
+      SELECT COALESCE(SUM(so.total_amount), 0)::FLOAT AS total
+      FROM seller_orders so
+      WHERE so.seller_user_id = $1
       `,
       [sellerId]
     );
@@ -187,12 +190,15 @@ router.get("/me/stats", authRequired, requireRole("seller"), async (req, res) =>
     const revenueByListingPromise = db.query(
       `
       SELECT
-        o.listing_id,
-        o.listing_title,
-        COALESCE(SUM(o.total_amount), 0)::FLOAT AS total
-      FROM orders o
-      WHERE o.seller_id = $1
-      GROUP BY o.listing_id, o.listing_title
+        l.id AS listing_id,
+        l.title AS listing_title,
+        COALESCE(SUM(oi.total_price), 0)::FLOAT AS total
+      FROM order_items oi
+      JOIN seller_orders so ON so.id = oi.seller_order_id
+      JOIN listing_variants lv ON lv.id = oi.variant_id
+      JOIN listings l ON l.id = lv.listing_id
+      WHERE so.seller_user_id = $1
+      GROUP BY l.id, l.title
       ORDER BY total DESC
       `,
       [sellerId]
@@ -201,17 +207,18 @@ router.get("/me/stats", authRequired, requireRole("seller"), async (req, res) =>
     const clientsPromise = db.query(
       `
       SELECT
-        o.buyer_id AS client_id,
+        o.client_user_id AS client_id,
         COALESCE(
           NULLIF(CONCAT_WS(' ', u.first_name, u.last_name), ''),
           u.email,
-          CONCAT('Client #', o.buyer_id)
+          CONCAT('Client #', o.client_user_id)
         ) AS name,
         COUNT(*)::INT AS orders_count
-      FROM orders o
-      LEFT JOIN users u ON u.id = o.buyer_id
-      WHERE o.seller_id = $1
-      GROUP BY o.buyer_id, u.first_name, u.last_name, u.email
+      FROM seller_orders so
+      JOIN orders o ON o.id = so.order_id
+      LEFT JOIN users u ON u.id = o.client_user_id
+      WHERE so.seller_user_id = $1
+      GROUP BY o.client_user_id, u.first_name, u.last_name, u.email
       ORDER BY orders_count DESC, name ASC
       LIMIT 200
       `,

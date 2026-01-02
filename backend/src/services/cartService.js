@@ -1,6 +1,6 @@
 const db = require("../db");
-const { generateOrderReference } = require("./orderReferenceService");
 const { createOffer } = require("./offerService");
+const { createOrderWithItems } = require("./orderCreationService");
 
 const buildCartItemPayload = (row) => ({
   id: row.id,
@@ -253,71 +253,6 @@ const syncCart = async ({ userId, localItems }) =>
     return getCartItems(userId, client);
   });
 
-const createOrderFromCartItem = async ({
-  client,
-  buyerId,
-  cartItem,
-  listing,
-  variant,
-  receptionMode,
-  shippingAddress,
-  phone,
-}) => {
-  const quantity = Number(cartItem.quantity);
-  const unitPrice = Number(listing.price);
-  const defaultTotal = Number((unitPrice * quantity).toFixed(2));
-
-  const orderRes = await client.query(
-    `
-    INSERT INTO orders
-    (buyer_id, seller_id, listing_id, listing_title, listing_reference_code,
-     quantity, total_amount, default_total_amount, proposed_total_amount,
-     order_type, reception_mode, shipping_address, phone, variant_id, variant_sku,
-     variant_color, variant_size, variant_price, color, size, color_id)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
-    RETURNING *
-    `,
-    [
-      buyerId,
-      listing.seller_id,
-      listing.id,
-      listing.title,
-      listing.reference_code ?? null,
-      quantity,
-      defaultTotal,
-      defaultTotal,
-      null,
-      "STANDARD_ORDER",
-      receptionMode,
-      receptionMode === "livraison" ? shippingAddress : null,
-      receptionMode === "livraison" ? phone : null,
-      variant.variant_id,
-      variant.variant_sku,
-      variant.variant_color_name,
-      variant.variant_size,
-      unitPrice,
-      variant.variant_color_name,
-      variant.variant_size,
-      variant.variant_color_id ?? null,
-    ]
-  );
-
-  const createdOrder = orderRes.rows[0];
-  const reference = generateOrderReference({
-    orderId: createdOrder.id,
-    sellerId: listing.seller_id,
-    clientId: buyerId,
-    createdAt: createdOrder.created_at,
-  });
-
-  const updatedRes = await client.query(
-    "UPDATE orders SET reference = $1 WHERE id = $2 RETURNING *",
-    [reference, createdOrder.id]
-  );
-
-  return updatedRes.rows[0];
-};
-
 const normalizeDeliveryMap = (value) => {
   if (!value || typeof value !== "object") return {};
   return value;
@@ -388,49 +323,15 @@ const checkoutClassic = async ({
       }
     }
 
-    const orders = [];
-    for (const cartItem of cartRows) {
-      const variant = variantById.get(Number(cartItem.variant_id));
-      const listing = {
-        id: variant.listing_id,
-        seller_id: variant.seller_id,
-        title: variant.title,
-        reference_code: variant.reference_code,
-        price: variant.price,
-      };
-      const rawMode = normalizedDeliveryModes[cartItem.variant_id];
-      const receptionMode = rawMode === "livraison" ? "livraison" : "retrait";
-      const shippingAddress =
-        normalizedDeliveryAddresses[cartItem.variant_id];
-      const phone = normalizedDeliveryPhones[cartItem.variant_id];
-
-      if (receptionMode === "livraison") {
-        const trimmedAddress = String(shippingAddress ?? "").trim();
-        const trimmedPhone = String(phone ?? "").trim();
-        if (!trimmedAddress) {
-          const err = new Error("Adresse requise pour la livraison");
-          err.status = 400;
-          throw err;
-        }
-        if (!trimmedPhone) {
-          const err = new Error("Téléphone requis pour la livraison");
-          err.status = 400;
-          throw err;
-        }
-      }
-
-      const order = await createOrderFromCartItem({
-        client,
-        buyerId: userId,
-        cartItem,
-        listing,
-        variant,
-        receptionMode,
-        shippingAddress,
-        phone,
-      });
-      orders.push(order);
-    }
+    const { sellerOrders } = await createOrderWithItems({
+      clientId: userId,
+      items: cartRows,
+      variantsById: variantById,
+      deliveryModes: normalizedDeliveryModes,
+      deliveryAddresses: normalizedDeliveryAddresses,
+      deliveryPhones: normalizedDeliveryPhones,
+      client,
+    });
 
     await client.query(
       `
@@ -442,7 +343,7 @@ const checkoutClassic = async ({
 
     const remaining = await getCartItems(userId, client);
 
-    return { orders, remaining };
+    return { orders: sellerOrders, remaining };
   });
 
 const checkoutOffer = async ({ userId, variantId, offeredPrice }) => {

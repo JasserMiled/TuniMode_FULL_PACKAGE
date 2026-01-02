@@ -1,5 +1,5 @@
 const db = require("../db");
-const { generateOrderReference } = require("./orderReferenceService");
+const { createOrderWithItems } = require("./orderCreationService");
 
 const OFFER_STATUSES = {
   SUBMITTED: "OFFER_SUBMITTED",
@@ -341,7 +341,7 @@ if (uid !== buyerIdOffer) {
     }
 
     const existingOrder = await client.query(
-      "SELECT id FROM orders WHERE offer_id = $1",
+      "SELECT id FROM seller_orders WHERE offer_id = $1",
       [offerId]
     );
     if (existingOrder.rows[0]) {
@@ -350,56 +350,57 @@ if (uid !== buyerIdOffer) {
       throw err;
     }
 
-    const quantity = 1;
-    const defaultTotal = Number((Number(offer.product_price) * quantity).toFixed(2));
-    const totalAmount = Number(Number(offer.last_price).toFixed(2));
-
-    const orderRes = await client.query(
+    const variantRes = await client.query(
       `
-      INSERT INTO orders
-      (buyer_id, seller_id, listing_id, listing_title, listing_reference_code,
-       quantity, total_amount, default_total_amount, proposed_total_amount,
-       order_type, offer_id, reception_mode, color, color_id)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
-      RETURNING *
+      SELECT lv.id AS variant_id,
+             lv.sku AS variant_sku,
+             lv.color_id AS variant_color_id,
+             c.name AS variant_color_name,
+             c.hex_code AS variant_color_hex_code,
+             lv.size AS variant_size,
+             l.id AS listing_id,
+             l.seller_id,
+             l.title,
+             l.reference_code,
+             l.price,
+             l.status
+      FROM listing_variants lv
+      LEFT JOIN colors c ON c.id = lv.color_id
+      JOIN listings l ON l.id = lv.listing_id
+      WHERE lv.listing_id = $1
+      AND ($2::INT IS NULL OR lv.color_id = $2)
+      ORDER BY lv.id ASC
+      LIMIT 1
       `,
-      [
-        buyerId,
-        offer.seller_id,
-        offer.product_id,
-        offer.product_title,
-        offer.product_reference_code,
-        quantity,
-        totalAmount,
-        defaultTotal,
-        totalAmount,
-        "OFFER_ORDER",
-        offerId,
-        "retrait",
-        offer.color_name ?? null,
-        offer.color_id ?? null,
-      ]
+      [offer.product_id, offer.color_id ?? null]
     );
 
-    const createdOrder = orderRes.rows[0];
-    const reference = generateOrderReference({
-      orderId: createdOrder.id,
-      sellerId: offer.seller_id,
+    const variant = variantRes.rows[0];
+    if (!variant) {
+      const err = new Error("Variante introuvable pour cette offre");
+      err.status = 404;
+      throw err;
+    }
+
+    const { sellerOrders } = await createOrderWithItems({
       clientId: buyerId,
-      createdAt: createdOrder.created_at,
+      items: [{ variant_id: variant.variant_id, quantity: 1 }],
+      variantsById: new Map([[Number(variant.variant_id), variant]]),
+      deliveryModes: { [variant.variant_id]: "retrait" },
+      deliveryAddresses: {},
+      deliveryPhones: {},
+      unitPriceOverrides: { [variant.variant_id]: Number(offer.last_price) },
+      offerId,
+      orderType: "OFFER_ORDER",
+      client,
     });
-
-    const orderUpdateRes = await client.query(
-      "UPDATE orders SET reference = $1 WHERE id = $2 RETURNING *",
-      [reference, createdOrder.id]
-    );
 
     await client.query(
       "UPDATE listings SET status = 'sold', updated_at = NOW() WHERE id = $1",
       [offer.product_id]
     );
 
-    return orderUpdateRes.rows[0];
+    return sellerOrders[0];
   });
 
 const listOffersForUser = async (userId) => {

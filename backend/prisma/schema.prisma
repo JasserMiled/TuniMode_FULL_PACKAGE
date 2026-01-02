@@ -1,0 +1,80 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           Int           @id @default(autoincrement())
+  clientOrders Order[]       @relation("OrderClient")
+  sellerOrders SellerOrder[] @relation("SellerOrderSeller")
+
+  @@map("users")
+}
+
+model Offer {
+  id           Int           @id @default(autoincrement())
+  sellerOrders SellerOrder[]
+
+  @@map("offers")
+}
+
+model ListingVariant {
+  id         Int         @id @default(autoincrement())
+  orderItems OrderItem[]
+
+  @@map("listing_variants")
+}
+
+model Order {
+  id           Int           @id @default(autoincrement())
+  clientUserId Int           @map("client_user_id")
+  totalAmount  Decimal       @map("total_amount")
+  status       String        @default("pending")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  sellerOrders SellerOrder[]
+  client       User          @relation("OrderClient", fields: [clientUserId], references: [id])
+
+  @@map("orders")
+}
+
+model SellerOrder {
+  id              Int         @id @default(autoincrement())
+  orderId         Int         @map("order_id")
+  sellerUserId    Int         @map("seller_user_id")
+  reference       String?
+  offerId         Int?        @map("offer_id")
+  orderType       String      @default("STANDARD_ORDER") @map("order_type")
+  shippingPrice   Decimal     @default(0) @map("shipping_price")
+  subtotalProducts Decimal    @map("subtotal_products")
+  totalAmount     Decimal     @map("total_amount")
+  status          String      @default("pending")
+  receptionMode   String      @default("retrait") @map("reception_mode")
+  shippingAddress String?     @map("shipping_address")
+  phone           String?
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @default(now()) @map("updated_at")
+  order           Order       @relation(fields: [orderId], references: [id])
+  seller          User        @relation("SellerOrderSeller", fields: [sellerUserId], references: [id])
+  offer           Offer?      @relation(fields: [offerId], references: [id])
+  items           OrderItem[]
+
+  @@map("seller_orders")
+}
+
+model OrderItem {
+  id            Int            @id @default(autoincrement())
+  sellerOrderId Int            @map("seller_order_id")
+  variantId     Int            @map("variant_id")
+  quantity      Int
+  unitPrice     Decimal        @map("unit_price")
+  totalPrice    Decimal        @map("total_price")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  sellerOrder   SellerOrder    @relation(fields: [sellerOrderId], references: [id])
+  variant       ListingVariant @relation(fields: [variantId], references: [id])
+
+  @@map("order_items")
+}

@@ -4,7 +4,7 @@ const db = require("../db");
 const { authRequired, requireRole } = require("../middleware/auth");
 const { validate } = require("../middleware/validation");
 const { notifyBuyer, notifySeller } = require("../services/emailService");
-const { generateOrderReference } = require("../services/orderReferenceService");
+const { createOrderWithItems } = require("../services/orderCreationService");
 const { updateOrderStatus } = require("../services/orderService");
 const {
   parsePaginationParams,
@@ -13,9 +13,6 @@ const {
 } = require("../utils/pagination");
 
 const router = express.Router();
-
-// compat frontend (client_id attendu)
-const addClientAlias = (order) => ({ ...order, client_id: order.buyer_id });
 
 const toPositiveInt = z.preprocess((val) => {
   const num = Number(val);
@@ -78,11 +75,11 @@ const orderCreateSchema = z
       data.phone = null;
     }
 
-    if (data.order_type === "OFFER_ORDER" && (data.proposed_total_amount ?? null) === null) {
+    if (data.order_type === "OFFER_ORDER") {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        path: ["proposed_total_amount"],
-        message: "Prix proposé requis pour une commande avec offre",
+        path: ["order_type"],
+        message: "Les commandes avec offre ne sont pas encore prises en charge.",
       });
     }
   });
@@ -92,7 +89,6 @@ const orderCreateSchema = z
    Client crée une commande
 ============================================================ */
 router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema), async (req, res) => {
-  let transactionStarted = false;
   try {
     const {
       variant_id,
@@ -101,8 +97,6 @@ router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema
       buyer_note,
       shipping_address,
       phone,
-      order_type,
-      proposed_total_amount,
     } = req.body;
 
     const variantRes = await db.query(
@@ -136,106 +130,34 @@ router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema
       return res.status(400).json({ message: "Cette annonce n'est pas disponible pour commande." });
     }
 
-    const normalizedQuantity = quantity;
-    const normalizedMode = reception_mode;
-    const normalizedOrderType = order_type || "STANDARD_ORDER";
-
     const unitPrice = Number(variant.price);
     if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
       return res.status(400).json({ message: "Produit non commandable" });
     }
 
-    const defaultTotal = Number((unitPrice * normalizedQuantity).toFixed(2));
-    let finalTotal = defaultTotal;
-    let normalizedProposed = proposed_total_amount ?? null;
+    const deliveryModes = {
+      [variant_id]: reception_mode,
+    };
+    const deliveryAddresses = {
+      [variant_id]: shipping_address,
+    };
+    const deliveryPhones = {
+      [variant_id]: phone,
+    };
 
-    if (normalizedOrderType === "OFFER_ORDER") {
-      if (normalizedProposed === null || Number.isNaN(Number(normalizedProposed))) {
-        return res.status(400).json({ message: "Prix proposé invalide" });
-      }
-
-      normalizedProposed = Number(Number(normalizedProposed).toFixed(2));
-      const minimumAllowed = Number((defaultTotal * 0.7).toFixed(2));
-
-      if (normalizedProposed < minimumAllowed) {
-        return res.status(400).json({
-          message: "Le prix proposé ne peut pas être inférieur à 70% du prix total de la commande.",
-        });
-      }
-      finalTotal = normalizedProposed;
-    } else {
-      normalizedProposed = null;
-    }
-
-    await db.query("BEGIN");
-    transactionStarted = true;
-
-    const orderRes = await db.query(
-      `
-      INSERT INTO orders
-      (buyer_id, seller_id, listing_id, listing_title, listing_reference_code,
-       quantity, total_amount, default_total_amount, proposed_total_amount, order_type,
-       reception_mode, shipping_address, phone, color, size, buyer_note,
-       variant_id, variant_sku, variant_color, variant_size, variant_price, color_id)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)
-      RETURNING *
-      `,
-      [
-        req.user.id,
-        variant.seller_id, // ✅ users.id
-        variant.listing_id,
-        variant.title,
-        variant.reference_code || null,
-        normalizedQuantity,
-        finalTotal,
-        defaultTotal,
-        normalizedProposed,
-        normalizedOrderType,
-        normalizedMode,
-        normalizedMode === "livraison" ? shipping_address : null,
-        normalizedMode === "livraison" ? phone : null,
-        variant.variant_color_name || null,
-        variant.variant_size || null,
-        buyer_note || null,
-        variant.variant_id,
-        variant.variant_sku || null,
-        variant.variant_color_name || null,
-        variant.variant_size || null,
-        unitPrice,
-        variant.variant_color_id ?? null,
-      ]
+    const { sellerOrders } = await db.withTransaction((client) =>
+      createOrderWithItems({
+        clientId: req.user.id,
+        items: [{ variant_id, quantity }],
+        variantsById: new Map([[Number(variant.variant_id), variant]]),
+        deliveryModes,
+        deliveryAddresses,
+        deliveryPhones,
+        client,
+      })
     );
 
-    const createdOrder = orderRes.rows[0];
-    const reference = generateOrderReference({
-      orderId: createdOrder.id,
-      sellerId: variant.seller_id,
-      clientId: req.user.id,
-      createdAt: createdOrder.created_at,
-    });
-
-    const withReferenceRes = await db.query(
-      `UPDATE orders SET reference = $1 WHERE id = $2 RETURNING *`,
-      [reference, createdOrder.id]
-    );
-
-    await db.query("COMMIT");
-    transactionStarted = false;
-
-    const orderColor = variant.variant_color_id
-      ? {
-          id: variant.variant_color_id,
-          name: variant.variant_color_name,
-          hex_code: variant.variant_color_hex_code,
-        }
-      : null;
-
-    const order = addClientAlias({
-      ...withReferenceRes.rows[0],
-      listing_reference_code: variant.reference_code,
-      color: orderColor,
-      variant_color: orderColor,
-    });
+    const createdSellerOrder = sellerOrders[0];
 
     // Emails
     const buyerEmailRes = await db.query(
@@ -251,22 +173,15 @@ router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema
     const sellerEmail = sellerEmailRes.rows[0]?.email;
 
     try {
-      if (buyerEmail) await notifyBuyer(order, variant.title, buyerEmail);
-      if (sellerEmail) await notifySeller(order, variant.title, sellerEmail);
+      if (buyerEmail) await notifyBuyer(createdSellerOrder, variant.title, buyerEmail);
+      if (sellerEmail) await notifySeller(createdSellerOrder, variant.title, sellerEmail);
     } catch (e) {
       console.warn("Email error:", e);
     }
 
-    res.status(201).json(order);
+    res.status(201).json(createdSellerOrder);
   } catch (err) {
     console.error(err);
-    try {
-      if (transactionStarted) {
-        await db.query("ROLLBACK");
-      }
-    } catch (rollbackErr) {
-      console.error("Erreur lors du ROLLBACK", rollbackErr);
-    }
     res.status(500).json({ message: "Erreur serveur" });
   }
 });
@@ -276,81 +191,85 @@ router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema
 ============================================================ */
 const defaultOrderFields = [
   "id",
-  "buyer_id",
+  "order_id",
   "seller_id",
-  "listing_id",
-  "listing_title",
-  "listing_reference_code",
-  "quantity",
+  "client_id",
+  "reference",
+  "order_type",
+  "shipping_price",
+  "subtotal_products",
   "total_amount",
-  "default_total_amount",
-  "proposed_total_amount",
-  "variant_id",
-  "variant_sku",
-  "variant_color",
-  "variant_size",
-  "variant_price",
+  "status",
   "reception_mode",
   "shipping_address",
   "phone",
-  "color",
-  "size",
-  "buyer_note",
-  "status",
-  "reference",
-  "order_type",
-  "offer_id",
   "created_at",
-  "updated_at",
-  "client_id",
+  "items",
 ];
 
-const getClientOrders = async (buyerId, query = {}) => {
+const fetchSellerOrders = async ({ query = {}, whereClause, params }) => {
   const { page, limit, offset } = parsePaginationParams(query);
   const fields = parseFieldsParam(query.fields, defaultOrderFields);
 
   const totalRes = await db.query(
-    `SELECT COUNT(*)::INT AS count FROM orders o WHERE o.buyer_id = $1`,
-    [buyerId]
+    `SELECT COUNT(*)::INT AS count
+     FROM seller_orders so
+     JOIN orders o ON o.id = so.order_id
+     ${whereClause}`,
+    params
   );
   const total = Number(totalRes.rows[0]?.count) || 0;
 
   const result = await db.query(
     `
-    SELECT o.*,
-           COALESCE(o.listing_title, l.title, 'Annonce supprimée') AS listing_title,
-           COALESCE(o.listing_reference_code, l.reference_code) AS listing_reference_code,
-           c.id AS order_color_id,
-           c.name AS order_color_name,
-           c.hex_code AS order_color_hex_code
-    FROM orders o
-    LEFT JOIN listings l ON o.listing_id = l.id
-    LEFT JOIN colors c ON c.id = o.color_id
-    WHERE o.buyer_id = $1
-    ORDER BY o.created_at DESC
+    SELECT so.id,
+           so.order_id,
+           so.seller_user_id AS seller_id,
+           o.client_user_id AS client_id,
+           so.reference,
+           so.order_type,
+           so.shipping_price,
+           so.subtotal_products,
+           so.total_amount,
+           so.status,
+           so.reception_mode,
+           so.shipping_address,
+           so.phone,
+           o.created_at,
+           json_agg(
+             json_build_object(
+               'variant_id', oi.variant_id,
+               'listing_id', l.id,
+               'listing_title', COALESCE(l.title, 'Annonce supprimée'),
+               'listing_reference_code', l.reference_code,
+               'quantity', oi.quantity,
+               'unit_price', oi.unit_price,
+               'total_price', oi.total_price,
+               'color', CASE WHEN c.id IS NULL THEN NULL ELSE json_build_object(
+                 'id', c.id,
+                 'name', c.name,
+                 'hex_code', c.hex_code
+               ) END,
+               'size', lv.size
+             )
+             ORDER BY oi.id
+           ) AS items
+    FROM seller_orders so
+    JOIN orders o ON o.id = so.order_id
+    JOIN order_items oi ON oi.seller_order_id = so.id
+    JOIN listing_variants lv ON lv.id = oi.variant_id
+    JOIN listings l ON l.id = lv.listing_id
+    LEFT JOIN colors c ON c.id = lv.color_id
+    ${whereClause}
+    GROUP BY so.id, o.id
+    ORDER BY o.created_at DESC, so.id DESC
     LIMIT $2 OFFSET $3
     `,
-    [buyerId, limit, offset]
+    [...params, limit, offset]
   );
 
-  const rows = result.rows.map((row) => {
-    const color =
-      row.order_color_id !== null && row.order_color_id !== undefined
-        ? {
-            id: row.order_color_id,
-            name: row.order_color_name,
-            hex_code: row.order_color_hex_code,
-          }
-        : null;
-    return addClientAlias({
-      ...row,
-      color,
-      variant_color: color,
-    });
-  });
-
   return {
-    data: applyFieldSelection(rows, fields),
+    data: applyFieldSelection(result.rows, fields),
     total,
     page,
     pageSize: limit,
@@ -359,7 +278,13 @@ const getClientOrders = async (buyerId, query = {}) => {
 
 router.get("/buyer", authRequired, requireRole("client"), async (req, res) => {
   try {
-    res.json(await getClientOrders(req.user.id, req.query));
+    res.json(
+      await fetchSellerOrders({
+        query: req.query,
+        whereClause: "WHERE o.client_user_id = $1",
+        params: [req.user.id],
+      })
+    );
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Erreur serveur" });
@@ -368,7 +293,13 @@ router.get("/buyer", authRequired, requireRole("client"), async (req, res) => {
 
 router.get("/me/client", authRequired, requireRole("client"), async (req, res) => {
   try {
-    res.json(await getClientOrders(req.user.id, req.query));
+    res.json(
+      await fetchSellerOrders({
+        query: req.query,
+        whereClause: "WHERE o.client_user_id = $1",
+        params: [req.user.id],
+      })
+    );
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Erreur serveur" });
@@ -378,7 +309,13 @@ router.get("/me/client", authRequired, requireRole("client"), async (req, res) =
 // legacy
 router.get("/me/buyer", authRequired, requireRole("client"), async (req, res) => {
   try {
-    res.json(await getClientOrders(req.user.id, req.query));
+    res.json(
+      await fetchSellerOrders({
+        query: req.query,
+        whereClause: "WHERE o.client_user_id = $1",
+        params: [req.user.id],
+      })
+    );
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Erreur serveur" });
@@ -390,56 +327,13 @@ router.get("/me/buyer", authRequired, requireRole("client"), async (req, res) =>
 ============================================================ */
 router.get("/me/seller", authRequired, requireRole("seller"), async (req, res) => {
   try {
-    const { page, limit, offset } = parsePaginationParams(req.query);
-    const fields = parseFieldsParam(req.query.fields, defaultOrderFields);
-    const userId = req.user.id;
-
-    const totalRes = await db.query(
-      "SELECT COUNT(*)::INT AS count FROM orders o WHERE o.seller_id = $1",
-      [userId]
+    res.json(
+      await fetchSellerOrders({
+        query: req.query,
+        whereClause: "WHERE so.seller_user_id = $1",
+        params: [req.user.id],
+      })
     );
-    const total = Number(totalRes.rows[0]?.count) || 0;
-
-    const result = await db.query(
-      `
-      SELECT o.*,
-             COALESCE(o.listing_title, l.title, 'Annonce supprimée') AS listing_title,
-             COALESCE(o.listing_reference_code, l.reference_code) AS listing_reference_code,
-             c.id AS order_color_id,
-             c.name AS order_color_name,
-             c.hex_code AS order_color_hex_code
-      FROM orders o
-      LEFT JOIN listings l ON o.listing_id = l.id
-      LEFT JOIN colors c ON c.id = o.color_id
-      WHERE o.seller_id = $1
-      ORDER BY o.created_at DESC
-      LIMIT $2 OFFSET $3
-      `,
-      [userId, limit, offset]
-    );
-
-    const rows = result.rows.map((row) => {
-      const color =
-        row.order_color_id !== null && row.order_color_id !== undefined
-          ? {
-              id: row.order_color_id,
-              name: row.order_color_name,
-              hex_code: row.order_color_hex_code,
-            }
-          : null;
-      return addClientAlias({
-        ...row,
-        color,
-        variant_color: color,
-      });
-    });
-
-    res.json({
-      data: applyFieldSelection(rows, fields),
-      total,
-      page,
-      pageSize: limit,
-    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Erreur serveur" });
@@ -463,27 +357,7 @@ router.patch("/:id/status", authRequired, requireRole("client", "seller"), async
       userId: req.user.id,
     });
 
-    let enrichedOrder = updatedOrder;
-    if (updatedOrder?.color_id) {
-      const colorRes = await db.query(
-        "SELECT id, name, hex_code FROM colors WHERE id = $1",
-        [updatedOrder.color_id]
-      );
-      const color = colorRes.rows[0]
-        ? {
-            id: colorRes.rows[0].id,
-            name: colorRes.rows[0].name,
-            hex_code: colorRes.rows[0].hex_code,
-          }
-        : null;
-      enrichedOrder = {
-        ...updatedOrder,
-        color,
-        variant_color: color,
-      };
-    }
-
-    res.json(addClientAlias(enrichedOrder));
+    res.json(updatedOrder);
   } catch (err) {
     console.error(err);
     if (err.status) {

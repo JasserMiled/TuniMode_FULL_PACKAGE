@@ -2,7 +2,12 @@ import type { Order } from "@/src/models/Order";
 import { sanitizeText } from "@/src/utils/sanitize";
 
 export function useOrderPresentation(order: Order) {
-  const safeListingTitle = sanitizeText(order.listingTitle);
+  const itemsCount = order.items?.length ?? 0;
+  const baseTitle = sanitizeText(order.listingTitle);
+  const safeListingTitle =
+    itemsCount > 1
+      ? `${baseTitle} + ${itemsCount - 1} autre${itemsCount > 2 ? "s" : ""}`
+      : baseTitle;
   const safeClientName = sanitizeText(order.clientName);
   const safeSellerName = sanitizeText(order.sellerName);
 

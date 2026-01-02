@@ -42,6 +42,11 @@ const config = {
     pass: process.env.SMTP_PASS,
     from: process.env.MAIL_FROM || process.env.SMTP_USER,
   },
+  shipping: {
+    defaultPrice: process.env.DEFAULT_SHIPPING_PRICE
+      ? Number(process.env.DEFAULT_SHIPPING_PRICE)
+      : 0,
+  },
   security: {
     corsOrigins: parseCsv(process.env.CORS_ORIGINS || resolvedFrontendOrigin),
     jsonLimit: process.env.JSON_BODY_LIMIT || "1mb",

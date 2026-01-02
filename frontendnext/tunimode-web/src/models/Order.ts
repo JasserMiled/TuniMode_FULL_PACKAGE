@@ -1,5 +1,17 @@
 import type { Color } from "@/src/models/Color";
 
+export type OrderItem = {
+  variantId: number;
+  listingId: number;
+  listingTitle: string;
+  listingReferenceCode?: string | null;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+  color?: Color | null;
+  size?: string | null;
+};
+
 export interface Order {
   id: number;
   listingId: number;
@@ -24,4 +36,6 @@ export interface Order {
   defaultTotalAmount?: number | null;
   proposedTotalAmount?: number | null;
   offerId?: number | null;
+  items?: OrderItem[];
+  shippingPrice?: number | null;
 }

@@ -67,6 +67,9 @@ const normalizeColor = (color: unknown): Color | null => {
   ).trim();
   const parsedId = Number((color as { id?: number }).id ?? 0);
 
+  const primaryColor = primaryItem?.color ?? normalizeColor(order.color);
+  const primarySize = primaryItem?.size ?? order.size ?? null;
+
   return {
     id: Number.isFinite(parsedId) ? parsedId : 0,
     name,
@@ -339,6 +342,24 @@ export type OrderLike = Partial<Order> & {
   default_total_amount?: number | null;
   proposed_total_amount?: number | null;
   offer_id?: number | null;
+  items?: Array<{
+    variant_id?: number;
+    variantId?: number;
+    listing_id?: number;
+    listingId?: number;
+    listing_title?: string | null;
+    listingTitle?: string | null;
+    listing_reference_code?: string | null;
+    listingReferenceCode?: string | null;
+    quantity?: number;
+    unit_price?: number;
+    unitPrice?: number;
+    total_price?: number;
+    totalPrice?: number;
+    color?: Color | string | null;
+    size?: string | null;
+  }>;
+  shipping_price?: number | null;
 };
 
 export type OfferLike = Partial<Offer> & {
@@ -385,12 +406,38 @@ export const normalizeOrder = (order: OrderLike): Order => {
     order.defaultTotalAmount ?? order.default_total_amount,
     totalAmount
   );
+  const items =
+    order.items?.map((item) => ({
+      variantId: toNumberOr(item.variantId ?? item.variant_id, 0) ?? 0,
+      listingId: toNumberOr(item.listingId ?? item.listing_id, 0) ?? 0,
+      listingTitle:
+        item.listingTitle ?? item.listing_title ?? "Annonce supprimée",
+      listingReferenceCode:
+        item.listingReferenceCode ??
+        item.listing_reference_code ??
+        null,
+      quantity: toNumberOr(item.quantity, 0) ?? 0,
+      unitPrice: toNumberOr(item.unitPrice ?? item.unit_price, 0) ?? 0,
+      totalPrice: toNumberOr(item.totalPrice ?? item.total_price, 0) ?? 0,
+      color: normalizeColor(item.color),
+      size: item.size ?? null,
+    })) ?? [];
+  const primaryItem = items[0];
+  const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
 
   return {
     id: order.id ?? 0,
-    listingId: order.listingId ?? order.listing_id ?? 0,
-    listingTitle: order.listingTitle ?? order.listing_title ?? "Annonce supprimée",
-    quantity: order.quantity ?? 0,
+    listingId:
+      primaryItem?.listingId ??
+      order.listingId ??
+      order.listing_id ??
+      0,
+    listingTitle:
+      primaryItem?.listingTitle ??
+      order.listingTitle ??
+      order.listing_title ??
+      "Annonce supprimée",
+    quantity: totalQuantity || order.quantity || 0,
     totalAmount,
     defaultTotalAmount: defaultTotal,
     proposedTotalAmount: toNumberOr(
@@ -410,12 +457,14 @@ export const normalizeOrder = (order: OrderLike): Order => {
       order.listingReferenceCode ?? order.listing_reference_code ?? null,
     sellerId: order.sellerId ?? order.seller_id ?? null,
     clientId: order.clientId ?? order.client_id ?? null,
-    color: normalizeColor(order.color),
-    size: order.size ?? null,
+    color: primaryColor,
+    size: primarySize,
     shippingAddress: order.shippingAddress ?? order.shipping_address ?? null,
     phone: order.phone ?? null,
     clientNote: order.clientNote ?? order.client_note ?? null,
     offerId: toNumberOr(order.offerId ?? order.offer_id, null),
+    items,
+    shippingPrice: toNumberOr(order.shippingPrice ?? order.shipping_price, null),
   };
 };
 
