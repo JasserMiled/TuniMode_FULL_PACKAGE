@@ -1,5 +1,8 @@
 const db = require("../db");
 
+/**
+ * Normalisation des statuts (gestion des accents et variantes)
+ */
 const STATUS_ALIASES = {
   delivered: "delivred",
   delivred: "delivred",
@@ -25,8 +28,15 @@ const ALLOWED_STATUSES = new Set([
   "cancelled",
 ]);
 
-const TERMINAL_STATUSES = new Set(["cancelled", "completed", "reception_refused"]);
+const TERMINAL_STATUSES = new Set([
+  "cancelled",
+  "completed",
+  "reception_refused",
+]);
 
+/**
+ * Transitions autorisées par rôle
+ */
 const TRANSITIONS = {
   buyer: {
     pending: ["cancelled"],
@@ -45,6 +55,9 @@ const TRANSITIONS = {
   },
 };
 
+/**
+ * Utils
+ */
 const normalizeStatus = (status) => {
   const raw = String(status || "").toLowerCase();
   const normalized = STATUS_ALIASES[raw] || raw;
@@ -60,8 +73,7 @@ const normalizeStatus = (status) => {
 
 const normalizeRole = (role) => {
   const normalized = String(role || "").toLowerCase();
-  if (normalized === "client") return "buyer";
-  return normalized;
+  return normalized === "client" ? "buyer" : normalized;
 };
 
 const ensureParticipant = ({ order, role, userId }) => {
@@ -93,6 +105,9 @@ const assertTransitionAllowed = ({ currentStatus, nextStatus, role }) => {
   }
 };
 
+/**
+ * Service principal : mise à jour du statut d'une commande
+ */
 const updateOrderStatus = async ({ orderId, nextStatus, role, userId }) => {
   const normalizedRole = normalizeRole(role);
   if (!["buyer", "seller"].includes(normalizedRole)) {
@@ -102,7 +117,9 @@ const updateOrderStatus = async ({ orderId, nextStatus, role, userId }) => {
   }
 
   const normalizedNextStatus = normalizeStatus(nextStatus);
-  const { rows } = await db.query(
+
+  // 🔹 1. Charger la commande existante
+  const { rows: orderRows } = await db.query(
     `
     SELECT so.id,
            so.status,
@@ -114,7 +131,8 @@ const updateOrderStatus = async ({ orderId, nextStatus, role, userId }) => {
     `,
     [orderId]
   );
-  const order = rows[0];
+
+  const order = orderRows[0];
 
   if (!order) {
     const error = new Error("Commande introuvable");
@@ -122,24 +140,33 @@ const updateOrderStatus = async ({ orderId, nextStatus, role, userId }) => {
     throw error;
   }
 
-  ensureParticipant({ order, role: normalizedRole, userId });
+  ensureParticipant({
+    order,
+    role: normalizedRole,
+    userId,
+  });
+
   const currentStatus = normalizeStatus(order.status);
+
   assertTransitionAllowed({
     currentStatus,
     nextStatus: normalizedNextStatus,
     role: normalizedRole,
   });
 
+  // 🔹 2. Mise à jour du statut
   await db.query(
     `
     UPDATE seller_orders
-    SET status = $1, updated_at = NOW()
+    SET status = $1,
+        updated_at = NOW()
     WHERE id = $2
     `,
     [normalizedNextStatus, orderId]
   );
 
-  const { rows } = await db.query(
+  // 🔹 3. Récupérer la commande complète mise à jour
+  const { rows: detailedOrderRows } = await db.query(
     `
     SELECT so.id,
            so.order_id,
@@ -164,11 +191,15 @@ const updateOrderStatus = async ({ orderId, nextStatus, role, userId }) => {
                'quantity', oi.quantity,
                'unit_price', oi.unit_price,
                'total_price', oi.total_price,
-               'color', CASE WHEN c.id IS NULL THEN NULL ELSE json_build_object(
-                 'id', c.id,
-                 'name', c.name,
-                 'hex_code', c.hex_code
-               ) END,
+               'color',
+                 CASE
+                   WHEN c.id IS NULL THEN NULL
+                   ELSE json_build_object(
+                     'id', c.id,
+                     'name', c.name,
+                     'hex_code', c.hex_code
+                   )
+                 END,
                'size', lv.size
              )
              ORDER BY oi.id
@@ -185,7 +216,7 @@ const updateOrderStatus = async ({ orderId, nextStatus, role, userId }) => {
     [orderId]
   );
 
-  return rows[0];
+  return detailedOrderRows[0];
 };
 
 module.exports = {
