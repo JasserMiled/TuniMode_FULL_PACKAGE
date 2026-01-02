@@ -42,6 +42,8 @@ export default function CartPage() {
         subtotal: number;
         shippingPrices: number[];
         freeShippingThresholds: number[];
+        supportsDelivery: boolean;
+        supportsPickup: boolean;
       }
     >();
 
@@ -52,6 +54,8 @@ export default function CartPage() {
         subtotal: 0,
         shippingPrices: [],
         freeShippingThresholds: [],
+        supportsDelivery: true,
+        supportsPickup: true,
       };
 
       current.subtotal += item.price * item.quantity;
@@ -61,6 +65,12 @@ export default function CartPage() {
       }
       if (typeof item.product.freeShippingThreshold === "number") {
         current.freeShippingThresholds.push(item.product.freeShippingThreshold);
+      }
+      if (!item.product.deliveryAvailable) {
+        current.supportsDelivery = false;
+      }
+      if (!item.product.pickupOnSite) {
+        current.supportsPickup = false;
       }
 
       map.set(item.sellerId, current);
@@ -74,6 +84,8 @@ export default function CartPage() {
         subtotal: number;
         shippingPrice: number;
         freeShippingThreshold: number | null;
+        supportsDelivery: boolean;
+        supportsPickup: boolean;
       }
     > = {};
 
@@ -91,6 +103,8 @@ export default function CartPage() {
         subtotal: value.subtotal,
         shippingPrice,
         freeShippingThreshold,
+        supportsDelivery: value.supportsDelivery,
+        supportsPickup: value.supportsPickup,
       };
     });
 
@@ -106,6 +120,27 @@ export default function CartPage() {
     });
     return map;
   }, [items]);
+
+  const sellerDeliveryOptions = useMemo(() => {
+    const optionsBySeller = new Map<
+      number,
+      Array<{ value: "retrait" | "livraison"; label: string }>
+    >();
+
+    Object.values(sellerMeta).forEach((meta) => {
+      const options: Array<{ value: "retrait" | "livraison"; label: string }> =
+        [];
+      if (meta.supportsPickup) {
+        options.push({ value: "retrait", label: "Retrait" });
+      }
+      if (meta.supportsDelivery) {
+        options.push({ value: "livraison", label: "Livraison" });
+      }
+      optionsBySeller.set(meta.sellerId, options);
+    });
+
+    return optionsBySeller;
+  }, [sellerMeta]);
 
   const selectedItems = useMemo(() => {
     return items.filter((item) => selection.isSelected(item.variantId));
@@ -135,7 +170,8 @@ export default function CartPage() {
       const meta = sellerMeta[item.sellerId];
       if (!meta) return total;
       const deliveryState = delivery.get(item.sellerId);
-      if (deliveryState.mode === "retrait") return total;
+      if (deliveryState.mode !== "livraison") return total;
+      if (!meta.supportsDelivery) return total;
       const isFreeShipping =
         meta.freeShippingThreshold !== null &&
         meta.subtotal >= meta.freeShippingThreshold;
@@ -237,6 +273,9 @@ export default function CartPage() {
                   sellerMeta[item.sellerId]?.sellerName ??
                   `vendeur #${item.sellerId}`
                 }`}
+                deliveryOptions={
+                  sellerDeliveryOptions.get(item.sellerId) ?? []
+                }
                 shippingPrice={sellerMeta[item.sellerId]?.shippingPrice ?? 0}
                 freeShippingThreshold={
                   sellerMeta[item.sellerId]?.freeShippingThreshold ?? null

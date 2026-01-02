@@ -31,6 +31,9 @@ type CartItemLike = {
     delivery_available?: boolean;
     pickup_on_site?: boolean;
     accept_offers?: boolean; // ✅ AJOUT
+    seller_name?: string | null;
+    shipping_price?: number | null;
+    free_shipping_threshold?: number | null;
   };
 };
 
@@ -97,6 +100,9 @@ const normalizeCartItem = (item: CartItemLike): CartItem => ({
     delivery_available: item.product.delivery_available ?? false,
     pickup_on_site: item.product.pickup_on_site ?? false,
     accept_offers: item.product.accept_offers, // 🔥 TRANSMIS
+    seller_name: item.product.seller_name ?? null,
+    shipping_price: item.product.shipping_price ?? null,
+    free_shipping_threshold: item.product.free_shipping_threshold ?? null,
   }),
 });
 
