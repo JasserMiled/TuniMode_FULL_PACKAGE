@@ -26,6 +26,9 @@ export default function CartSummaryPage() {
 
   const isClient = user?.role?.toLowerCase() === "client";
 
+  /* ============================
+     ARTICLES SÉLECTIONNÉS
+  ============================ */
   const selectedItems = useMemo(() => {
     if (!summary) return [];
     return items.filter((item) =>
@@ -33,195 +36,214 @@ export default function CartSummaryPage() {
     );
   }, [items, summary]);
 
-  const selectedTotal = useMemo(
-    () =>
-      selectedItems.reduce(
-        (sum, item) => sum + item.price * item.quantity,
-        0
-      ),
-    [selectedItems]
-  );
-
-  const getItemDeliveryErrors = (variantId: number) => {
-    const mode = summary?.deliveryModes[variantId];
-    if (!mode) {
-      return "Veuillez sélectionner un mode de livraison.";
-    }
-    if (mode === "livraison") {
-      const address = (summary?.deliveryAddresses[variantId] ?? "").trim();
-      const phone = (summary?.deliveryPhones[variantId] ?? "").trim();
-      if (!address || !phone) {
-        return "Adresse et téléphone requis pour la livraison.";
+  /* ============================
+     GROUPEMENT PAR VENDEUR
+  ============================ */
+  const itemsBySeller = useMemo(() => {
+    const map = new Map<number, typeof selectedItems>();
+    selectedItems.forEach((item) => {
+      if (!map.has(item.sellerId)) {
+        map.set(item.sellerId, []);
       }
-    }
-    return null;
-  };
+      map.get(item.sellerId)!.push(item);
+    });
+    return map;
+  }, [selectedItems]);
 
-  const hasDeliveryErrors = selectedItems.some(
-    (item) => getItemDeliveryErrors(item.variantId) !== null
+  /* ============================
+     TOTAUX
+  ============================ */
+  const sellerTotals = useMemo(() => {
+    let globalTotal = 0;
+    let globalShipping = 0;
+
+    const sellers = Array.from(itemsBySeller.entries()).map(
+      ([sellerId, sellerItems]) => {
+        const subtotal = sellerItems.reduce(
+          (sum, i) => sum + i.price * i.quantity,
+          0
+        );
+
+        const firstVariantId = sellerItems[0].variantId;
+        const mode = summary?.deliveryModes[firstVariantId];
+        const address = summary?.deliveryAddresses[firstVariantId];
+        const phone = summary?.deliveryPhones[firstVariantId];
+
+        const shipping =
+          mode === "livraison"
+            ? sellerItems[0].product.shippingPrice ?? 0
+            : 0;
+
+        globalTotal += subtotal + shipping;
+        globalShipping += shipping;
+
+        return {
+          sellerId,
+          sellerName:
+            sellerItems[0].product.sellerName ??
+            `Vendeur #${sellerId}`,
+          items: sellerItems,
+          mode,
+          address,
+          phone,
+          subtotal,
+          shipping,
+          total: subtotal + shipping,
+        };
+      }
+    );
+
+    return { sellers, globalTotal, globalShipping };
+  }, [itemsBySeller, summary]);
+
+  const hasDeliveryErrors = sellerTotals.sellers.some(
+    (s) =>
+      s.mode === "livraison" &&
+      (!s.address || !s.phone)
   );
 
   const handleConfirmCheckout = async () => {
-    if (!summary?.selectedVariantIds?.length) return;
+    if (!summary) return;
+
     await checkoutClassic({
       variantIds: summary.selectedVariantIds,
       deliveryModes: summary.deliveryModes,
       deliveryAddresses: summary.deliveryAddresses,
       deliveryPhones: summary.deliveryPhones,
     });
+
     clearCartSummary();
     router.push("/cart");
   };
 
-  if (!user) {
-    return (
-      <main className="mx-auto max-w-4xl px-4 py-10">
-        <h1 className="text-2xl font-semibold text-gray-900">
-          Résumé de la commande
-        </h1>
-        <p className="mt-4 text-gray-600">
-          Connectez-vous pour accéder au résumé de votre commande.
-        </p>
-        <Link
-          href="/auth/login"
-          className="mt-4 inline-flex items-center rounded-md bg-primary px-4 py-2 text-white"
-        >
-          Se connecter
-        </Link>
-      </main>
-    );
+  /* ============================
+     GARDES
+  ============================ */
+  if (!user || !isClient || !summary) {
+    return null;
   }
 
-  if (!isClient) {
-    return (
-      <main className="mx-auto max-w-4xl px-4 py-10">
-        <h1 className="text-2xl font-semibold text-gray-900">
-          Résumé de la commande
-        </h1>
-        <p className="mt-4 text-gray-600">
-          Les vendeurs n'ont pas accès au résumé.
-        </p>
-      </main>
-    );
-  }
-
-  if (!summary || summary.selectedVariantIds.length === 0) {
-    return (
-      <main className="bg-background text-foreground min-h-screen">
-        <AppHeader />
-        <div className="mx-auto max-w-4xl px-4 py-10">
-          <h1 className="text-2xl font-semibold text-gray-900">
-            Résumé de la commande
-          </h1>
-          <p className="mt-4 text-gray-600">
-            Aucun article sélectionné pour le résumé.
-          </p>
-          <Link
-            href="/cart"
-            className="mt-4 inline-flex items-center rounded-md border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700"
-          >
-            Retourner au panier
-          </Link>
-        </div>
-      </main>
-    );
-  }
-
+  /* ============================
+     RENDER
+  ============================ */
   return (
     <main className="bg-background text-foreground min-h-screen">
       <AppHeader />
 
-      <div className="mx-auto max-w-6xl px-4 py-8">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold text-gray-900">
-              Résumé de votre commande
-            </h1>
-            <p className="mt-1 text-sm text-gray-500">
-              Vérifiez les articles, tailles, couleurs et modes de livraison
-              avant confirmation.
-            </p>
-          </div>
-          <div className="text-right">
-            <p className="text-sm text-gray-500">Total sélection</p>
-            <p className="text-xl font-semibold text-gray-900">
-              {selectedTotal.toFixed(2)} TND
-            </p>
-          </div>
-        </div>
+      <div className="mx-auto max-w-6xl px-4 py-8 space-y-6">
+        <h1 className="text-2xl font-semibold">
+          Résumé de votre commande
+        </h1>
 
-        <div className="mt-8 space-y-4">
-          {selectedItems.map((item) => {
-            const deliveryMode = summary.deliveryModes[item.variantId];
-            const address = summary.deliveryAddresses[item.variantId];
-            const phone = summary.deliveryPhones[item.variantId];
-            const deliveryError = getItemDeliveryErrors(item.variantId);
-            return (
+        {/* ============================
+           VENDEURS
+        ============================ */}
+        {sellerTotals.sellers.map((seller) => (
+          <div
+            key={seller.sellerId}
+            className="rounded-lg border border-gray-200 bg-white p-4 space-y-4"
+          >
+            <h2 className="text-lg font-semibold">
+              🏪 {seller.sellerName}
+            </h2>
+
+            {seller.items.map((item) => (
               <div
                 key={item.variantId}
-                className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm"
+                className="flex items-start gap-4 border-b pb-3 last:border-b-0"
               >
-                <div className="flex flex-wrap items-start gap-4">
-                  <div className="w-[100px] shrink-0">
-                    <ListingCard listing={item.product} compact />
-                  </div>
-                  <div className="flex-1">
-                    <h2 className="text-lg font-semibold text-gray-900">
-                      {item.product.title}
-                    </h2>
-                    <p className="text-sm text-gray-600">
-                      Quantité : {item.quantity}
-                    </p>
-                    {(item.variant?.color || item.variant?.size) && (
-                      <div className="flex flex-wrap items-center gap-3 text-sm text-gray-600">
-                        {item.variant?.color && (
-                          <ColorBadge color={item.variant.color} />
-                        )}
-                        {item.variant?.size && (
-                          <span>Taille : {item.variant.size}</span>
-                        )}
-                      </div>
-                    )}
-                    <p className="text-sm text-gray-600">
-                      Mode de livraison :{" "}
-                      {deliveryMode === "livraison" ? "Livraison" : "Retrait"}
-                    </p>
-                    {deliveryMode === "livraison" && (
-                      <div className="mt-2 text-sm text-gray-600">
-                        <p>Adresse : {address}</p>
-                        <p>Téléphone : {phone}</p>
-                      </div>
-                    )}
-                    {deliveryError && (
-                      <p className="mt-2 text-sm text-red-600">
-                        {deliveryError}
-                      </p>
-                    )}
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm text-gray-500">Total article</p>
-                    <p className="text-base font-semibold text-gray-900">
-                      {(item.price * item.quantity).toFixed(2)} TND
-                    </p>
-                  </div>
+                <div className="w-[90px] shrink-0">
+                  <ListingCard listing={item.product} compact />
+                </div>
+
+                <div className="flex-1">
+                  <p className="font-medium">
+                    {item.product.title}
+                  </p>
+                  <p className="text-sm text-gray-600">
+                    Quantité : {item.quantity}
+                  </p>
+
+                  {(item.variant?.color ||
+                    item.variant?.size) && (
+                    <div className="flex items-center gap-3 text-sm">
+                      {item.variant?.color && (
+                        <ColorBadge
+                          color={item.variant.color}
+                        />
+                      )}
+                      {item.variant?.size && (
+                        <span>
+                          Taille : {item.variant.size}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="text-right text-sm font-semibold">
+                  {(item.price * item.quantity).toFixed(
+                    2
+                  )}{" "}
+                  TND
                 </div>
               </div>
-            );
-          })}
+            ))}
+
+            {/* LIVRAISON VENDEUR */}
+            <div className="text-sm space-y-1">
+              <p>
+                Mode de livraison :{" "}
+                {seller.mode === "livraison"
+                  ? "Livraison"
+                  : "Retrait"}
+              </p>
+
+              {seller.mode === "livraison" && (
+                <>
+                  <p>Adresse : {seller.address}</p>
+                  <p>Téléphone : {seller.phone}</p>
+                </>
+              )}
+            </div>
+
+            {/* TOTAUX VENDEUR */}
+            <div className="text-right text-sm space-y-1">
+              <p>Sous-total : {seller.subtotal.toFixed(2)} TND</p>
+              <p>Livraison : {seller.shipping.toFixed(2)} TND</p>
+              <p className="font-semibold">
+                Total vendeur : {seller.total.toFixed(2)} TND
+              </p>
+            </div>
+          </div>
+        ))}
+
+        {/* ============================
+           TOTAL GLOBAL
+        ============================ */}
+        <div className="border-t pt-4 text-right space-y-1">
+          <p className="text-sm">
+            Livraison totale :{" "}
+            {sellerTotals.globalShipping.toFixed(2)} TND
+          </p>
+          <p className="text-lg font-semibold">
+            TOTAL COMMANDE :{" "}
+            {sellerTotals.globalTotal.toFixed(2)} TND
+          </p>
         </div>
 
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+        {/* ACTIONS */}
+        <div className="flex justify-between">
           <Link
             href="/cart"
-            className="rounded-md border border-gray-200 px-6 py-3 text-sm font-semibold text-gray-700"
+            className="rounded-md border px-6 py-3 text-sm"
           >
             Modifier la commande
           </Link>
           <button
-            type="button"
             onClick={handleConfirmCheckout}
             disabled={loading || hasDeliveryErrors}
-            className="cursor-pointer rounded-md bg-primary px-6 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+            className="cursor-pointer rounded-md bg-primary px-6 py-3 text-sm font-semibold text-white disabled:opacity-50"
           >
             Confirmer la commande
           </button>
