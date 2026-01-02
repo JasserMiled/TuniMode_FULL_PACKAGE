@@ -83,7 +83,7 @@ const getCartItems = async (userId, client = db) => {
            l.delivery_available AS product_delivery_available,
            l.pickup_on_site AS product_pickup_on_site,
 		   l.accept_offers AS product_accept_offers,
-           u.display_name AS seller_name,
+           s.shop_name AS seller_name,
            s.shipping_price AS seller_shipping_price,
            s.free_shipping_threshold AS seller_free_shipping_threshold,
            (
