@@ -26,7 +26,6 @@ export const listingFixture: Listing = {
   description: "Une jolie robe",
 
   price: 120,
-  deliveryPrice: 0,
 
   imageUrl: "",
   imageUrls: [],
@@ -69,8 +68,6 @@ export const sellerOrder: Order = {
   receptionMode: "livraison",
   status: "pending",
   quantity: 1,
-  unitPrice: 120,
-  deliveryPrice: 0,
   totalAmount: 120,
   createdAt: "2024-02-01",
 };

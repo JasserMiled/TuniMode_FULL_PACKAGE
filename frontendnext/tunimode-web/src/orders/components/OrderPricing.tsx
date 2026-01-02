@@ -5,8 +5,6 @@ import TransactionPricing from "@/src/components/transactions/TransactionPricing
 
 type Props = {
   isOfferOrder: boolean;
-  productTotal?: number | null;
-  deliveryPrice?: number | null;
   referenceTotal: number;
   proposedTotal: number;
   totalAmount: number;
@@ -15,18 +13,11 @@ type Props = {
 
 const OrderPricing = memo(function OrderPricing({
   isOfferOrder,
-  productTotal,
-  deliveryPrice,
   referenceTotal,
   proposedTotal,
   totalAmount,
   formatAmount,
 }: Props) {
-  const resolvedDeliveryPrice = deliveryPrice ?? 0;
-  const deliveryLabel =
-    resolvedDeliveryPrice === 0
-      ? "Free delivery"
-      : `${formatAmount(resolvedDeliveryPrice)} TND`;
   const totalLabel = isOfferOrder
     ? undefined
     : `Total : ${formatAmount(totalAmount)} TND`;
@@ -38,19 +29,11 @@ const OrderPricing = memo(function OrderPricing({
     : undefined;
 
   return (
-    <>
-      {productTotal !== null && productTotal !== undefined && (
-        <p className="text-sm text-gray-600">
-          Prix produit : {formatAmount(productTotal)} TND
-        </p>
-      )}
-      <p className="text-sm text-gray-600">Prix livraison : {deliveryLabel}</p>
-      <TransactionPricing
-        totalLabel={totalLabel}
-        referenceTotalLabel={referenceTotalLabel}
-        proposedTotalLabel={proposedTotalLabel}
-      />
-    </>
+    <TransactionPricing
+      totalLabel={totalLabel}
+      referenceTotalLabel={referenceTotalLabel}
+      proposedTotalLabel={proposedTotalLabel}
+    />
   );
 });
 

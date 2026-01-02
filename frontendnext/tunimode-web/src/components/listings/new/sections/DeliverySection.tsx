@@ -2,22 +2,18 @@
 
 type DeliverySectionProps = {
   deliveryAvailable: boolean;
-  deliveryPrice: string;
   pickupOnSite: boolean;
   acceptOffers: boolean;
   onDeliveryChange: (value: boolean) => void;
-  onDeliveryPriceChange: (value: string) => void;
   onPickupChange: (value: boolean) => void;
   onAcceptOffersChange: (value: boolean) => void;
 };
 
 export default function DeliverySection({
   deliveryAvailable,
-  deliveryPrice,
   pickupOnSite,
   acceptOffers,
   onDeliveryChange,
-  onDeliveryPriceChange,
   onPickupChange,
   onAcceptOffersChange,
 }: DeliverySectionProps) {
@@ -36,25 +32,6 @@ export default function DeliverySection({
             Livraison disponible
           </label>
         </div>
-        {deliveryAvailable && (
-          <div className="mt-2">
-            <label
-              htmlFor="delivery-price"
-              className="text-sm font-medium text-neutral-700"
-            >
-              Prix de livraison (DT)
-            </label>
-            <input
-              id="delivery-price"
-              type="number"
-              min="0"
-              step="0.01"
-              value={deliveryPrice}
-              onChange={(e) => onDeliveryPriceChange(e.target.value)}
-              className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-            />
-          </div>
-        )}
       </div>
 
       <div className="space-y-2">

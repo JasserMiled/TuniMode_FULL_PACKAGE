@@ -28,7 +28,6 @@ const buildCartItemPayload = (row) => ({
     title: row.product_title,
     reference_code: row.product_reference_code,
     price: row.product_price,
-    delivery_price: row.product_delivery_price,
     status: row.product_status,
     delivery_available: row.product_delivery_available,
     pickup_on_site: row.product_pickup_on_site,
@@ -77,7 +76,6 @@ const getCartItems = async (userId, client = db) => {
            l.title AS product_title,
            l.reference_code AS product_reference_code,
            l.price AS product_price,
-           l.delivery_price AS product_delivery_price,
            l.status AS product_status,
            l.delivery_available AS product_delivery_available,
            l.pickup_on_site AS product_pickup_on_site,
@@ -267,12 +265,7 @@ const createOrderFromCartItem = async ({
 }) => {
   const quantity = Number(cartItem.quantity);
   const unitPrice = Number(listing.price);
-  const deliveryPrice = Number(listing.delivery_price ?? 0);
-  const appliedDeliveryPrice =
-    receptionMode === "livraison" ? deliveryPrice : 0;
-  const defaultTotal = Number(
-    (unitPrice * quantity + appliedDeliveryPrice).toFixed(2)
-  );
+  const defaultTotal = Number((unitPrice * quantity).toFixed(2));
 
   const orderRes = await client.query(
     `
@@ -280,8 +273,8 @@ const createOrderFromCartItem = async ({
     (buyer_id, seller_id, listing_id, listing_title, listing_reference_code,
      quantity, total_amount, default_total_amount, proposed_total_amount,
      order_type, reception_mode, shipping_address, phone, variant_id, variant_sku,
-     variant_color, variant_size, variant_price, delivery_price, color, size, color_id)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)
+     variant_color, variant_size, variant_price, color, size, color_id)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
     RETURNING *
     `,
     [
@@ -303,7 +296,6 @@ const createOrderFromCartItem = async ({
       variant.variant_color_name,
       variant.variant_size,
       unitPrice,
-      deliveryPrice,
       variant.variant_color_name,
       variant.variant_size,
       variant.variant_color_id ?? null,
@@ -370,10 +362,9 @@ const checkoutClassic = async ({
              l.id AS listing_id,
              l.seller_id,
              l.title,
-           l.reference_code,
-           l.price,
-           l.delivery_price,
-           l.status
+             l.reference_code,
+             l.price,
+             l.status
       FROM listing_variants lv
       LEFT JOIN colors c ON c.id = lv.color_id
       JOIN listings l ON l.id = lv.listing_id
@@ -406,7 +397,6 @@ const checkoutClassic = async ({
         title: variant.title,
         reference_code: variant.reference_code,
         price: variant.price,
-        delivery_price: variant.delivery_price,
       };
       const rawMode = normalizedDeliveryModes[cartItem.variant_id];
       const receptionMode = rawMode === "livraison" ? "livraison" : "retrait";

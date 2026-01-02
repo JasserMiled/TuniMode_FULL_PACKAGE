@@ -23,7 +23,6 @@ router.get("/me", authRequired, async (req, res) => {
       "title",
       "description",
       "price",
-      "delivery_price",
       "sizes",
       "colors",
       "gender",

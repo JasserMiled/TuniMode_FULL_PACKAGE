@@ -359,8 +359,8 @@ if (uid !== buyerIdOffer) {
       INSERT INTO orders
       (buyer_id, seller_id, listing_id, listing_title, listing_reference_code,
        quantity, total_amount, default_total_amount, proposed_total_amount,
-       order_type, offer_id, reception_mode, delivery_price, color, color_id)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+       order_type, offer_id, reception_mode, color, color_id)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
       RETURNING *
       `,
       [
@@ -376,7 +376,6 @@ if (uid !== buyerIdOffer) {
         "OFFER_ORDER",
         offerId,
         "retrait",
-        0,
         offer.color_name ?? null,
         offer.color_id ?? null,
       ]

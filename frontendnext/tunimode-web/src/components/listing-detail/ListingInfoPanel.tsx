@@ -3,8 +3,6 @@ import React from "react";
 type ListingInfoPanelProps = {
   title: string;
   price: number;
-  deliveryPrice: number;
-  deliveryAvailable: boolean;
   reference: string;
   condition: string;
   sizes: string;
@@ -20,8 +18,6 @@ type ListingInfoPanelProps = {
 export default function ListingInfoPanel({
   title,
   price,
-  deliveryPrice,
-  deliveryAvailable,
   reference,
   condition,
   sizes,
@@ -33,19 +29,10 @@ export default function ListingInfoPanel({
   showFullDescription,
   onToggleDescription,
 }: ListingInfoPanelProps) {
-  const deliveryLabel = deliveryAvailable
-    ? deliveryPrice === 0
-      ? "Free delivery"
-      : `${deliveryPrice} DT`
-    : "Livraison indisponible";
-
   return (
     <>
       <h1 className="text-2xl font-semibold">{title}</h1>
       <p className="text-[#660033] font-semibold text-2xl">{price} DT</p>
-      <p className="text-sm text-gray-600">
-        Prix livraison : <span className="font-medium">{deliveryLabel}</span>
-      </p>
 
       <div className="bg-gray-60 rounded-xl p-5  border border-gray-200 space-y-2 text-sm">
         <p className="flex justify-between">
