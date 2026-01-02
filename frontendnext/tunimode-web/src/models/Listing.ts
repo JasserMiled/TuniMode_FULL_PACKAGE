@@ -33,6 +33,8 @@ export interface Listing {
   deliveryAvailable: boolean;
   pickupOnSite: boolean;
   acceptOffers?: boolean;
+  shippingPrice?: number | null;
+  freeShippingThreshold?: number | null;
 
   categoryName: string | null;
   sellerName: string | null;

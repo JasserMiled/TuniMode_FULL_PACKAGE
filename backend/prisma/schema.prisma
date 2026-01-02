@@ -11,8 +11,20 @@ model User {
   id           Int           @id @default(autoincrement())
   clientOrders Order[]       @relation("OrderClient")
   sellerOrders SellerOrder[] @relation("SellerOrderSeller")
+  sellerProfile Seller?      @relation("SellerUser")
 
   @@map("users")
+}
+
+model Seller {
+  id                   Int      @id @default(autoincrement())
+  userId               Int      @unique @map("user_id")
+  shopName             String?  @map("shop_name")
+  shippingPrice        Decimal  @default(0) @map("shipping_price")
+  freeShippingThreshold Decimal? @map("free_shipping_threshold")
+  user                 User     @relation("SellerUser", fields: [userId], references: [id])
+
+  @@map("sellers")
 }
 
 model Offer {
@@ -22,11 +34,38 @@ model Offer {
   @@map("offers")
 }
 
+model Listing {
+  id              Int             @id @default(autoincrement())
+  sellerId        Int             @map("seller_id")
+  price           Decimal
+  shippingEnabled Boolean         @default(false) @map("delivery_available")
+  variants        ListingVariant[]
+
+  @@map("listings")
+}
+
 model ListingVariant {
   id         Int         @id @default(autoincrement())
+  listingId  Int         @map("listing_id")
+  listing    Listing     @relation(fields: [listingId], references: [id])
   orderItems OrderItem[]
+  cartItems  CartItem[]
 
   @@map("listing_variants")
+}
+
+model CartItem {
+  id        Int            @id @default(autoincrement())
+  userId    Int            @map("user_id")
+  variantId Int            @map("variant_id")
+  sellerId  Int            @map("seller_id")
+  quantity  Int
+  price     Decimal
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @default(now()) @map("updated_at")
+  variant   ListingVariant @relation(fields: [variantId], references: [id])
+
+  @@map("cart_items")
 }
 
 model Order {

@@ -410,9 +410,12 @@ router.get("/:id", async (req, res) => {
       `
       SELECT
         l.*,
-        u.phone AS seller_phone
+        u.phone AS seller_phone,
+        s.shipping_price,
+        s.free_shipping_threshold
       FROM listings l
       JOIN users u ON u.id = l.seller_id
+      LEFT JOIN sellers s ON s.user_id = l.seller_id
       WHERE l.id = $1
       `,
       [req.params.id]
@@ -491,6 +494,12 @@ router.get("/:id", async (req, res) => {
     // 6️⃣ Réponse finale
     res.json({
       ...listingWithColors,
+      shipping_price:
+        listing.shipping_price ?? listingWithColors.shipping_price ?? null,
+      free_shipping_threshold:
+        listing.free_shipping_threshold ??
+        listingWithColors.free_shipping_threshold ??
+        null,
       seller_phone: listing.seller_phone,
       variants: variantsWithImages, // ✅ AJOUT CRUCIAL
     });
