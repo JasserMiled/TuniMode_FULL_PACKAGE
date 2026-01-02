@@ -14,6 +14,10 @@ type DeliverySectionProps = {
   selected: boolean;
   deliveryState: DeliveryState;
   deliveryError: string | null;
+  sellerLabel?: string;
+  shippingPrice: number;
+  freeShippingThreshold: number | null;
+  sellerSubtotal: number;
   hasProfileContact: boolean;
   profileAddress?: string | null;
   profilePhone?: string | null;
@@ -25,6 +29,10 @@ const DeliverySection = ({
   selected,
   deliveryState,
   deliveryError,
+  sellerLabel,
+  shippingPrice,
+  freeShippingThreshold,
+  sellerSubtotal,
   hasProfileContact,
   profileAddress,
   profilePhone,
@@ -34,6 +42,10 @@ const DeliverySection = ({
 
   const showDeliveryInputs = deliveryState.mode === "livraison";
   const showProfileToggle = hasProfileContact && showDeliveryInputs;
+  const isFreeShipping =
+    freeShippingThreshold !== null && sellerSubtotal >= freeShippingThreshold;
+  const shippingAmount = isFreeShipping ? 0 : shippingPrice;
+  const formattedShippingAmount = shippingAmount.toFixed(2);
 
   const modeOptions = useMemo(() => {
     return options.length > 0 ? options : [{ value: "retrait", label: "Retrait" }];
@@ -55,6 +67,9 @@ const DeliverySection = ({
 
   return (
     <div className="mt-1 space-y-1">
+      {sellerLabel && (
+        <p className="text-sm font-semibold text-gray-700">{sellerLabel}</p>
+      )}
       <label className="block text-sm font-medium text-gray-500">
         Mode de livraison
       </label>
@@ -72,6 +87,18 @@ const DeliverySection = ({
           </option>
         ))}
       </select>
+      <p className="text-sm text-gray-500">
+        {deliveryState.mode === "retrait"
+          ? "Prix de livraison : 0.00 TND (retrait)"
+          : isFreeShipping
+            ? `Livraison gratuite dès ${freeShippingThreshold?.toFixed(2)} TND`
+            : `Prix de livraison : ${formattedShippingAmount} TND`}
+      </p>
+      {freeShippingThreshold !== null && !isFreeShipping && (
+        <p className="text-xs text-gray-400">
+          Livraison gratuite dès {freeShippingThreshold.toFixed(2)} TND
+        </p>
+      )}
 
       {showDeliveryInputs && (
         <div className="space-y-3 rounded-lg border border-primary/20 bg-primary/1 p-3">
