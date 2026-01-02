@@ -206,11 +206,14 @@ const createOrderWithItems = async ({
     const hasShippableItems = bucket.some((entry) =>
       Boolean(entry.variant.shipping_enabled)
     );
-    const shippingPrice = calculateSellerShippingPrice({
-      hasShippableItems,
-      subtotalProducts,
-      sellerSettings: sellerSettingsById.get(sellerId),
-    });
+    const shippingPrice =
+      mode === "livraison"
+        ? calculateSellerShippingPrice({
+            hasShippableItems,
+            subtotalProducts,
+            sellerSettings: sellerSettingsById.get(sellerId),
+          })
+        : 0;
     const totalAmount = Number((subtotalProducts + shippingPrice).toFixed(2));
 
     orderTotal = Number((orderTotal + totalAmount).toFixed(2));

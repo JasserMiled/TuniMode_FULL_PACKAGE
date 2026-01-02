@@ -5,49 +5,8 @@ type CreateOrderFromCartInput = {
   cartItemIds?: number[];
 };
 
-type SellerShippingSettings = {
-  shippingPrice: number;
-  freeShippingThreshold: number | null;
-};
-
 const roundCurrency = (value: number) =>
   Number.isFinite(value) ? Number(value.toFixed(2)) : 0;
-
-const calculateSellerShippingPrice = ({
-  subtotalProducts,
-  hasShippableItems,
-  sellerSettings,
-}: {
-  subtotalProducts: number;
-  hasShippableItems: boolean;
-  sellerSettings: SellerShippingSettings;
-}) => {
-  /**
-   * Shipping is charged once per seller.
-   * - Never charge shipping if all items are non-shippable.
-   * - Free shipping applies when subtotal reaches the seller threshold.
-   */
-  if (!hasShippableItems) return 0;
-
-  if (
-    sellerSettings.freeShippingThreshold !== null &&
-    subtotalProducts >= sellerSettings.freeShippingThreshold
-  ) {
-    return 0;
-  }
-
-  return Math.max(0, sellerSettings.shippingPrice);
-};
-
-const normalizeSellerShippingSettings = (
-  row: { shippingPrice?: Prisma.Decimal | null; freeShippingThreshold?: Prisma.Decimal | null } | null
-): SellerShippingSettings => ({
-  shippingPrice: roundCurrency(Number(row?.shippingPrice ?? 0)),
-  freeShippingThreshold:
-    row?.freeShippingThreshold === null || row?.freeShippingThreshold === undefined
-      ? null
-      : roundCurrency(Number(row.freeShippingThreshold)),
-});
 
 export const createOrderFromCart = async (
   prisma: PrismaClient,
@@ -72,25 +31,6 @@ export const createOrderFromCart = async (
       throw new Error("Aucun article sélectionné");
     }
 
-    const sellerIds = Array.from(
-      new Set(cartItems.map((item) => item.variant.listing.sellerId))
-    );
-
-    const sellerRows = await tx.seller.findMany({
-      where: { userId: { in: sellerIds } },
-      select: { userId: true, shippingPrice: true, freeShippingThreshold: true },
-    });
-
-    const sellerSettingsByUserId = new Map(
-      sellerRows.map((row) => [
-        row.userId,
-        normalizeSellerShippingSettings({
-          shippingPrice: row.shippingPrice,
-          freeShippingThreshold: row.freeShippingThreshold,
-        }),
-      ])
-    );
-
     const sellerBuckets = new Map<number, typeof cartItems>();
     for (const item of cartItems) {
       const sellerId = item.variant.listing.sellerId;
@@ -108,19 +48,7 @@ export const createOrderFromCart = async (
           )
         );
 
-        const hasShippableItems = items.some(
-          (item) => item.variant.listing.shippingEnabled
-        );
-
-        const sellerSettings =
-          sellerSettingsByUserId.get(sellerId) ??
-          normalizeSellerShippingSettings(null);
-
-        const shippingPrice = calculateSellerShippingPrice({
-          subtotalProducts,
-          hasShippableItems,
-          sellerSettings,
-        });
+        const shippingPrice = 0;
 
         const totalAmount = roundCurrency(subtotalProducts + shippingPrice);
 
