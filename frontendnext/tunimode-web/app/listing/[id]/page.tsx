@@ -269,6 +269,9 @@ export default function ListingDetailPage() {
               description={safeDescription}
               hasDescription={Boolean(listing.description)}
               showFullDescription={showFullDescription}
+              shippingEnabled={listing.deliveryAvailable}
+              shippingPrice={listing.shippingPrice ?? null}
+              freeShippingThreshold={listing.freeShippingThreshold ?? null}
               onToggleDescription={() => setShowFullDescription((value) => !value)}
             />
 

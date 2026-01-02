@@ -110,6 +110,7 @@ router.post("/", authRequired, requireRole("client"), validate(orderCreateSchema
              l.id AS listing_id,
              l.seller_id,
              l.price,
+             l.delivery_available AS shipping_enabled,
              l.title,
              l.reference_code,
              l.status

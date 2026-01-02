@@ -299,6 +299,7 @@ const checkoutClassic = async ({
              l.title,
              l.reference_code,
              l.price,
+             l.delivery_available AS shipping_enabled,
              l.status
       FROM listing_variants lv
       LEFT JOIN colors c ON c.id = lv.color_id

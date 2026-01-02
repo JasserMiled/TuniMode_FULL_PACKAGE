@@ -1,17 +1,59 @@
 const db = require("../db");
-const config = require("../config");
 const { generateOrderReference } = require("./orderReferenceService");
-
-const DEFAULT_SHIPPING_PRICE = Math.max(
-  0,
-  Number(config.shipping?.defaultPrice ?? 0)
-);
 
 const normalizeDeliveryMode = (value) =>
   value === "livraison" ? "livraison" : "retrait";
 
-const calculateShippingPrice = (mode) =>
-  mode === "livraison" ? DEFAULT_SHIPPING_PRICE : 0;
+const normalizeCurrency = (value) => {
+  if (value === null || value === undefined) return null;
+  const numeric = Number(value);
+  return Number.isFinite(numeric) ? Number(numeric.toFixed(2)) : null;
+};
+
+const fetchSellerShippingSettings = async (sellerIds, client) => {
+  if (!Array.isArray(sellerIds) || sellerIds.length === 0) {
+    return new Map();
+  }
+
+  const { rows } = await client.query(
+    `
+    SELECT user_id,
+           shipping_price,
+           free_shipping_threshold
+    FROM sellers
+    WHERE user_id = ANY($1)
+    `,
+    [sellerIds]
+  );
+
+  return new Map(
+    rows.map((row) => [
+      Number(row.user_id),
+      {
+        shippingPrice: Math.max(0, Number(row.shipping_price ?? 0)),
+        freeShippingThreshold: normalizeCurrency(row.free_shipping_threshold),
+      },
+    ])
+  );
+};
+
+const calculateSellerShippingPrice = ({
+  hasShippableItems,
+  subtotalProducts,
+  sellerSettings,
+}) => {
+  // Shipping is charged once per seller based on shippable items only.
+  // - No shippable items => no shipping fee.
+  // - Free shipping applies once the seller threshold is reached.
+  if (!hasShippableItems) return 0;
+
+  const freeThreshold = sellerSettings?.freeShippingThreshold ?? null;
+  if (freeThreshold !== null && subtotalProducts >= freeThreshold) {
+    return 0;
+  }
+
+  return Math.max(0, Number(sellerSettings?.shippingPrice ?? 0));
+};
 
 const buildItemPayload = ({ item, variant, unitPriceOverride }) => ({
   variantId: Number(variant.variant_id),
@@ -36,7 +78,7 @@ const buildItemPayload = ({ item, variant, unitPriceOverride }) => ({
 
 const resolveSellerDelivery = ({
   sellerId,
-  items,
+  entries,
   deliveryModes,
   deliveryAddresses,
   deliveryPhones,
@@ -45,9 +87,18 @@ const resolveSellerDelivery = ({
   let address = null;
   let phone = null;
 
-  for (const item of items) {
-    const variantId = Number(item.variant_id);
+  for (const entry of entries) {
+    const variantId = Number(entry.item.variant_id);
+    const isShippable = Boolean(entry.variant.shipping_enabled);
     const itemMode = normalizeDeliveryMode(deliveryModes?.[variantId]);
+    if (!isShippable && itemMode === "livraison") {
+      const error = new Error(
+        "Cet article ne peut pas être expédié. Sélectionnez le retrait."
+      );
+      error.status = 400;
+      throw error;
+    }
+
     if (mode === "retrait") {
       mode = itemMode;
     } else if (itemMode !== mode) {
@@ -123,16 +174,19 @@ const createOrderWithItems = async ({
 
   const sellerPayloads = [];
   let orderTotal = 0;
+  const sellerSettingsById = await fetchSellerShippingSettings(
+    Array.from(sellerBuckets.keys()),
+    client
+  );
 
   for (const [sellerId, bucket] of sellerBuckets.entries()) {
     const { mode, address, phone } = resolveSellerDelivery({
       sellerId,
-      items: bucket.map((entry) => entry.item),
+      entries: bucket,
       deliveryModes,
       deliveryAddresses,
       deliveryPhones,
     });
-    const shippingPrice = calculateShippingPrice(mode);
     const orderItems = bucket.map((entry) => {
       const variantId = Number(entry.item.variant_id);
       return buildItemPayload({
@@ -146,6 +200,14 @@ const createOrderWithItems = async ({
         .reduce((sum, orderItem) => sum + orderItem.totalPrice, 0)
         .toFixed(2)
     );
+    const hasShippableItems = bucket.some((entry) =>
+      Boolean(entry.variant.shipping_enabled)
+    );
+    const shippingPrice = calculateSellerShippingPrice({
+      hasShippableItems,
+      subtotalProducts,
+      sellerSettings: sellerSettingsById.get(sellerId),
+    });
     const totalAmount = Number((subtotalProducts + shippingPrice).toFixed(2));
 
     orderTotal = Number((orderTotal + totalAmount).toFixed(2));
@@ -242,7 +304,6 @@ const createOrderWithItems = async ({
 };
 
 module.exports = {
-  calculateShippingPrice,
   createOrderWithItems,
   normalizeDeliveryMode,
 };

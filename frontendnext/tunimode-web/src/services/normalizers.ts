@@ -292,6 +292,12 @@ export const normalizeListing = (listing: ListingLike): Listing => {
     pickupOnSite: listing.pickupOnSite ?? listing.pickup_on_site ?? true,
 
     acceptOffers: Boolean(listing.acceptOffers ?? listing.accept_offers ?? false),
+    shippingPrice: parseOptionalNumber(
+      listing.shippingPrice ?? listing.shipping_price
+    ),
+    freeShippingThreshold: parseOptionalNumber(
+      listing.freeShippingThreshold ?? listing.free_shipping_threshold
+    ),
 
     categoryName:
       listing.categoryName ??

@@ -12,6 +12,9 @@ type ListingInfoPanelProps = {
   description: string;
   hasDescription: boolean;
   showFullDescription: boolean;
+  shippingEnabled: boolean;
+  shippingPrice: number | null;
+  freeShippingThreshold: number | null;
   onToggleDescription: () => void;
 };
 
@@ -27,8 +30,14 @@ export default function ListingInfoPanel({
   description,
   hasDescription,
   showFullDescription,
+  shippingEnabled,
+  shippingPrice,
+  freeShippingThreshold,
   onToggleDescription,
 }: ListingInfoPanelProps) {
+  const resolvedShippingPrice =
+    shippingPrice !== null && shippingPrice !== undefined ? shippingPrice : 0;
+
   return (
     <>
       <h1 className="text-2xl font-semibold">{title}</h1>
@@ -59,6 +68,21 @@ export default function ListingInfoPanel({
           <span>Ville</span>
           <span>{city || "—"}</span>
         </p>
+        {shippingEnabled && (
+          <>
+            <p className="flex justify-between">
+              <span>Livraison</span>
+              <span>{resolvedShippingPrice} DT</span>
+            </p>
+            {freeShippingThreshold !== null &&
+              freeShippingThreshold !== undefined && (
+                <p className="flex justify-between text-xs text-neutral-500">
+                  <span>Livraison gratuite dès</span>
+                  <span>{freeShippingThreshold} DT</span>
+                </p>
+              )}
+          </>
+        )}
       </div>
 
       <div>
