@@ -18,9 +18,9 @@ export type CartItemSelection = {
 };
 
 export type CartItemDelivery = {
-  get: (variantId: number) => DeliveryState;
-  update: (variantId: number, partial: Partial<DeliveryState>) => void;
-  getError: (variantId: number) => string | null;
+  get: (sellerId: number) => DeliveryState;
+  update: (sellerId: number, partial: Partial<DeliveryState>) => void;
+  getError: (sellerId: number) => string | null;
 };
 
 export type CartItemOffers = {
@@ -42,6 +42,11 @@ type CartItemProps = {
   profileAddress?: string | null;
   profilePhone?: string | null;
   hasProfileContact: boolean;
+  showDeliverySection: boolean;
+  sellerLabel?: string;
+  shippingPrice: number;
+  freeShippingThreshold: number | null;
+  sellerSubtotal: number;
   onRemove: (variantId: number) => void;
   onUpdateQuantity: (variantId: number, quantity: number) => void;
 };
@@ -55,6 +60,11 @@ const CartItem = ({
   profileAddress,
   profilePhone,
   hasProfileContact,
+  showDeliverySection,
+  sellerLabel,
+  shippingPrice,
+  freeShippingThreshold,
+  sellerSubtotal,
   onRemove,
   onUpdateQuantity,
 }: CartItemProps) => {
@@ -62,8 +72,8 @@ const CartItem = ({
     useCartItem(item);
 
   const isSelected = selection.isSelected(item.variantId);
-  const deliveryState = delivery.get(item.variantId);
-  const deliveryError = delivery.getError(item.variantId);
+  const deliveryState = delivery.get(item.sellerId);
+  const deliveryError = delivery.getError(item.sellerId);
 
   const offerState = offers.getOfferState(item.variantId);
   const offerInput = offers.offerInputs[item.variantId] ?? "";
@@ -186,18 +196,33 @@ const CartItem = ({
               {variantSize && <span>Taille : {variantSize}</span>}
             </div>
           )}
-          <DeliverySection
-            options={deliveryOptions}
-            selected={isSelected}
-            deliveryState={deliveryState}
-            deliveryError={deliveryError}
-            hasProfileContact={hasProfileContact}
-            profileAddress={profileAddress}
-            profilePhone={profilePhone}
-            onUpdateDelivery={(partial) =>
-              delivery.update(item.variantId, partial)
-            }
-          />
+          {showDeliverySection ? (
+            <DeliverySection
+              options={deliveryOptions}
+              selected={isSelected}
+              deliveryState={deliveryState}
+              deliveryError={deliveryError}
+              sellerLabel={sellerLabel}
+              shippingPrice={shippingPrice}
+              freeShippingThreshold={freeShippingThreshold}
+              sellerSubtotal={sellerSubtotal}
+              hasProfileContact={hasProfileContact}
+              profileAddress={profileAddress}
+              profilePhone={profilePhone}
+              onUpdateDelivery={(partial) =>
+                delivery.update(item.sellerId, partial)
+              }
+            />
+          ) : (
+            <p className="mt-2 text-sm text-gray-500">
+              Mode de livraison du vendeur :{" "}
+              {deliveryState.mode
+                ? deliveryState.mode === "livraison"
+                  ? "Livraison"
+                  : "Retrait"
+                : "Non sélectionné"}
+            </p>
+          )}
         </div>
         <div className="flex flex-col items-end gap-2">
 

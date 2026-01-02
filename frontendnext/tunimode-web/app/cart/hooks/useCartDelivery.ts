@@ -16,17 +16,17 @@ const emptyDeliveryState: DeliveryState = {
 };
 
 export const useCartDelivery = () => {
-  const [deliveries, setDeliveries] = useState<
-    Record<number, DeliveryState>
-  >({});
+  const [deliveries, setDeliveries] = useState<Record<number, DeliveryState>>(
+    {}
+  );
 
   const update = useCallback(
-    (variantId: number, partial: Partial<DeliveryState>) => {
+    (sellerId: number, partial: Partial<DeliveryState>) => {
       setDeliveries((prev) => {
-        const current = prev[variantId] ?? emptyDeliveryState;
+        const current = prev[sellerId] ?? emptyDeliveryState;
         return {
           ...prev,
-          [variantId]: {
+          [sellerId]: {
             ...current,
             ...partial,
           },
@@ -37,15 +37,15 @@ export const useCartDelivery = () => {
   );
 
   const get = useCallback(
-    (variantId: number): DeliveryState => {
-      return deliveries[variantId] ?? emptyDeliveryState;
+    (sellerId: number): DeliveryState => {
+      return deliveries[sellerId] ?? emptyDeliveryState;
     },
     [deliveries]
   );
 
   const getError = useCallback(
-    (variantId: number) => {
-      const delivery = get(variantId);
+    (sellerId: number) => {
+      const delivery = get(sellerId);
       return getDeliveryError(delivery);
     },
     [get]
