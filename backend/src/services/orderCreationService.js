@@ -1,5 +1,8 @@
 const db = require("../db");
-const { generateOrderReference } = require("./orderReferenceService");
+const {
+  generateOrderReference,
+  generateSellerOrderReference,
+} = require("./orderReferenceService");
 
 const normalizeDeliveryMode = (value) =>
   value === "livraison" ? "livraison" : "retrait";
@@ -232,21 +235,43 @@ const createOrderWithItems = async ({
     [clientId, orderTotal]
   );
   const order = orderRes.rows[0];
+  const orderReference = generateOrderReference({
+    orderId: order.id,
+    createdAt: order.created_at,
+  });
+  const updatedOrderRes = await client.query(
+    `
+    UPDATE orders
+    SET reference = $1
+    WHERE id = $2
+    RETURNING *
+    `,
+    [orderReference, order.id]
+  );
+  const updatedOrder = updatedOrderRes.rows[0];
 
   const sellerOrders = [];
+  const sortedSellerPayloads = [...sellerPayloads].sort(
+    (a, b) => a.sellerId - b.sellerId
+  );
 
-  for (const payload of sellerPayloads) {
+  for (const [index, payload] of sortedSellerPayloads.entries()) {
+    const sellerReference = generateSellerOrderReference({
+      orderReference,
+      sequence: index + 1,
+    });
     const sellerOrderRes = await client.query(
       `
       INSERT INTO seller_orders
-      (order_id, seller_user_id, offer_id, order_type, shipping_price, subtotal_products, total_amount,
+      (order_id, seller_user_id, reference, offer_id, order_type, shipping_price, subtotal_products, total_amount,
        status, reception_mode, shipping_address, phone)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,'pending',$8,$9,$10)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'pending',$9,$10,$11)
       RETURNING *
       `,
       [
-        order.id,
+        updatedOrder.id,
         payload.sellerId,
+        sellerReference,
         offerId,
         orderType,
         payload.shippingPrice,
@@ -259,23 +284,6 @@ const createOrderWithItems = async ({
     );
 
     const sellerOrder = sellerOrderRes.rows[0];
-    const reference = generateOrderReference({
-      orderId: sellerOrder.id,
-      sellerId: payload.sellerId,
-      clientId,
-      createdAt: sellerOrder.created_at,
-    });
-
-    const updatedSellerOrderRes = await client.query(
-      `
-      UPDATE seller_orders
-      SET reference = $1
-      WHERE id = $2
-      RETURNING *
-      `,
-      [reference, sellerOrder.id]
-    );
-    const updatedSellerOrder = updatedSellerOrderRes.rows[0];
 
     for (const item of payload.items) {
       await client.query(
@@ -295,12 +303,12 @@ const createOrderWithItems = async ({
     }
 
     sellerOrders.push({
-      ...updatedSellerOrder,
+      ...sellerOrder,
       items: payload.items,
     });
   }
 
-  return { order, sellerOrders };
+  return { order: updatedOrder, sellerOrders };
 };
 
 module.exports = {
