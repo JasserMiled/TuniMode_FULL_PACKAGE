@@ -17,19 +17,13 @@ import { Pagination } from "./components/Pagination";
 import { SellerOrdersFilters } from "./components/SellerOrdersFilters";
 import { ClientOrdersFilters } from "./components/ClientOrdersFilters";
 import { OffersFilters } from "./components/OffersFilters";
-import { getOrderStatusLabel, getOrderStatusColor } from "@/src/utils/orderStatus";
+import { getOrderStatusLabel } from "@/src/utils/orderStatus";
 import {
   getOfferStatusLabel,
   getOfferStatusColor,
 } from "./utils/offerStatus";
 import { formatAmount, formatOrderDate } from "./utils/formatters";
 
-import { Listing } from "@/src/models/Listing";
-import { useQueries } from "@tanstack/react-query";
-import {
-  listingDetailQueryOptions,
-} from "@/src/services/queries";
-import { queryKeys } from "@/src/services/queryKeys";
 
 const PAGE_SIZE = 10;
 
@@ -61,35 +55,6 @@ const [counterValues, setCounterValues] = useState<Record<number, string>>({});
     () => [...sellerOrders, ...clientOrders],
     [sellerOrders, clientOrders]
   );
-
-  /* ---------------- LISTINGS ---------------- */
-
-  const listingIds = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          ordersByOffer
-            .map((o) => o.listingId)
-            .filter((id): id is number => Boolean(id))
-        )
-      ),
-    [ordersByOffer]
-  );
-
-  const listingQueries = useQueries({
-    queries: listingIds.map((id) => ({
-      ...listingDetailQueryOptions(id),
-      queryKey: queryKeys.listing(id),
-    })),
-  });
-
-  const listingsMap = useMemo(() => {
-    const map: Record<number, Listing | null> = {};
-    listingQueries.forEach((q, i) => {
-      map[listingIds[i]] = (q.data as Listing) ?? null;
-    });
-    return map;
-  }, [listingQueries, listingIds]);
 
   /* ---------------- FILTERS & SORT ---------------- */
 
@@ -230,13 +195,9 @@ const [counterValues, setCounterValues] = useState<Record<number, string>>({});
     )}
             <OrdersList
               orders={ordersPagination.paginated}
-              listingsMap={listingsMap}
-              isSellerView={isSellerView}
               statusLabel={getOrderStatusLabel}
-              statusColor={getOrderStatusColor}
               formatAmount={formatAmount}
               formatOrderDate={formatOrderDate}
-              refetchOrders={refetchOrders}
             />
 
             <Pagination
