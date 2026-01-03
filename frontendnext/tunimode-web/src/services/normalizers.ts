@@ -350,6 +350,10 @@ export type OrderLike = Partial<Order> & {
   items?: Array<{
     variant_id?: number;
     listing_id?: number;
+    listing_title?: string | null;
+    listing_reference_code?: string | null;
+    listingTitle?: string | null;
+    listingReferenceCode?: string | null;
     quantity?: number;
     unit_price?: number;
     total_price?: number;
@@ -364,6 +368,18 @@ export const normalizeOrder = (order: OrderLike): Order => {
     order.items?.map((item) => ({
       variantId: toNumberOr(item.variant_id, 0) ?? 0,
       listingId: toNumberOr(item.listing_id, 0) ?? 0,
+      listingTitle:
+        item.listingTitle ??
+        item.listing_title ??
+        order.listingTitle ??
+        order.listing_title ??
+        "Annonce supprimée",
+      listingReferenceCode:
+        item.listingReferenceCode ??
+        item.listing_reference_code ??
+        order.listingReferenceCode ??
+        order.listing_reference_code ??
+        null,
       quantity: toNumberOr(item.quantity, 0) ?? 0,
       unitPrice: toNumberOr(item.unit_price, 0) ?? 0,
       totalPrice: toNumberOr(item.total_price, 0) ?? 0,
