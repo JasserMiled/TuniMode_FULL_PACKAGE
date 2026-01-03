@@ -1,6 +1,10 @@
 const express = require("express");
 const { z } = require("zod");
 const { validate } = require("../middleware/validation");
+const { authRequired, requireRole } = require("../middleware/auth");
+const db = require("../db");
+const { parsePaginationParams } = require("../utils/pagination");
+const { updateOrderStatus } = require("../services/orderService");
 const { InMemoryOrderRepository } = require("../services/orderRepository");
 const { OrderService } = require("../services/orderWorkflowService");
 
@@ -25,6 +29,97 @@ const transitionSchema = z.object({
   actor: z.enum(["seller", "buyer"]),
 });
 
+const statusUpdateSchema = z.object({
+  status: z.string().min(1),
+});
+
+const buildOrdersQuery = ({ filter }) => `
+  SELECT
+    so.id,
+    so.order_id,
+    so.seller_user_id AS seller_id,
+    o.client_user_id AS client_id,
+    o.reference AS order_reference,
+    so.order_type,
+    so.shipping_price,
+    so.subtotal_products,
+    so.total_amount,
+    so.status,
+    so.reception_mode,
+    so.shipping_address,
+    so.phone,
+    so.offer_id,
+    o.created_at,
+    COALESCE(
+      seller_profile.shop_name,
+      NULLIF(CONCAT_WS(' ', seller_user.first_name, seller_user.last_name), ''),
+      seller_user.email,
+      CONCAT('Vendeur #', so.seller_user_id)
+    ) AS seller_name,
+    COALESCE(
+      client_profile.profile_name,
+      NULLIF(CONCAT_WS(' ', client_user.first_name, client_user.last_name), ''),
+      client_user.email,
+      CONCAT('Client #', o.client_user_id)
+    ) AS client_name,
+    MIN(l.id) AS listing_id,
+    COALESCE(MIN(l.title), 'Annonce supprimée') AS listing_title,
+    MIN(l.reference_code) AS listing_reference_code,
+    json_agg(
+      json_build_object(
+        'variant_id', oi.variant_id,
+        'listing_id', l.id,
+        'listing_title', COALESCE(l.title, 'Annonce supprimée'),
+        'listing_reference_code', l.reference_code,
+        'quantity', oi.quantity,
+        'unit_price', oi.unit_price,
+        'total_price', oi.total_price,
+        'color',
+          CASE
+            WHEN color.id IS NULL THEN NULL
+            ELSE json_build_object(
+              'id', color.id,
+              'name', color.name,
+              'hex_code', color.hex_code
+            )
+          END,
+        'size', lv.size
+      )
+      ORDER BY oi.id
+    ) AS items
+  FROM seller_orders so
+  JOIN orders o ON o.id = so.order_id
+  JOIN order_items oi ON oi.seller_order_id = so.id
+  JOIN listing_variants lv ON lv.id = oi.variant_id
+  JOIN listings l ON l.id = lv.listing_id
+  LEFT JOIN colors color ON color.id = lv.color_id
+  LEFT JOIN users seller_user ON seller_user.id = so.seller_user_id
+  LEFT JOIN sellers seller_profile ON seller_profile.user_id = so.seller_user_id
+  LEFT JOIN users client_user ON client_user.id = o.client_user_id
+  LEFT JOIN clients client_profile ON client_profile.user_id = o.client_user_id
+  WHERE ${filter}
+  GROUP BY
+    so.id,
+    o.id,
+    seller_profile.shop_name,
+    seller_user.first_name,
+    seller_user.last_name,
+    seller_user.email,
+    client_profile.profile_name,
+    client_user.first_name,
+    client_user.last_name,
+    client_user.email
+  ORDER BY o.created_at DESC, so.id DESC
+  LIMIT $2 OFFSET $3
+`;
+
+const buildOrdersCountQuery = ({ filter }) => `
+  SELECT COUNT(*)::INT AS count
+  FROM seller_orders so
+  JOIN orders o ON o.id = so.order_id
+  WHERE ${filter}
+`;
+
 /* ============================================================
    POST /api/orders
    Example body: {}
@@ -41,6 +136,111 @@ router.post("/", validate(createOrderSchema), (req, res, next) => {
     next(err);
   }
 });
+
+/* ============================================================
+   GET /api/orders/buyer
+   List orders for authenticated client
+============================================================ */
+router.get(
+  "/buyer",
+  authRequired,
+  requireRole("client"),
+  async (req, res) => {
+    try {
+      const { page, limit, offset } = parsePaginationParams(req.query);
+      const filter = "o.client_user_id = $1";
+      const ordersQuery = buildOrdersQuery({ filter });
+      const countQuery = buildOrdersCountQuery({ filter });
+
+      const [ordersRes, countRes] = await Promise.all([
+        db.query(ordersQuery, [req.user.id, limit, offset]),
+        db.query(countQuery, [req.user.id]),
+      ]);
+
+      const total = Number(countRes.rows[0]?.count) || 0;
+
+      res.json({
+        data: ordersRes.rows,
+        total,
+        page,
+        pageSize: limit,
+      });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Erreur serveur" });
+    }
+  }
+);
+
+/* ============================================================
+   GET /api/orders/me/seller
+   List orders for authenticated seller
+============================================================ */
+router.get(
+  "/me/seller",
+  authRequired,
+  requireRole("seller"),
+  async (req, res) => {
+    try {
+      const { page, limit, offset } = parsePaginationParams(req.query);
+      const filter = "so.seller_user_id = $1";
+      const ordersQuery = buildOrdersQuery({ filter });
+      const countQuery = buildOrdersCountQuery({ filter });
+
+      const [ordersRes, countRes] = await Promise.all([
+        db.query(ordersQuery, [req.user.id, limit, offset]),
+        db.query(countQuery, [req.user.id]),
+      ]);
+
+      const total = Number(countRes.rows[0]?.count) || 0;
+
+      res.json({
+        data: ordersRes.rows,
+        total,
+        page,
+        pageSize: limit,
+      });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Erreur serveur" });
+    }
+  }
+);
+
+/* ============================================================
+   PATCH /api/orders/:id/status
+============================================================ */
+router.patch(
+  "/:id/status",
+  authRequired,
+  requireRole("client", "seller"),
+  validate(statusUpdateSchema),
+  async (req, res) => {
+    try {
+      const orderId = Number(req.params.id);
+      if (!Number.isInteger(orderId) || orderId <= 0) {
+        return res
+          .status(400)
+          .json({ message: "Order id must be a positive integer." });
+      }
+
+      const order = await updateOrderStatus({
+        orderId,
+        nextStatus: req.body.status,
+        role: req.user.role,
+        userId: req.user.id,
+      });
+
+      res.json(order);
+    } catch (err) {
+      if (err?.status) {
+        return res.status(err.status).json({ message: err.message });
+      }
+      console.error(err);
+      res.status(500).json({ message: "Erreur serveur" });
+    }
+  }
+);
 
 /* ============================================================
    POST /api/orders/:id/transition
