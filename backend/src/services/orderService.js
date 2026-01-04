@@ -77,13 +77,27 @@ const normalizeRole = (role) => {
 };
 
 const ensureParticipant = ({ order, role, userId }) => {
-  if (role === "buyer" && order.client_user_id !== userId) {
+  const normalizedUserId = Number(userId);
+  const normalizedClientId = Number(order.client_user_id);
+  const normalizedSellerId = Number(order.seller_user_id);
+
+  if (
+    role === "buyer" &&
+    (!Number.isFinite(normalizedClientId) ||
+      !Number.isFinite(normalizedUserId) ||
+      normalizedClientId !== normalizedUserId)
+  ) {
     const error = new Error("Accès refusé");
     error.status = 403;
     throw error;
   }
 
-  if (role === "seller" && order.seller_user_id !== userId) {
+  if (
+    role === "seller" &&
+    (!Number.isFinite(normalizedSellerId) ||
+      !Number.isFinite(normalizedUserId) ||
+      normalizedSellerId !== normalizedUserId)
+  ) {
     const error = new Error("Accès refusé");
     error.status = 403;
     throw error;
