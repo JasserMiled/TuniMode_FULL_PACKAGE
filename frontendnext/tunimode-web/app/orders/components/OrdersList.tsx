@@ -322,6 +322,23 @@ export function OrdersList({
                           <div className="text-xs text-neutral-500">
                             Actions pour {order.listingTitle}
                           </div>
+                          {order.receptionMode === "livraison" && (
+                            <details className="mt-2 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-600">
+                              <summary className="cursor-pointer font-medium text-neutral-700">
+                                Livraison
+                              </summary>
+                              <div className="mt-2 space-y-1">
+                                <div>
+                                  <span className="font-medium">Adresse :</span>{" "}
+                                  {order.shippingAddress || "—"}
+                                </div>
+                                <div>
+                                  <span className="font-medium">Téléphone :</span>{" "}
+                                  {order.phone || "—"}
+                                </div>
+                              </div>
+                            </details>
+                          )}
                           <SellerOrderActions
                             order={order}
                             onStopPropagation={stopPropagation}
