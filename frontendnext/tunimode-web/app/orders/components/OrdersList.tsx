@@ -1,10 +1,15 @@
-import { type SyntheticEvent } from "react";
-import Link from "next/link";
+import { type SyntheticEvent, useMemo, useState } from "react";
 import { Order, OrderItem } from "@/src/models/Order";
 import { Listing } from "@/src/models/Listing";
 import ListingCard from "@/src/components/ListingCard";
 import SellerOrderActions from "@/src/orders/components/OrderActions/SellerOrderActions";
 import UserRatingLink from "@/src/components/UserRatingLink";
+import { useAuth } from "@/src/context/AuthContext";
+import { reviewsClient } from "@/src/services/reviewsClient";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
+import { orderReviewsQueryOptions } from "@/src/services/queries";
+import { queryKeys } from "@/src/services/queryKeys";
+import { Review } from "@/src/models/Review";
 
 type Props = {
   orders: Order[];
@@ -235,8 +240,93 @@ export function OrdersList({
   isSellerView = false,
   refetchOrders,
 }: Props) {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
   const groupedOrders = buildOrderGroups(orders, isSellerView);
   const stopPropagation = (event: SyntheticEvent) => event.stopPropagation();
+  const [reviewModalOrder, setReviewModalOrder] = useState<Order | null>(null);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [localReviewedOrders, setLocalReviewedOrders] = useState<number[]>([]);
+
+  const extractError = (error: unknown) =>
+    error instanceof Error ? error.message : "Une erreur est survenue";
+
+  const orderIds = useMemo(
+    () => Array.from(new Set(orders.map((order) => order.id))),
+    [orders]
+  );
+
+  const reviewQueries = useQueries({
+    queries: orderIds.map((orderId) => ({
+      ...orderReviewsQueryOptions(orderId),
+      enabled: Boolean(user && orderId),
+    })),
+  });
+
+  const reviewedByOrderId = useMemo(() => {
+    const lookup = new Map<number, boolean>();
+    orderIds.forEach((orderId, index) => {
+      const query = reviewQueries[index];
+      const reviews = (query?.data ?? []) as Review[];
+      const hasReviewed = Boolean(
+        user && reviews.some((review) => review.reviewerId === user.id)
+      );
+      lookup.set(orderId, hasReviewed);
+    });
+    return lookup;
+  }, [orderIds, reviewQueries, user]);
+
+  const isOrderReviewed = (orderId: number) =>
+    localReviewedOrders.includes(orderId) || Boolean(reviewedByOrderId.get(orderId));
+
+  const closeReviewModal = () => {
+    setReviewModalOrder(null);
+    setReviewComment("");
+    setReviewRating(5);
+    setReviewError(null);
+  };
+
+  const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!reviewModalOrder || !user) return;
+
+    const normalizedRating = Math.min(5, Math.max(1, Math.round(reviewRating)));
+    const isClient = user.role === "client";
+    const targetType = isClient ? "SELLER" : "CLIENT";
+    const targetId = isClient ? reviewModalOrder.sellerId : reviewModalOrder.clientId;
+
+    if (!targetId) {
+      setReviewError("Impossible de déterminer la cible de l’évaluation");
+      return;
+    }
+
+    setIsSubmittingReview(true);
+    setReviewError(null);
+
+    try {
+      await reviewsClient.submitReview({
+        orderId: reviewModalOrder.id,
+        rating: normalizedRating,
+        comment: reviewComment.trim() || undefined,
+        targetType,
+        targetId,
+      });
+      setLocalReviewedOrders((prev) =>
+        prev.includes(reviewModalOrder.id) ? prev : [...prev, reviewModalOrder.id]
+      );
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.orderReviews(reviewModalOrder.id),
+      });
+      closeReviewModal();
+    } catch (error) {
+      setReviewError(extractError(error));
+    } finally {
+      setIsSubmittingReview(false);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -288,12 +378,19 @@ export function OrdersList({
                     {vendor.orders[0] &&
                       eligibleForReviewStatuses.has(vendor.orders[0].status) && (
                         <span onClick={stopPropagation}>
-                          <Link
-                            href={`/orders/${vendor.orders[0].id}`}
-                            className="inline-flex items-center rounded-full border border-blue-200 px-3 py-1 text-xs font-semibold text-blue-700 hover:border-blue-300 hover:text-blue-800"
-                          >
-                            {getReviewActionLabel(isSellerView)}
-                          </Link>
+                          {isOrderReviewed(vendor.orders[0].id) ? (
+                            <span className="inline-flex items-center rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
+                              Commande Evalué
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setReviewModalOrder(vendor.orders[0])}
+                              className="inline-flex items-center rounded-full border border-blue-200 px-3 py-1 text-xs font-semibold text-blue-700 hover:border-blue-300 hover:text-blue-800"
+                            >
+                              {getReviewActionLabel(isSellerView)}
+                            </button>
+                          )}
                         </span>
                       )}
                   </div>
@@ -380,6 +477,82 @@ export function OrdersList({
           </div>
         </details>
       ))}
+      {reviewModalOrder && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
+          role="dialog"
+          aria-modal="true"
+          onClick={closeReviewModal}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-lg"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-semibold text-neutral-900">
+                  {getReviewActionLabel(isSellerView)}
+                </h2>
+                <p className="text-sm text-neutral-500">
+                  Commande #{reviewModalOrder.orderReference ?? reviewModalOrder.id}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeReviewModal}
+                className="text-neutral-400 hover:text-neutral-600"
+                aria-label="Fermer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={submitReview} className="mt-4 space-y-3">
+              <select
+                value={reviewRating}
+                onChange={(event) => setReviewRating(Number(event.target.value))}
+                className="w-full rounded-lg border px-3 py-2"
+              >
+                {[1, 2, 3, 4, 5].map((rating) => (
+                  <option key={rating} value={rating}>
+                    {rating}
+                  </option>
+                ))}
+              </select>
+
+              <textarea
+                value={reviewComment}
+                onChange={(event) => setReviewComment(event.target.value)}
+                rows={4}
+                className="w-full rounded-lg border px-3 py-2"
+                placeholder="Votre avis"
+                required
+              />
+
+              {reviewError && (
+                <p className="text-sm text-red-600">{reviewError}</p>
+              )}
+
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={closeReviewModal}
+                  className="rounded-lg border px-4 py-2"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmittingReview}
+                  className="rounded-lg bg-blue-600 px-4 py-2 text-white disabled:opacity-60"
+                >
+                  {isSubmittingReview ? "Envoi..." : "Envoyer"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
