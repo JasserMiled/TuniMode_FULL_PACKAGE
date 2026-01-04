@@ -12,9 +12,9 @@ export type OrderStatus =
   | "ready_for_pickup"
   | "picked_up"
   | "completed"
-  | "receipt_refused";
+  | "reception_refused";
 
-export type ActionVariant = "primary" | "danger" | "secondary";
+export type ActionVariant = "primary" | "danger" | "secondary" | "success";
 
 export type Action = {
   id: string;
@@ -33,7 +33,7 @@ const KNOWN_STATUSES: OrderStatus[] = [
   "ready_for_pickup",
   "picked_up",
   "completed",
-  "receipt_refused",
+  "reception_refused",
 ];
 
 export function normalizeStatus(status: string): OrderStatus {
@@ -59,6 +59,16 @@ export function getVisibleActions(order: Order, role: OrderRole): Action[] {
           },
         ];
 
+      case "shipped":
+        return [
+          {
+            id: "confirm_reception",
+            label: "Confirmer la réception",
+            variant: "success",
+            nextStatus: "received",
+          },
+        ];
+
       case "delivered":
         return [
           {
@@ -71,7 +81,7 @@ export function getVisibleActions(order: Order, role: OrderRole): Action[] {
             id: "refuse_reception",
             label: "Refuser la réception",
             variant: "danger",
-            nextStatus: "receipt_refused",
+            nextStatus: "reception_refused",
           },
         ];
 
@@ -138,6 +148,12 @@ export function getVisibleActions(order: Order, role: OrderRole): Action[] {
           nextStatus: "picked_up",
         },
         {
+          id: "ship",
+          label: "Expédier",
+          variant: "secondary",
+          nextStatus: "shipped",
+        },
+        {
           id: "cancel",
           label: "Annuler la commande",
           variant: "danger",
@@ -163,6 +179,12 @@ export function getVisibleActions(order: Order, role: OrderRole): Action[] {
           variant: "primary",
           nextStatus: "delivered",
         },
+        {
+          id: "cancel",
+          label: "Annuler la commande",
+          variant: "danger",
+          nextStatus: "cancelled",
+        },
       ];
 
     case "received":
@@ -173,15 +195,21 @@ export function getVisibleActions(order: Order, role: OrderRole): Action[] {
           variant: "success",
           nextStatus: "completed",
         },
+        {
+          id: "reception_refused",
+          label: "Refus de réception",
+          variant: "danger",
+          nextStatus: "reception_refused",
+        },
       ];
 
     case "delivered":
       return [
         {
-          id: "receipt_refused",
+          id: "reception_refused",
           label: "Refus de réception",
           variant: "danger",
-          nextStatus: "receipt_refused",
+          nextStatus: "reception_refused",
         },
       ];
 
@@ -189,4 +217,3 @@ export function getVisibleActions(order: Order, role: OrderRole): Action[] {
       return [];
   }
 }
-

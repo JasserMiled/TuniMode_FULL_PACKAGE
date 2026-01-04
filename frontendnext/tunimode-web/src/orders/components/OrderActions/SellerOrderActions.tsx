@@ -8,8 +8,9 @@ import { getVisibleActions } from "../domain/orderWorkflow";
 
 type ButtonVariant = "primary" | "secondary" | "success" | "warning" | "error";
 
-const resolveButtonVariant = (variant: "primary" | "danger" | "secondary") =>
-  (variant === "danger" ? "error" : variant) as ButtonVariant;
+const resolveButtonVariant = (
+  variant: "primary" | "danger" | "secondary" | "success"
+): ButtonVariant => (variant === "danger" ? "error" : variant);
 
 type Props = {
   order: Order;
