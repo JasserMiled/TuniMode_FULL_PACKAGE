@@ -205,7 +205,7 @@ const renderActions = () => {
           <Wrapper>
             <button
               onClick={() =>
-                order && updateSellerStatus(order.id, "receipt_refused")
+                order && updateSellerStatus(order.id, "reception_refused")
               }
               className="w-full border border-red-500 text-red-600 px-3 py-1.5 rounded-lg"
             >
@@ -256,7 +256,7 @@ const renderActions = () => {
             </button>
             <button
               onClick={() =>
-                order && updateSellerStatus(order.id, "receipt_refused")
+                order && updateSellerStatus(order.id, "reception_refused")
               }
               className="w-full border border-red-500 text-red-600 px-3 py-1.5 rounded-lg"
             >
