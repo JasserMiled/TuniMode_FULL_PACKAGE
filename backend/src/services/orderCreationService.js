@@ -232,7 +232,7 @@ const createOrderWithItems = async ({
   const orderRes = await client.query(
     `
     INSERT INTO orders (client_user_id, total_amount, status)
-    VALUES ($1, $2, 'pending')
+    VALUES ($1, $2, 'PENDING')
     RETURNING *
     `,
     [clientId, orderTotal]
@@ -268,7 +268,7 @@ const createOrderWithItems = async ({
       INSERT INTO seller_orders
       (order_id, seller_user_id, reference, offer_id, order_type, shipping_price, subtotal_products, total_amount,
        status, reception_mode, shipping_address, phone)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'pending',$9,$10,$11)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'PENDING',$9,$10,$11)
       RETURNING *
       `,
       [

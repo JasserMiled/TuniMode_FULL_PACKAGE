@@ -55,7 +55,7 @@ const statusUpdateSchema = z.object({
   status: z.string().min(1),
 });
 
-const buildOrdersQuery = ({ filter, limitParam = 2, offsetParam = 3 }) => `
+const buildOrdersQuery = ({ filter }) => `
   SELECT
     so.id,
     so.order_id,
@@ -136,7 +136,7 @@ const buildOrdersQuery = ({ filter, limitParam = 2, offsetParam = 3 }) => `
     client_user.last_name,
     client_user.email
   ORDER BY o.created_at DESC, so.id DESC
-  LIMIT $${limitParam} OFFSET $${offsetParam}
+  LIMIT $2 OFFSET $3
 `;
 
 const buildOrdersCountQuery = ({ filter }) => `
@@ -234,11 +234,7 @@ router.get(
     try {
       const { page, limit, offset } = parsePaginationParams(req.query);
       const filter = "o.client_user_id = $1";
-      const ordersQuery = buildOrdersQuery({
-        filter,
-        limitParam: 3,
-        offsetParam: 4,
-      });
+      const ordersQuery = buildOrdersQuery({ filter });
       const countQuery = buildOrdersCountQuery({ filter });
 
       const [ordersRes, countRes] = await Promise.all([
@@ -289,48 +285,6 @@ router.get(
         page,
         pageSize: limit,
       });
-    } catch (err) {
-      console.error(err);
-      res.status(500).json({ message: "Erreur serveur" });
-    }
-  }
-);
-
-/* ============================================================
-   GET /api/orders/:id
-   Get order details for authenticated client or seller
-============================================================ */
-router.get(
-  "/:id",
-  authRequired,
-  requireRole("client", "seller"),
-  async (req, res) => {
-    try {
-      const orderId = Number(req.params.id);
-      if (!Number.isInteger(orderId) || orderId <= 0) {
-        return res
-          .status(400)
-          .json({ message: "Order id must be a positive integer." });
-      }
-
-      const isSeller = req.user.role === "seller";
-      const filter = isSeller
-        ? "so.id = $1 AND so.seller_user_id = $2"
-        : "so.id = $1 AND o.client_user_id = $2";
-      const ordersQuery = buildOrdersQuery({
-        filter,
-        limitParam: 3,
-        offsetParam: 4,
-      });
-
-      const { rows } = await db.query(ordersQuery, [orderId, req.user.id, 1, 0]);
-      const order = rows[0];
-
-      if (!order) {
-        return res.status(404).json({ message: "Commande introuvable" });
-      }
-
-      res.json(order);
     } catch (err) {
       console.error(err);
       res.status(500).json({ message: "Erreur serveur" });

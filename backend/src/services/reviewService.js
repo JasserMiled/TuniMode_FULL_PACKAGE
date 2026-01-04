@@ -5,6 +5,7 @@ const {
 } = require("../models/reviewModel");
 
 async function fetchOrder(orderId) {
+	console.log("[DEBUG] fetchOrder orderId =", orderId);
   const { rows } = await db.query(
     `
     SELECT so.id,
@@ -22,6 +23,7 @@ async function fetchOrder(orderId) {
     `,
     [orderId]
   );
+  console.log("[DEBUG] SQL rows =", rows);
   return rows[0] || null;
 }
 
