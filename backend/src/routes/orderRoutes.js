@@ -55,7 +55,7 @@ const statusUpdateSchema = z.object({
   status: z.string().min(1),
 });
 
-const buildOrdersQuery = ({ filter }) => `
+const buildOrdersQuery = ({ filter, limitParam = 2, offsetParam = 3 }) => `
   SELECT
     so.id,
     so.order_id,
@@ -136,7 +136,7 @@ const buildOrdersQuery = ({ filter }) => `
     client_user.last_name,
     client_user.email
   ORDER BY o.created_at DESC, so.id DESC
-  LIMIT $2 OFFSET $3
+  LIMIT $${limitParam} OFFSET $${offsetParam}
 `;
 
 const buildOrdersCountQuery = ({ filter }) => `
@@ -234,7 +234,11 @@ router.get(
     try {
       const { page, limit, offset } = parsePaginationParams(req.query);
       const filter = "o.client_user_id = $1";
-      const ordersQuery = buildOrdersQuery({ filter });
+      const ordersQuery = buildOrdersQuery({
+        filter,
+        limitParam: 3,
+        offsetParam: 4,
+      });
       const countQuery = buildOrdersCountQuery({ filter });
 
       const [ordersRes, countRes] = await Promise.all([
