@@ -93,8 +93,11 @@ const buildOrdersQuery = ({ filter }) => `
   JOIN listing_variants lv ON lv.id = oi.variant_id
   JOIN listings l ON l.id = lv.listing_id
   LEFT JOIN colors color ON color.id = lv.color_id
-  LEFT JOIN users seller_user ON seller_user.id = so.seller_user_id
-  LEFT JOIN sellers seller_profile ON seller_profile.user_id = so.seller_user_id
+  LEFT JOIN sellers seller_profile
+    ON seller_profile.id = so.seller_user_id
+    OR seller_profile.user_id = so.seller_user_id
+  LEFT JOIN users seller_user
+    ON seller_user.id = COALESCE(seller_profile.user_id, so.seller_user_id)
   LEFT JOIN users client_user ON client_user.id = o.client_user_id
   LEFT JOIN clients client_profile ON client_profile.user_id = o.client_user_id
   WHERE ${filter}
