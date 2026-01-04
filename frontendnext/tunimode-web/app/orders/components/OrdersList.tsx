@@ -1,4 +1,5 @@
 import { type SyntheticEvent } from "react";
+import Link from "next/link";
 import { Order, OrderItem } from "@/src/models/Order";
 import { Listing } from "@/src/models/Listing";
 import ListingCard from "@/src/components/ListingCard";
@@ -89,6 +90,17 @@ const getItemTotal = (item: OrderItem) =>
 
 const formatCurrency = (formatAmount: Props["formatAmount"], value: number) =>
   `${formatAmount(value)} €`;
+
+const eligibleForReviewStatuses = new Set([
+  "confirmed",
+  "shipped",
+  "delivered",
+  "delivred",
+  "ready_for_pickup",
+  "picked_up",
+  "received",
+  "completed",
+]);
 
 const buildListingStub = (item: OrderItem): Listing => ({
   id: item.listingId,
@@ -211,6 +223,9 @@ const getParticipantInfo = (
   };
 };
 
+const getReviewActionLabel = (isSellerView: boolean) =>
+  isSellerView ? "Évaluer le client" : "Évaluer le vendeur";
+
 export function OrdersList({
   orders,
   statusLabel,
@@ -270,6 +285,17 @@ export function OrdersList({
                       — Statut : {statusLabel(vendor.status)} Total vendeur :{" "}
                       {formatCurrency(formatAmount, vendor.totalAmount)}
                     </span>
+                    {vendor.orders[0] &&
+                      eligibleForReviewStatuses.has(vendor.orders[0].status) && (
+                        <span onClick={stopPropagation}>
+                          <Link
+                            href={`/orders/${vendor.orders[0].id}`}
+                            className="inline-flex items-center rounded-full border border-blue-200 px-3 py-1 text-xs font-semibold text-blue-700 hover:border-blue-300 hover:text-blue-800"
+                          >
+                            {getReviewActionLabel(isSellerView)}
+                          </Link>
+                        </span>
+                      )}
                   </div>
                 </summary>
                 <div className="border-t border-neutral-200 px-4 py-3 text-sm text-neutral-700">
