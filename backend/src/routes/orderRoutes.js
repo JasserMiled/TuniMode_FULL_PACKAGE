@@ -317,7 +317,11 @@ router.get(
       const filter = isSeller
         ? "so.id = $1 AND so.seller_user_id = $2"
         : "so.id = $1 AND o.client_user_id = $2";
-      const ordersQuery = buildOrdersQuery({ filter });
+      const ordersQuery = buildOrdersQuery({
+        filter,
+        limitParam: 3,
+        offsetParam: 4,
+      });
 
       const { rows } = await db.query(ordersQuery, [orderId, req.user.id, 1, 0]);
       const order = rows[0];
