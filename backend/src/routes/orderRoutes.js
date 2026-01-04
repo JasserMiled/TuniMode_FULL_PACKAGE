@@ -293,6 +293,44 @@ router.get(
 );
 
 /* ============================================================
+   GET /api/orders/:id
+   Get order details for authenticated client or seller
+============================================================ */
+router.get(
+  "/:id",
+  authRequired,
+  requireRole("client", "seller"),
+  async (req, res) => {
+    try {
+      const orderId = Number(req.params.id);
+      if (!Number.isInteger(orderId) || orderId <= 0) {
+        return res
+          .status(400)
+          .json({ message: "Order id must be a positive integer." });
+      }
+
+      const isSeller = req.user.role === "seller";
+      const filter = isSeller
+        ? "so.id = $1 AND so.seller_user_id = $2"
+        : "so.id = $1 AND o.client_user_id = $2";
+      const ordersQuery = buildOrdersQuery({ filter });
+
+      const { rows } = await db.query(ordersQuery, [orderId, req.user.id, 1, 0]);
+      const order = rows[0];
+
+      if (!order) {
+        return res.status(404).json({ message: "Commande introuvable" });
+      }
+
+      res.json(order);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Erreur serveur" });
+    }
+  }
+);
+
+/* ============================================================
    PATCH /api/orders/:id/status
 ============================================================ */
 router.patch(

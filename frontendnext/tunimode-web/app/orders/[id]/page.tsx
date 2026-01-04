@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Order } from "@/src/models/Order";
@@ -15,10 +15,9 @@ import RatingStars from "@/src/components/RatingStars";
 import { reviewsClient } from "@/src/services/reviewsClient";
 import { useQuery } from "@tanstack/react-query";
 import {
-  clientOrdersQueryOptions,
   listingDetailQueryOptions,
+  orderDetailQueryOptions,
   orderReviewsQueryOptions,
-  sellerOrdersQueryOptions,
 } from "@/src/services/queries";
 import { queryKeys } from "@/src/services/queryKeys";
 import { sanitizeText } from "@/src/utils/sanitize";
@@ -42,6 +41,7 @@ export default function OrderDetailPage() {
   const [reviewComment, setReviewComment] = useState("");
 
   const orderId = Number(params?.id);
+  const isOrderIdValid = Number.isFinite(orderId) && orderId > 0;
 
   const extractError = (e: unknown) =>
     e instanceof Error ? e.message : "Une erreur est survenue";
@@ -57,40 +57,17 @@ export default function OrderDetailPage() {
     return "Impossible de charger l’annonce";
   };
 
-  const sellerOrdersQuery = useQuery({
-    ...sellerOrdersQueryOptions,
-    enabled: user?.role === "seller",
+  const orderQuery = useQuery({
+    ...orderDetailQueryOptions(isOrderIdValid ? orderId : null),
+    enabled: isOrderIdValid,
   });
 
-  const clientOrdersQuery = useQuery({
-    ...clientOrdersQueryOptions,
-    enabled: user?.role === "client",
-  });
-
-  const ordersList = useMemo(
-    () => [...(clientOrdersQuery.data ?? []), ...(sellerOrdersQuery.data ?? [])],
-    [clientOrdersQuery.data, sellerOrdersQuery.data]
-  );
-
-  const ordersError =
-    (clientOrdersQuery.error as Error | undefined) ??
-    (sellerOrdersQuery.error as Error | undefined) ??
-    null;
-  const loadingOrders = sellerOrdersQuery.isLoading || clientOrdersQuery.isLoading;
-  const fetchError = ordersError ? extractError(ordersError) : null;
+  const orderError = orderQuery.error as Error | undefined;
+  const loadingOrders = orderQuery.isLoading;
+  const fetchError = orderError ? extractError(orderError) : null;
   const combinedError = error ?? fetchError;
-  const order = useMemo(
-    () => ordersList.find((o) => o.id === orderId) ?? null,
-    [ordersList, orderId]
-  );
+  const order = orderQuery.data ?? null;
   const orderNotFound = !order && !loadingOrders && !combinedError;
-
-  const refetchOrders = () => {
-    void Promise.all([
-      sellerOrdersQuery.refetch(),
-      clientOrdersQuery.refetch(),
-    ]);
-  };
 
   const listingQuery = useQuery({
     ...listingDetailQueryOptions(order?.listingId ?? null),
@@ -119,7 +96,12 @@ export default function OrderDetailPage() {
     confirmOrderReception,
     refuseOrderReception,
   } = useOrderActions({
-    onSuccess: refetchOrders,
+    onSuccess: () => {
+      void Promise.all([
+        orderQuery.refetch(),
+        reviewsQuery.refetch(),
+      ]);
+    },
     onError: (error) => setError(extractError(error)),
   });
 
