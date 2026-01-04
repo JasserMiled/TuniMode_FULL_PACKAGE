@@ -61,6 +61,15 @@ export const ordersClient = {
     return extractPagination<OrderLike>(orders).items.map(normalizeOrder);
   },
 
+  async fetchOrderById(orderId: number): Promise<Order> {
+    const res = await apiFetch(`${API_BASE_URL}/api/orders/${orderId}`);
+    const order = await handleResponse<OrderLike>(
+      res,
+      "Impossible de charger la commande"
+    );
+    return normalizeOrder(order);
+  },
+
   async updateSellerOrderStatus(orderId: number, status: string): Promise<Order> {
     const res = await apiFetch(`${API_BASE_URL}/api/orders/${orderId}/status`, {
       method: "PATCH",

@@ -36,6 +36,12 @@ export const clientOrdersQueryOptions = {
   queryFn: () => ordersClient.fetchClientOrders(),
 };
 
+export const orderDetailQueryOptions = (orderId: number | null | undefined) => ({
+  queryKey: queryKeys.orders.detail(orderId),
+  enabled: Boolean(orderId),
+  queryFn: () => ordersClient.fetchOrderById(orderId as number),
+});
+
 export const offersQueryOptions = {
   queryKey: queryKeys.offers(),
   queryFn: () => offersClient.fetchOffers(),
