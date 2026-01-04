@@ -22,6 +22,7 @@ export interface Order {
   receptionMode: string;
   createdAt: string;
   orderReference?: string | null;
+  sellerOrderReference?: string | null;
   listingReferenceCode?: string | null;
   sellerId?: number | null;
   sellerName?: string | null;

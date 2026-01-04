@@ -40,6 +40,7 @@ const buildOrdersQuery = ({ filter }) => `
     so.seller_user_id AS seller_id,
     o.client_user_id AS client_id,
     o.reference AS order_reference,
+    so.reference AS seller_order_reference,
     so.order_type,
     so.shipping_price,
     so.subtotal_products,

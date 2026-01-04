@@ -85,7 +85,7 @@ const [counterValues, setCounterValues] = useState<Record<number, string>>({});
           (o) =>
             (!sellerStatusFilter || o.status === sellerStatusFilter) &&
             matchesSearchTerm(sellerReferenceFilter, [
-              o.orderReference,
+              o.sellerOrderReference ?? o.orderReference,
               o.listingReferenceCode,
             ])
         )

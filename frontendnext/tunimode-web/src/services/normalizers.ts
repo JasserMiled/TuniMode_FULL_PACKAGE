@@ -336,6 +336,8 @@ export type OrderLike = Partial<Order> & {
   listing_reference_code?: string | null;
   reference?: string | null;
   order_reference?: string | null;
+  seller_order_reference?: string | null;
+  sellerOrderReference?: string | null;
   total_amount?: number;
   reception_mode?: string | null;
   created_at?: string;
@@ -444,6 +446,10 @@ export const normalizeOrder = (order: OrderLike): Order => {
       order.orderReference ??
       order.reference ??
       order.order_reference ??
+      null,
+    sellerOrderReference:
+      order.sellerOrderReference ??
+      order.seller_order_reference ??
       null,
     listingReferenceCode:
       order.listingReferenceCode ??
