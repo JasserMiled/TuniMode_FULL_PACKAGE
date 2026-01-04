@@ -199,6 +199,7 @@ const [counterValues, setCounterValues] = useState<Record<number, string>>({});
               formatAmount={formatAmount}
               formatOrderDate={formatOrderDate}
               showSellerActions={isSellerView}
+              isSellerView={isSellerView}
               refetchOrders={refetchOrders}
             />
 

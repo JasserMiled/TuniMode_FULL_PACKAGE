@@ -3,6 +3,7 @@ import { Order, OrderItem } from "@/src/models/Order";
 import { Listing } from "@/src/models/Listing";
 import ListingCard from "@/src/components/ListingCard";
 import SellerOrderActions from "@/src/orders/components/OrderActions/SellerOrderActions";
+import UserRatingLink from "@/src/components/UserRatingLink";
 
 type Props = {
   orders: Order[];
@@ -10,6 +11,7 @@ type Props = {
   formatAmount: (n?: number | null) => string;
   formatOrderDate: (d?: string | null) => string;
   showSellerActions?: boolean;
+  isSellerView?: boolean;
   refetchOrders?: () => Promise<any>;
 };
 
@@ -171,12 +173,42 @@ const buildOrderGroups = (orders: Order[]): OrderGroup[] => {
   return Array.from(groups.values());
 };
 
+type ParticipantInfo = {
+  label: string;
+  userId?: number | null;
+  fallbackName: string;
+  missingLabel: string;
+};
+
+const getParticipantInfo = (
+  vendor: VendorGroup,
+  isSellerView: boolean
+): ParticipantInfo => {
+  const referenceOrder = vendor.orders[0];
+  if (isSellerView) {
+    return {
+      label: "Client :",
+      userId: referenceOrder?.clientId,
+      fallbackName: referenceOrder?.clientName ?? "Client",
+      missingLabel: "Client introuvable",
+    };
+  }
+
+  return {
+    label: "Vendeur :",
+    userId: referenceOrder?.sellerId,
+    fallbackName: referenceOrder?.sellerName ?? vendor.name ?? "Vendeur",
+    missingLabel: "Vendeur introuvable",
+  };
+};
+
 export function OrdersList({
   orders,
   statusLabel,
   formatAmount,
   formatOrderDate,
   showSellerActions = false,
+  isSellerView = false,
   refetchOrders,
 }: Props) {
   const groupedOrders = buildOrderGroups(orders);
@@ -205,9 +237,31 @@ export function OrdersList({
                 className="rounded-md border border-neutral-200 bg-neutral-50"
               >
                 <summary className="cursor-pointer select-none px-4 py-3 text-sm font-medium text-neutral-800">
-                  Vendeur : {vendor.name} — Statut :{" "}
-                  {statusLabel(vendor.status)} Total vendeur :{" "}
-                  {formatCurrency(formatAmount, vendor.totalAmount)}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(() => {
+                      const participant = getParticipantInfo(vendor, isSellerView);
+                      return participant.userId ? (
+                        <>
+                          <span className="text-gray-600">{participant.label}</span>
+                          <span onClick={stopPropagation}>
+                            <UserRatingLink
+                              userId={participant.userId}
+                              fallbackName={participant.fallbackName}
+                              className="inline-flex items-center gap-2"
+                            />
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-gray-400 italic">
+                          {participant.missingLabel}
+                        </span>
+                      );
+                    })()}
+                    <span>
+                      — Statut : {statusLabel(vendor.status)} Total vendeur :{" "}
+                      {formatCurrency(formatAmount, vendor.totalAmount)}
+                    </span>
+                  </div>
                 </summary>
                 <div className="border-t border-neutral-200 px-4 py-3 text-sm text-neutral-700">
                   <ul className="space-y-2">
