@@ -360,7 +360,11 @@ const renderActions = () => {
 
   const sellerUserId = listing?.userId ?? order?.sellerId ?? null;
   const sellerName = listing?.sellerName ?? order?.sellerName ?? undefined;
-  const safeOrderReference = sanitizeText(order?.orderReference);
+  const displayOrderReference =
+    user?.role === "seller"
+      ? order?.sellerOrderReference ?? order?.orderReference
+      : order?.orderReference;
+  const safeOrderReference = sanitizeText(displayOrderReference);
   const safeListingReference = sanitizeText(listing?.referenceCode ?? order?.listingReferenceCode);
   const safeSellerName = sanitizeText(sellerName);
   const safeClientName = sanitizeText(order?.clientName);

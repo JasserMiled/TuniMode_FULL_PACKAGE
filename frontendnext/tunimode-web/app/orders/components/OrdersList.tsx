@@ -34,8 +34,17 @@ type OrderGroup = {
   vendors: VendorGroup[];
 };
 
-const getOrderReference = (order: Order) =>
-  order.orderReference ?? `ORD-${order.id}`;
+const getOrderReference = (order: Order, isSellerView: boolean) => {
+  if (isSellerView) {
+    return (
+      order.sellerOrderReference ??
+      order.orderReference ??
+      `ORD-${order.id}`
+    );
+  }
+
+  return order.orderReference ?? `ORD-${order.id}`;
+};
 
 const toOrderItems = (order: Order): OrderItem[] => {
   if (order.items && order.items.length > 0) {
@@ -112,11 +121,11 @@ const buildListingStub = (item: OrderItem): Listing => ({
   variants: [],
 });
 
-const buildOrderGroups = (orders: Order[]): OrderGroup[] => {
+const buildOrderGroups = (orders: Order[], isSellerView: boolean): OrderGroup[] => {
   const groups = new Map<string, OrderGroup>();
 
   orders.forEach((order) => {
-    const reference = getOrderReference(order);
+    const reference = getOrderReference(order, isSellerView);
     const groupId = reference;
     const existing = groups.get(groupId);
 
@@ -137,7 +146,7 @@ const buildOrderGroups = (orders: Order[]): OrderGroup[] => {
   });
 
   orders.forEach((order) => {
-    const reference = getOrderReference(order);
+    const reference = getOrderReference(order, isSellerView);
     const group = groups.get(reference);
     if (!group) return;
 
@@ -211,7 +220,7 @@ export function OrdersList({
   isSellerView = false,
   refetchOrders,
 }: Props) {
-  const groupedOrders = buildOrderGroups(orders);
+  const groupedOrders = buildOrderGroups(orders, isSellerView);
   const stopPropagation = (event: SyntheticEvent) => event.stopPropagation();
 
   return (
