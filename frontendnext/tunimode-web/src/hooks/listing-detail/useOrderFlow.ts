@@ -4,7 +4,12 @@ import { useRouter } from "next/navigation";
 import { Listing } from "@/src/models/Listing";
 import { User } from "@/src/models/User";
 import { useOrderModalState } from "@/src/orders/components/OrderModal/hooks/useOrderModalState";
-import { useOrderSubmission } from "@/src/orders/components/OrderModal/hooks/useOrderSubmission";
+import {
+  requiresColor,
+  requiresSize,
+  validateDelivery,
+} from "@/src/orders/components/OrderModal/domain/orderRules";
+import { saveOrderDraft } from "@/src/orders/orderDraft";
 
 export type OrderFormState = {
   orderQuantity: number;
@@ -86,27 +91,67 @@ export const useOrderFlow = ({
     setIsOrderModalOpen(true);
   };
 
-  const { submit, isSubmitting } = useOrderSubmission({
-    listing,
-    selectedVariantId,
-    orderQuantity: formState.orderQuantity,
-    selectedSize,
-    selectedColor,
-    deliveryMode: formState.deliveryMode,
-    deliveryAddress: formState.deliveryAddress,
-    deliveryPhone: formState.deliveryPhone,
-    unitPrice,
-    isListingCommandable,
-    onSuccess: () => {
-      setIsOrderModalOpen(false);
-      router.push("/orders");
-    },
-    onError: setErrorMessage,
-  });
-
   const handleSubmitOrder = (event: FormEvent) => {
     event.preventDefault();
-    submit();
+    if (!listing) return;
+
+    if (requiresSize(listing) && !selectedSize) {
+      setErrorMessage("Merci de sélectionner une taille.");
+      return;
+    }
+
+    if (requiresColor(listing) && !selectedColor) {
+      setErrorMessage("Merci de sélectionner une couleur.");
+      return;
+    }
+
+    if (selectedVariantId == null) {
+      setErrorMessage("Cette variante n'est pas disponible pour commande.");
+      return;
+    }
+
+    if (!isListingCommandable || unitPrice <= 0) {
+      setErrorMessage("Cette annonce n'est pas disponible pour commande.");
+      return;
+    }
+
+    const deliveryValidation = validateDelivery(
+      formState.deliveryMode,
+      formState.deliveryAddress,
+      formState.deliveryPhone
+    );
+    if (!deliveryValidation.ok) {
+      setErrorMessage(deliveryValidation.message ?? null);
+      return;
+    }
+
+    const selectedColorName =
+      listing.colors?.find((color) => color.id === Number(selectedColor))?.name ??
+      null;
+
+    saveOrderDraft({
+      listingId: listing.id,
+      variantId: selectedVariantId,
+      quantity: formState.orderQuantity,
+      deliveryMode: formState.deliveryMode,
+      deliveryAddress:
+        formState.deliveryMode === "livraison" ? formState.deliveryAddress : "",
+      deliveryPhone:
+        formState.deliveryMode === "livraison" ? formState.deliveryPhone : "",
+      selectedSize,
+      selectedColorId: selectedColor,
+      selectedColorName,
+      unitPrice,
+      listingTitle: listing.title,
+      listingImageUrl: listing.imageUrls?.[0] ?? listing.imageUrl ?? null,
+      shippingPrice: listing.shippingPrice ?? null,
+      freeShippingThreshold: listing.freeShippingThreshold ?? null,
+      createdAt: new Date().toISOString(),
+    });
+
+    setErrorMessage(null);
+    setIsOrderModalOpen(false);
+    router.push("/order/summary");
   };
 
   const resolvedFormState: OrderFormState = useMemo(
@@ -134,7 +179,7 @@ export const useOrderFlow = ({
     openOrderModal,
     closeOrderModal: () => setIsOrderModalOpen(false),
     handleSubmitOrder,
-    isSubmitting,
+    isSubmitting: false,
     errorMessage,
     clearError: () => setErrorMessage(null),
     formState: resolvedFormState,

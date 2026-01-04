@@ -7,12 +7,34 @@ const { parsePaginationParams } = require("../utils/pagination");
 const { updateOrderStatus } = require("../services/orderService");
 const { InMemoryOrderRepository } = require("../services/orderRepository");
 const { OrderService } = require("../services/orderWorkflowService");
+const { createOrderWithItems } = require("../services/orderCreationService");
 
 const router = express.Router();
 const orderRepository = new InMemoryOrderRepository();
 const orderService = new OrderService({ orderRepository });
 
-const createOrderSchema = z.object({}).strict();
+const toPositiveInt = z.preprocess((val) => {
+  const num = Number(val);
+  return Number.isNaN(num) ? val : num;
+}, z.number().int().positive());
+
+const toPositiveNumber = z.preprocess((val) => {
+  const num = Number(val);
+  return Number.isNaN(num) ? val : Number(num.toFixed(2));
+}, z.number().positive());
+
+const createOrderSchema = z
+  .object({
+    variant_id: toPositiveInt,
+    quantity: toPositiveInt,
+    reception_mode: z.enum(["retrait", "livraison"]),
+    shipping_address: z.string().trim().optional(),
+    phone: z.string().trim().optional(),
+    buyer_note: z.string().trim().optional(),
+    order_type: z.enum(["STANDARD_ORDER", "OFFER_ORDER"]).optional(),
+    proposed_total_amount: toPositiveNumber.optional(),
+  })
+  .strict();
 
 const transitionSchema = z.object({
   action: z.enum([
@@ -128,18 +150,77 @@ const buildOrdersCountQuery = ({ filter }) => `
    POST /api/orders
    Example body: {}
 ============================================================ */
-router.post("/", validate(createOrderSchema), (req, res, next) => {
-  try {
-    const order = orderService.createOrder();
-    res.status(201).json({
-      id: order.id,
-      state: order.state,
-      history: order.history,
-    });
-  } catch (err) {
-    next(err);
+router.post(
+  "/",
+  authRequired,
+  requireRole("client"),
+  validate(createOrderSchema),
+  async (req, res) => {
+    try {
+      const variantId = Number(req.body.variant_id);
+      const quantity = Number(req.body.quantity);
+
+      const { rows } = await db.query(
+        `
+        SELECT lv.id AS variant_id,
+               lv.color_id AS variant_color_id,
+               lv.size AS variant_size,
+               c.name AS variant_color_name,
+               c.hex_code AS variant_color_hex_code,
+               lv.listing_id,
+               l.seller_id,
+               l.title,
+               l.reference_code,
+               l.price,
+               l.delivery_available AS shipping_enabled,
+               l.status
+        FROM listing_variants lv
+        JOIN listings l ON l.id = lv.listing_id
+        LEFT JOIN colors c ON c.id = lv.color_id
+        WHERE lv.id = $1
+        `,
+        [variantId]
+      );
+
+      const variant = rows[0];
+      if (!variant) {
+        return res.status(404).json({ message: "Variante introuvable" });
+      }
+
+      if (variant.status && variant.status !== "active") {
+        return res.status(400).json({
+          message: "Cette annonce n'est pas disponible pour commande.",
+        });
+      }
+
+      const items = [{ variant_id: variantId, quantity }];
+      const variantsById = new Map([[variantId, variant]]);
+      const deliveryModes = { [variantId]: req.body.reception_mode };
+      const deliveryAddresses = {
+        [variantId]: req.body.shipping_address,
+      };
+      const deliveryPhones = { [variantId]: req.body.phone };
+
+      const { sellerOrders } = await createOrderWithItems({
+        clientId: req.user.id,
+        items,
+        variantsById,
+        deliveryModes,
+        deliveryAddresses,
+        deliveryPhones,
+        orderType: req.body.order_type ?? "STANDARD_ORDER",
+      });
+
+      res.status(201).json({ orders: sellerOrders });
+    } catch (err) {
+      if (err?.status) {
+        return res.status(err.status).json({ message: err.message });
+      }
+      console.error(err);
+      res.status(500).json({ message: "Erreur serveur" });
+    }
   }
-});
+);
 
 /* ============================================================
    GET /api/orders/buyer
