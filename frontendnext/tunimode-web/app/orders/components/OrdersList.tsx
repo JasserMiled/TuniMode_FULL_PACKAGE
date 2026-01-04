@@ -1,10 +1,16 @@
+import { type SyntheticEvent } from "react";
 import { Order, OrderItem } from "@/src/models/Order";
+import { Listing } from "@/src/models/Listing";
+import ListingCard from "@/src/components/ListingCard";
+import SellerOrderActions from "@/src/orders/components/OrderActions/SellerOrderActions";
 
 type Props = {
   orders: Order[];
   statusLabel: (s: string) => string;
   formatAmount: (n?: number | null) => string;
   formatOrderDate: (d?: string | null) => string;
+  showSellerActions?: boolean;
+  refetchOrders?: () => Promise<any>;
 };
 
 type VendorGroup = {
@@ -73,6 +79,37 @@ const getItemTotal = (item: OrderItem) =>
 const formatCurrency = (formatAmount: Props["formatAmount"], value: number) =>
   `${formatAmount(value)} €`;
 
+const buildListingStub = (item: OrderItem): Listing => ({
+  id: item.listingId,
+  sellerId: 0,
+  userId: 0,
+  title: item.listingTitle,
+  description: null,
+  price: Number(item.unitPrice ?? item.totalPrice ?? 0),
+  imageUrl: null,
+  imageUrls: [],
+  sizes: [],
+  colors: [],
+  gender: null,
+  condition: null,
+  categoryId: null,
+  city: null,
+  deliveryAvailable: false,
+  pickupOnSite: false,
+  acceptOffers: false,
+  shippingPrice: null,
+  freeShippingThreshold: null,
+  categoryName: null,
+  sellerName: null,
+  status: null,
+  isDeleted: false,
+  referenceCode: item.listingReferenceCode ?? null,
+  sellerRating: null,
+  sellerReviewsCount: null,
+  createdAt: null,
+  variants: [],
+});
+
 const buildOrderGroups = (orders: Order[]): OrderGroup[] => {
   const groups = new Map<string, OrderGroup>();
 
@@ -139,8 +176,11 @@ export function OrdersList({
   statusLabel,
   formatAmount,
   formatOrderDate,
+  showSellerActions = false,
+  refetchOrders,
 }: Props) {
   const groupedOrders = buildOrderGroups(orders);
+  const stopPropagation = (event: SyntheticEvent) => event.stopPropagation();
 
   return (
     <div className="space-y-4">
@@ -172,8 +212,22 @@ export function OrdersList({
                 <div className="border-t border-neutral-200 px-4 py-3 text-sm text-neutral-700">
                   <ul className="space-y-2">
                     {vendor.items.map((item, index) => (
-                      <li key={`${item.listingId}-${index}`} className="flex justify-between">
-                        <span>{getItemLabel(item)}</span>
+                      <li
+                        key={`${item.listingId}-${index}`}
+                        className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div
+                            className="w-[100px] shrink-0"
+                            onClick={stopPropagation}
+                          >
+                            <ListingCard
+                              listing={buildListingStub(item)}
+                              compact
+                            />
+                          </div>
+                          <span>{getItemLabel(item)}</span>
+                        </div>
                         <span>
                           x{item.quantity} {formatCurrency(formatAmount, getItemTotal(item))}
                         </span>
@@ -194,6 +248,26 @@ export function OrdersList({
                       </span>
                     </div>
                   </div>
+                  {showSellerActions && refetchOrders && (
+                    <div className="mt-4 border-t border-neutral-200 pt-3 space-y-3">
+                      {vendor.orders.map((order) => (
+                        <div
+                          key={order.id}
+                          className="rounded-md border border-neutral-200 bg-white px-3 py-2"
+                          onClick={stopPropagation}
+                        >
+                          <div className="text-xs text-neutral-500">
+                            Actions pour {order.listingTitle}
+                          </div>
+                          <SellerOrderActions
+                            order={order}
+                            onStopPropagation={stopPropagation}
+                            refetchOrders={refetchOrders}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </details>
             ))}

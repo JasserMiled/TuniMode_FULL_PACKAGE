@@ -198,6 +198,8 @@ const [counterValues, setCounterValues] = useState<Record<number, string>>({});
               statusLabel={getOrderStatusLabel}
               formatAmount={formatAmount}
               formatOrderDate={formatOrderDate}
+              showSellerActions={isSellerView}
+              refetchOrders={refetchOrders}
             />
 
             <Pagination
