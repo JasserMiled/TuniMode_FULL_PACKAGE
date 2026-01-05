@@ -103,6 +103,8 @@ export type UserLike = Partial<User> & {
   seller_description?: string | null;
   business_name?: string | null;
   seller_description_html?: string | null;
+  shipping_price?: number | null;
+  free_shipping_threshold?: number | null;
 };
 
 export const normalizeUser = (user: UserLike): User => ({
@@ -126,6 +128,14 @@ export const normalizeUser = (user: UserLike): User => ({
     user.description ??
     (user as any).seller_description ??
     (user as any).seller_description_html ??
+    null,
+  shippingPrice:
+    user.shippingPrice ??
+    (user as any).shipping_price ??
+    null,
+  freeShippingThreshold:
+    user.freeShippingThreshold ??
+    (user as any).free_shipping_threshold ??
     null,
   dateOfBirth:
     user.dateOfBirth ??
