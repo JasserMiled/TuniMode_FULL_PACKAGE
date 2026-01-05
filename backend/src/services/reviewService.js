@@ -4,15 +4,15 @@ const {
   ReviewValidationError,
 } = require("../models/reviewModel");
 
-async function fetchOrder(orderId) {
-	console.log("[DEBUG] fetchOrder orderId =", orderId);
+async function fetchSellerOrder(sellerOrderId) {
   const { rows } = await db.query(
     `
-    SELECT so.id,
-           so.reference,
-           so.seller_user_id,
-           o.client_user_id,
-           MIN(l.id) AS listing_id
+    SELECT
+      so.id AS seller_order_id,
+      so.reference,
+      so.seller_user_id,
+      o.client_user_id,
+      MIN(l.id) AS listing_id
     FROM seller_orders so
     JOIN orders o ON o.id = so.order_id
     JOIN order_items oi ON oi.seller_order_id = so.id
@@ -21,14 +21,16 @@ async function fetchOrder(orderId) {
     WHERE so.id = $1
     GROUP BY so.id, so.reference, so.seller_user_id, o.client_user_id
     `,
-    [orderId]
+    [sellerOrderId]
   );
-  console.log("[DEBUG] SQL rows =", rows);
   return rows[0] || null;
 }
 
-function assertParticipant(order, userId) {
-  if (order.client_user_id !== userId && order.seller_user_id !== userId) {
+function assertParticipant(sellerOrder, userId) {
+  if (
+    sellerOrder.client_user_id !== userId &&
+    sellerOrder.seller_user_id !== userId
+  ) {
     throw new ReviewValidationError(
       "Vous ne pouvez pas évaluer cette commande",
       403
@@ -36,18 +38,26 @@ function assertParticipant(order, userId) {
   }
 }
 
-async function getOrderIfParticipant(orderId, userId) {
-  const order = await fetchOrder(orderId);
-  if (!order) {
+async function getSellerOrderIfParticipant(sellerOrderId, userId) {
+  if (!Number.isInteger(sellerOrderId) || sellerOrderId <= 0) {
+    throw new ReviewValidationError("Identifiant commande invalide", 400);
+  }
+  const sellerOrder = await fetchSellerOrder(sellerOrderId);
+  if (!sellerOrder) {
     throw new ReviewValidationError("Commande introuvable", 404);
   }
-  assertParticipant(order, userId);
-  return order;
+  assertParticipant(sellerOrder, userId);
+  return sellerOrder;
 }
 
-async function createReview({ orderId, rating, comment, reviewer }) {
+async function createReview({ sellerOrderId, rating, comment, reviewer }) {
   if (!reviewer?.id) {
     throw new ReviewValidationError("Utilisateur non authentifié", 401);
+  }
+
+  const normalizedSellerOrderId = Number(sellerOrderId);
+  if (!Number.isInteger(normalizedSellerOrderId) || normalizedSellerOrderId <= 0) {
+    throw new ReviewValidationError("Identifiant commande invalide", 400);
   }
 
   const note = Number(rating);
@@ -55,22 +65,22 @@ async function createReview({ orderId, rating, comment, reviewer }) {
     throw new ReviewValidationError("La note doit être entre 1 et 5");
   }
 
-  const order = await fetchOrder(orderId);
-  if (!order) {
+  const sellerOrder = await fetchSellerOrder(normalizedSellerOrderId);
+  if (!sellerOrder) {
     throw new ReviewValidationError("Commande introuvable", 404);
   }
 
-  assertParticipant(order, reviewer.id);
+  assertParticipant(sellerOrder, reviewer.id);
 
   // ✅ DÉTERMINER QUI REÇOIT LA NOTE
   let reviewedUserId;
   let reviewedRole;
 
-  if (reviewer.id === order.client_user_id) {
-    reviewedUserId = order.seller_user_id;
+  if (reviewer.id === sellerOrder.client_user_id) {
+    reviewedUserId = sellerOrder.seller_user_id;
     reviewedRole = "SELLER";
-  } else if (reviewer.id === order.seller_user_id) {
-    reviewedUserId = order.client_user_id;
+  } else if (reviewer.id === sellerOrder.seller_user_id) {
+    reviewedUserId = sellerOrder.client_user_id;
     reviewedRole = "CLIENT";
   } else {
     throw new ReviewValidationError("Reviewer invalide", 403);
@@ -79,16 +89,17 @@ async function createReview({ orderId, rating, comment, reviewer }) {
   // empêcher doublon
   const exists = await db.query(
     `SELECT id FROM reviews WHERE order_id = $1 AND reviewer_id = $2`,
-    [orderId, reviewer.id]
+    [normalizedSellerOrderId, reviewer.id]
   );
   if (exists.rows.length) {
     throw new ReviewValidationError("Avis déjà existant");
   }
 
   const payload = buildReviewPayload({
-    orderId,
-    orderReference: order.reference || `ORD-${orderId}`,
-    productId: order.listing_id,
+    orderId: normalizedSellerOrderId,
+    orderReference:
+      sellerOrder.reference || `ORD-${normalizedSellerOrderId}`,
+    productId: sellerOrder.listing_id,
     reviewerId: reviewer.id,
     reviewedUserId,   // ✅ maintenant défini
     reviewedRole,     // ✅ maintenant défini
@@ -226,7 +237,7 @@ async function updateUserRating(userId) {
 
 module.exports = {
   createReview,
-  getOrderIfParticipant,
+  getSellerOrderIfParticipant,
   listOrderReviews,
   listReviewsForUser,
   listReviewsForSeller,

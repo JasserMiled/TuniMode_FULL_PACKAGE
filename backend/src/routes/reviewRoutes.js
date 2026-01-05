@@ -2,7 +2,7 @@ const express = require("express");
 const { authRequired } = require("../middleware/auth");
 const {
   createReview,
-  getOrderIfParticipant,
+  getSellerOrderIfParticipant,
   listOrderReviews,
   listReviewsForUser, // 👈 IMPORTANT
   countReviewsForUser,
@@ -22,10 +22,10 @@ const router = express.Router();
 ========================= */
 router.post("/", authRequired, async (req, res) => {
   try {
-    const { order_id, rating, comment } = req.body;
+    const { sellerOrderId, rating, comment } = req.body;
 
     const review = await createReview({
-      orderId: order_id,
+      sellerOrderId,
       rating,
       comment,
       reviewer: req.user,
@@ -44,10 +44,11 @@ router.post("/", authRequired, async (req, res) => {
 /* =========================
    GET reviews for order
 ========================= */
-router.get("/order/:orderId", authRequired, async (req, res) => {
+router.get("/order/:sellerOrderId", authRequired, async (req, res) => {
   try {
-    await getOrderIfParticipant(req.params.orderId, req.user.id);
-    const reviews = await listOrderReviews(req.params.orderId);
+    const sellerOrderId = Number(req.params.sellerOrderId);
+    await getSellerOrderIfParticipant(sellerOrderId, req.user.id);
+    const reviews = await listOrderReviews(sellerOrderId);
     res.json(reviews);
   } catch (err) {
     if (err instanceof ReviewValidationError) {

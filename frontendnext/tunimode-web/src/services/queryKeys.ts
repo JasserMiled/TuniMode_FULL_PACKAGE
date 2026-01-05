@@ -15,8 +15,8 @@ export const queryKeys = {
   userProfile: (id: number | null | undefined) => ["user-profile", id] as const,
   userListings: (id: number | null | undefined, params?: unknown) =>
     ["user-listings", id, params] as const,
-  orderReviews: (orderId: number | null | undefined) =>
-    ["order-reviews", orderId] as const,
+  orderReviews: (sellerOrderId: number | null | undefined) =>
+    ["order-reviews", sellerOrderId] as const,
   userReviews: (userId: number | null | undefined, params?: unknown) =>
     ["user-reviews", userId, params] as const,
 };
