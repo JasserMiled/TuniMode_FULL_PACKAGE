@@ -2,6 +2,7 @@
 
 import { useCallback } from "react";
 import { offersClient } from "@/src/services/offersClient";
+import { useCart } from "@/src/context/CartContext";
 
 type UseOfferActionsOptions = {
   onRefetchOrders: () => Promise<any>;
@@ -12,12 +13,15 @@ export default function useOfferActions({
   onRefetchOrders,
   onRefetchOffers,
 }: UseOfferActionsOptions) {
+  const { refresh: refreshCart } = useCart();
   const confirmOffer = useCallback(
     (offerId: number) =>
       offersClient
         .confirmOffer(offerId)
-        .then(() => Promise.all([onRefetchOrders(), onRefetchOffers()])),
-    [onRefetchOrders, onRefetchOffers]
+        .then(() =>
+          Promise.all([onRefetchOrders(), onRefetchOffers(), refreshCart()])
+        ),
+    [onRefetchOrders, onRefetchOffers, refreshCart]
   );
 
   const acceptOffer = useCallback(
