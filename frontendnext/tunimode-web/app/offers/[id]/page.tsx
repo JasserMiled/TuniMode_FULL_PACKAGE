@@ -19,10 +19,12 @@ import {
 } from "@/src/services/queries";
 import { sanitizeText } from "@/src/utils/sanitize";
 import { formatAmount } from "@/src/utils/formatters";
+import { useCart } from "@/src/context/CartContext";
 
 export default function OfferDetailPage() {
   const params = useParams<{ id: string }>();
   const { user } = useAuth();
+  const { refresh: refreshCart } = useCart();
   const [error, setError] = useState<string | null>(null);
   const [counterValue, setCounterValue] = useState("");
 
@@ -192,6 +194,7 @@ export default function OfferDetailPage() {
     try {
       await offersClient.confirmOffer(offer.id);
       await refetchOffers();
+      await refreshCart();
     } catch (e) {
       setError(extractError(e));
     }
