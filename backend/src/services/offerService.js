@@ -1,5 +1,4 @@
 const db = require("../db");
-const { createOrderWithItems } = require("./orderCreationService");
 
 const OFFER_STATUSES = {
   SUBMITTED: "OFFER_SUBMITTED",
@@ -382,25 +381,36 @@ if (uid !== buyerIdOffer) {
       throw err;
     }
 
-    const { sellerOrders } = await createOrderWithItems({
-      clientId: buyerId,
-      items: [{ variant_id: variant.variant_id, quantity: 1 }],
-      variantsById: new Map([[Number(variant.variant_id), variant]]),
-      deliveryModes: { [variant.variant_id]: "retrait" },
-      deliveryAddresses: {},
-      deliveryPhones: {},
-      unitPriceOverrides: { [variant.variant_id]: Number(offer.last_price) },
-      offerId,
-      orderType: "OFFER_ORDER",
-      client,
-    });
+    const offerPrice = Number(offer.last_price);
+    if (!Number.isFinite(offerPrice) || offerPrice <= 0) {
+      const err = new Error("Prix de l'offre invalide");
+      err.status = 400;
+      throw err;
+    }
 
     await client.query(
-      "UPDATE listings SET status = 'sold', updated_at = NOW() WHERE id = $1",
-      [offer.product_id]
+      `
+      INSERT INTO cart_items (user_id, variant_id, seller_id, quantity, price, color_id)
+      VALUES ($1, $2, $3, $4, $5, $6)
+      ON CONFLICT (user_id, variant_id)
+      DO UPDATE SET
+        quantity = EXCLUDED.quantity,
+        price = EXCLUDED.price,
+        seller_id = EXCLUDED.seller_id,
+        color_id = EXCLUDED.color_id,
+        updated_at = NOW()
+      `,
+      [
+        buyerId,
+        variant.variant_id,
+        variant.seller_id,
+        1,
+        offerPrice,
+        variant.variant_color_id ?? null,
+      ]
     );
 
-    return sellerOrders[0];
+    return { added_to_cart: true, variant_id: variant.variant_id };
   });
 
 const listOffersForUser = async (userId) => {
