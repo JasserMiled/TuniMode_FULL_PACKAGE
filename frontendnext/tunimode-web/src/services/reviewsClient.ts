@@ -34,8 +34,10 @@ export const reviewsClient = {
     return extractPagination<ReviewLike>(reviews).items.map(normalizeReview);
   },
 
-  async fetchOrderReviews(orderId: number): Promise<Review[]> {
-    const res = await apiFetch(`${API_BASE_URL}/api/reviews/order/${orderId}`);
+  async fetchOrderReviews(sellerOrderId: number): Promise<Review[]> {
+    const res = await apiFetch(
+      `${API_BASE_URL}/api/reviews/order/${sellerOrderId}`
+    );
     const reviews = await handleResponse<ReviewLike[] | PaginatedPayload<ReviewLike>>(
       res,
       "Impossible de charger les avis de cette commande"
@@ -44,20 +46,16 @@ export const reviewsClient = {
   },
 
   async submitReview(payload: {
-    orderId: number;
+    sellerOrderId: number;
     rating: number;
     comment?: string;
-    targetType: "CLIENT" | "SELLER";
-    targetId: number;
   }): Promise<Review> {
     const res = await apiFetch(`${API_BASE_URL}/api/reviews`, {
       method: "POST",
       json: {
-        order_id: payload.orderId,
+        sellerOrderId: payload.sellerOrderId,
         rating: payload.rating,
         comment: payload.comment,
-        targetType: payload.targetType,
-        targetId: payload.targetId,
       },
     });
 

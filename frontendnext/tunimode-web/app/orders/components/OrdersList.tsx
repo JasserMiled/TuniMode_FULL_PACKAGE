@@ -282,6 +282,9 @@ export function OrdersList({
   const isOrderReviewed = (orderId: number) =>
     localReviewedOrders.includes(orderId) || Boolean(reviewedByOrderId.get(orderId));
 
+  const canReviewOrder = (order: Order) =>
+    Boolean(user && (user.id === order.clientId || user.id === order.sellerId));
+
   const closeReviewModal = () => {
     setReviewModalOrder(null);
     setReviewComment("");
@@ -294,25 +297,15 @@ export function OrdersList({
     if (!reviewModalOrder || !user) return;
 
     const normalizedRating = Math.min(5, Math.max(1, Math.round(reviewRating)));
-    const isClient = user.role === "client";
-    const targetType = isClient ? "SELLER" : "CLIENT";
-    const targetId = isClient ? reviewModalOrder.sellerId : reviewModalOrder.clientId;
-
-    if (!targetId) {
-      setReviewError("Impossible de déterminer la cible de l’évaluation");
-      return;
-    }
 
     setIsSubmittingReview(true);
     setReviewError(null);
 
     try {
       await reviewsClient.submitReview({
-        orderId: reviewModalOrder.id,
+        sellerOrderId: reviewModalOrder.id,
         rating: normalizedRating,
         comment: reviewComment.trim() || undefined,
-        targetType,
-        targetId,
       });
       setLocalReviewedOrders((prev) =>
         prev.includes(reviewModalOrder.id) ? prev : [...prev, reviewModalOrder.id]
@@ -376,7 +369,8 @@ export function OrdersList({
                       {formatCurrency(formatAmount, vendor.totalAmount)}
                     </span>
                     {vendor.orders[0] &&
-                      eligibleForReviewStatuses.has(vendor.orders[0].status) && (
+                      eligibleForReviewStatuses.has(vendor.orders[0].status) &&
+                      canReviewOrder(vendor.orders[0]) && (
                         <span onClick={stopPropagation}>
                           {isOrderReviewed(vendor.orders[0].id) ? (
                             <span className="inline-flex items-center rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">

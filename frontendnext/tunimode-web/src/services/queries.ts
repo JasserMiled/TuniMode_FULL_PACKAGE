@@ -69,10 +69,12 @@ export const userListingsQueryOptions = (
   queryFn: () => listingsClient.fetchUserListings(userId as number, params),
 });
 
-export const orderReviewsQueryOptions = (orderId: number | null | undefined) => ({
-  queryKey: queryKeys.orderReviews(orderId),
-  enabled: Boolean(orderId),
-  queryFn: () => reviewsClient.fetchOrderReviews(orderId as number),
+export const orderReviewsQueryOptions = (
+  sellerOrderId: number | null | undefined
+) => ({
+  queryKey: queryKeys.orderReviews(sellerOrderId),
+  enabled: Boolean(sellerOrderId),
+  queryFn: () => reviewsClient.fetchOrderReviews(sellerOrderId as number),
 });
 
 export const userReviewsQueryOptions = (
