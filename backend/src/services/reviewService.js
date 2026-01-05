@@ -27,9 +27,11 @@ async function fetchSellerOrder(sellerOrderId) {
 }
 
 function assertParticipant(sellerOrder, userId) {
+  const uid = Number(userId);
+
   if (
-    sellerOrder.client_user_id !== userId &&
-    sellerOrder.seller_user_id !== userId
+    Number(sellerOrder.client_user_id) !== uid &&
+    Number(sellerOrder.seller_user_id) !== uid
   ) {
     throw new ReviewValidationError(
       "Vous ne pouvez pas évaluer cette commande",
@@ -76,36 +78,39 @@ async function createReview({ sellerOrderId, rating, comment, reviewer }) {
   let reviewedUserId;
   let reviewedRole;
 
-  if (reviewer.id === sellerOrder.client_user_id) {
-    reviewedUserId = sellerOrder.seller_user_id;
-    reviewedRole = "SELLER";
-  } else if (reviewer.id === sellerOrder.seller_user_id) {
-    reviewedUserId = sellerOrder.client_user_id;
-    reviewedRole = "CLIENT";
-  } else {
-    throw new ReviewValidationError("Reviewer invalide", 403);
-  }
+const reviewerId = Number(reviewer.id);
+const clientId = Number(sellerOrder.client_user_id);
+const sellerId = Number(sellerOrder.seller_user_id);
+
+if (reviewerId === clientId) {
+  reviewedUserId = sellerId;
+  reviewedRole = "SELLER";
+} else if (reviewerId === sellerId) {
+  reviewedUserId = clientId;
+  reviewedRole = "CLIENT";
+} else {
+  throw new ReviewValidationError("Reviewer invalide", 403);
+}
 
   // empêcher doublon
-  const exists = await db.query(
-    `SELECT id FROM reviews WHERE order_id = $1 AND reviewer_id = $2`,
-    [normalizedSellerOrderId, reviewer.id]
-  );
+const exists = await db.query(
+  `SELECT id FROM reviews WHERE seller_order_id = $1 AND reviewer_id = $2`,
+  [normalizedSellerOrderId, reviewer.id]
+);
   if (exists.rows.length) {
     throw new ReviewValidationError("Avis déjà existant");
   }
 
-  const payload = buildReviewPayload({
-    orderId: normalizedSellerOrderId,
-    orderReference:
-      sellerOrder.reference || `ORD-${normalizedSellerOrderId}`,
-    productId: sellerOrder.listing_id,
-    reviewerId: reviewer.id,
-    reviewedUserId,   // ✅ maintenant défini
-    reviewedRole,     // ✅ maintenant défini
-    rating: note,
-    comment,
-  });
+const payload = {
+  seller_order_id: normalizedSellerOrderId,
+  order_reference: sellerOrder.reference || `ORD-${normalizedSellerOrderId}`,
+  product_id: sellerOrder.listing_id,
+  reviewer_id: reviewer.id,
+  reviewed_user_id: reviewedUserId,
+  reviewed_role: reviewedRole,
+  rating: note,
+  comment,
+};
 
   const cols = Object.keys(payload).join(", ");
   const vals = Object.values(payload);
@@ -138,12 +143,12 @@ async function listOrderReviews(orderId) {
       END AS "reviewerName"                 -- 👈 camelCase
 
     FROM reviews r
-    LEFT JOIN seller_orders so ON so.id = r.order_id
+    LEFT JOIN seller_orders so ON so.id = r.seller_order_id
     LEFT JOIN orders o ON o.id = so.order_id
     JOIN users u ON u.id = r.reviewer_id
     LEFT JOIN clients c ON c.user_id = o.client_user_id
     LEFT JOIN sellers s ON s.user_id = so.seller_user_id
-    WHERE r.order_id = $1
+    WHERE r.seller_order_id = $1
     ORDER BY r.created_at DESC
     `,
     [orderId]
@@ -176,7 +181,7 @@ async function listReviewsForUser(userId, options = {}) {
       END AS "reviewerName"
 
     FROM reviews r
-    LEFT JOIN seller_orders so ON so.id = r.order_id
+    LEFT JOIN seller_orders so ON so.id = r.seller_order_id
     LEFT JOIN orders o ON o.id = so.order_id
     JOIN users u ON u.id = r.reviewer_id
     LEFT JOIN clients c ON c.user_id = o.client_user_id

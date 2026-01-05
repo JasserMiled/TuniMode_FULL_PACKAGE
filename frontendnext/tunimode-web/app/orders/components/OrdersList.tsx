@@ -97,6 +97,7 @@ const formatCurrency = (formatAmount: Props["formatAmount"], value: number) =>
   `${formatAmount(value)} €`;
 
 const eligibleForReviewStatuses = new Set([
+"PENDING",
   "confirmed",
   "shipped",
   "delivered",
@@ -282,8 +283,13 @@ export function OrdersList({
   const isOrderReviewed = (orderId: number) =>
     localReviewedOrders.includes(orderId) || Boolean(reviewedByOrderId.get(orderId));
 
-  const canReviewOrder = (order: Order) =>
-    Boolean(user && (user.id === order.clientId || user.id === order.sellerId));
+const canReviewOrder = (order: Order) =>
+  Boolean(
+    user &&
+    (Number(user.id) === Number(order.clientId) ||
+     Number(user.id) === Number(order.sellerId))
+  );
+
 
   const closeReviewModal = () => {
     setReviewModalOrder(null);
@@ -368,6 +374,25 @@ export function OrdersList({
                       — Statut : {statusLabel(vendor.status)} Total vendeur :{" "}
                       {formatCurrency(formatAmount, vendor.totalAmount)}
                     </span>
+{(() => {
+  const order = vendor.orders[0];
+
+  console.log("DEBUG REVIEW BUTTON", {
+    orderId: order?.id,
+    status: order?.status,
+    eligibleStatus: eligibleForReviewStatuses.has(order?.status),
+    userId: user?.id,
+    clientId: order?.clientId,
+    sellerId: order?.sellerId,
+    isSellerView,
+    canReview: order ? canReviewOrder(order) : false,
+    reviewedByQuery: reviewedByOrderId.get(order?.id),
+    reviewedLocally: localReviewedOrders.includes(order?.id),
+  });
+
+  return null;
+})()}
+
                     {vendor.orders[0] &&
                       eligibleForReviewStatuses.has(vendor.orders[0].status) &&
                       canReviewOrder(vendor.orders[0]) && (
