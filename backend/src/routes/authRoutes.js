@@ -136,6 +136,16 @@ const updateMeSchema = z
     avatar_url: optionalTrimmedString,
     business_name: optionalTrimmedString,
     description: optionalTrimmedString,
+    shipping_price: z.preprocess((val) => {
+      if (val === undefined || val === null || val === "") return val;
+      const parsed = Number(val);
+      return Number.isNaN(parsed) ? val : parsed;
+    }, z.number().min(0).optional().nullable()),
+    free_shipping_threshold: z.preprocess((val) => {
+      if (val === undefined || val === null || val === "") return val;
+      const parsed = Number(val);
+      return Number.isNaN(parsed) ? val : parsed;
+    }, z.number().min(0).optional().nullable()),
   })
   .superRefine((data, ctx) => {
     if (data.new_password && !data.current_password) {
@@ -308,6 +318,8 @@ router.put("/me", authRequired, validate(updateMeSchema), async (req, res) => {
       avatar_url,
       business_name,
       description,
+      shipping_price,
+      free_shipping_threshold,
     } = req.body;
 
     const user = await userModel.getUserById(req.user.id, {
@@ -347,6 +359,8 @@ router.put("/me", authRequired, validate(updateMeSchema), async (req, res) => {
       shop_name: business_name,
       description,
       profile_name: name,
+      shipping_price,
+      free_shipping_threshold,
     });
 
     if (req.session?.user) {

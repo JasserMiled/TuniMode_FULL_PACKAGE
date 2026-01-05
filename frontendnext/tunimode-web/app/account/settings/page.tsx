@@ -27,11 +27,13 @@ export default function AccountSettingsPage() {
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarError, setAvatarError] = useState(false);
 
-  const [tab, setTab] = useState<"general" | "security">("general");
+  const [tab, setTab] = useState<"general" | "security" | "sales">("general");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [shippingPrice, setShippingPrice] = useState("");
+  const [freeShippingThreshold, setFreeShippingThreshold] = useState("");
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -42,6 +44,17 @@ const [confirmNewPassword, setConfirmNewPassword] = useState("");
     setDescription(user?.description ?? "");
     setEmail(user?.email ?? "");
     setPhone(user?.phone ?? "");
+    setShippingPrice(
+      user?.shippingPrice !== null && user?.shippingPrice !== undefined
+        ? String(user.shippingPrice)
+        : ""
+    );
+    setFreeShippingThreshold(
+      user?.freeShippingThreshold !== null &&
+        user?.freeShippingThreshold !== undefined
+        ? String(user.freeShippingThreshold)
+        : ""
+    );
   }, [user]);
 
   /* ---------- AVATAR URL ---------- */
@@ -93,6 +106,14 @@ const hasSecurityChanges =
   phone !== (user?.phone ?? "") ||
   hasValidPasswordChange;
 
+  const resolvedShippingPrice =
+    shippingPrice === "" ? 0 : Number(shippingPrice);
+  const resolvedFreeShippingThreshold =
+    freeShippingThreshold === "" ? null : Number(freeShippingThreshold);
+  const hasSalesChanges =
+    resolvedShippingPrice !== (user?.shippingPrice ?? 0) ||
+    resolvedFreeShippingThreshold !== (user?.freeShippingThreshold ?? null);
+
 
   /* ---------- SAVE GENERAL ---------- */
   const handleUpdateGeneral = async () => {
@@ -128,7 +149,7 @@ const hasSecurityChanges =
   };
 
   /* ---------- SECURITY ---------- */
-  const handleUpdateSecurity = async () => {
+const handleUpdateSecurity = async () => {
   if (
     (currentPassword || newPassword || confirmNewPassword) &&
     !hasValidPasswordChange
@@ -161,6 +182,31 @@ const hasSecurityChanges =
     setIsSaving(false);
   }
 };
+
+  const handleUpdateSales = async () => {
+    if (!hasSalesChanges || isSaving) return;
+
+    try {
+      setIsSaving(true);
+      setError(null);
+      setMessage(null);
+
+      const updated = await authClient.updateProfile({
+        shippingPrice: Math.max(0, resolvedShippingPrice),
+        freeShippingThreshold:
+          resolvedFreeShippingThreshold === null
+            ? null
+            : Math.max(0, resolvedFreeShippingThreshold),
+      });
+
+      refreshUser(updated);
+      setMessage("Paramètres de vente mis à jour");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
 
   const handleDeleteAccount = async () => {
@@ -197,10 +243,15 @@ const hasSecurityChanges =
 
           <TabMenu
             activeKey={tab}
-            onChange={(key) => setTab(key as "general" | "security")}
+            onChange={(key) => setTab(key as "general" | "security" | "sales")}
             tabs={[
               { key: "general", label: "Informations générales" },
               { key: "security", label: "Sécurité" },
+              {
+                key: "sales",
+                label: "Parametres de vente",
+                hidden: user?.role !== "seller",
+              },
             ]}
           />
 
@@ -493,6 +544,70 @@ const hasSecurityChanges =
 
 
 
+            </div>
+          )}
+
+          {tab === "sales" && user?.role === "seller" && (
+            <div className="space-y-6">
+              <div>
+                <label className="text-sm font-semibold">
+                  Prix de livraison
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+		  className="
+  font-sans w-full rounded-md
+  bg-[#FBF5F7]
+  px-3 py-2 mt-1
+  text-sm text-neutral-600
+  border border-[#E6D3D8]
+  focus:outline-none
+  focus:ring-0
+  focus:border-[#8B1E3F]
+"
+                  value={shippingPrice}
+                  onChange={(e) => setShippingPrice(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label className="text-sm font-semibold">
+                  Seuil de livraison gratuite
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+		  className="
+  font-sans w-full rounded-md
+  bg-[#FBF5F7]
+  px-3 py-2 mt-1
+  text-sm text-neutral-600
+  border border-[#E6D3D8]
+  focus:outline-none
+  focus:ring-0
+  focus:border-[#8B1E3F]
+"
+                  value={freeShippingThreshold}
+                  onChange={(e) => setFreeShippingThreshold(e.target.value)}
+                />
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  className={`px-4 py-2 rounded-lg text-white transition-colors ${
+                    hasSalesChanges && !isSaving
+                      ? "bg-[#660033] hover:bg-[#4D0026]"
+                      : "bg-[#660033]/40 cursor-not-allowed"
+                  }`}
+                  disabled={!hasSalesChanges || isSaving}
+                  onClick={handleUpdateSales}
+                >
+                  {isSaving ? "Enregistrement…" : "Enregistrer"}
+                </button>
+              </div>
             </div>
           )}
         </div>
