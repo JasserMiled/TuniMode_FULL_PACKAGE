@@ -31,7 +31,11 @@ export default function HomeFooter() {
                   Conditions générales d&apos;utilisation
                 </Link>
               </li>
-              <li>Politique de Confidentialite</li>
+              <li>
+                <Link className="hover:text-neutral-900" href="/privacy-policy">
+                  Politique de confidentialité
+                </Link>
+              </li>
             </ul>
           </div>
         </div>
