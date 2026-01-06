@@ -34,6 +34,8 @@ export default function AccountSettingsPage() {
 const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [shippingPrice, setShippingPrice] = useState("");
   const [freeShippingThreshold, setFreeShippingThreshold] = useState("");
+  const [paymentInPerson, setPaymentInPerson] = useState(true);
+  const [paymentOnline, setPaymentOnline] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -55,6 +57,8 @@ const [confirmNewPassword, setConfirmNewPassword] = useState("");
         ? String(user.freeShippingThreshold)
         : ""
     );
+    setPaymentInPerson(user?.paymentInPerson ?? true);
+    setPaymentOnline(user?.paymentOnline ?? false);
   }, [user]);
 
   /* ---------- AVATAR URL ---------- */
@@ -112,7 +116,9 @@ const hasSecurityChanges =
     freeShippingThreshold === "" ? null : Number(freeShippingThreshold);
   const hasSalesChanges =
     resolvedShippingPrice !== (user?.shippingPrice ?? 0) ||
-    resolvedFreeShippingThreshold !== (user?.freeShippingThreshold ?? null);
+    resolvedFreeShippingThreshold !== (user?.freeShippingThreshold ?? null) ||
+    paymentInPerson !== (user?.paymentInPerson ?? true) ||
+    paymentOnline !== (user?.paymentOnline ?? false);
 
 
   /* ---------- SAVE GENERAL ---------- */
@@ -187,6 +193,10 @@ const handleUpdateSecurity = async () => {
     if (!hasSalesChanges || isSaving) return;
 
     try {
+      if (!paymentInPerson && !paymentOnline) {
+        setError("Sélectionnez au moins un mode de paiement.");
+        return;
+      }
       setIsSaving(true);
       setError(null);
       setMessage(null);
@@ -197,6 +207,8 @@ const handleUpdateSecurity = async () => {
           resolvedFreeShippingThreshold === null
             ? null
             : Math.max(0, resolvedFreeShippingThreshold),
+        paymentInPerson,
+        paymentOnline,
       });
 
       refreshUser(updated);
@@ -593,6 +605,36 @@ const handleUpdateSecurity = async () => {
                   value={freeShippingThreshold}
                   onChange={(e) => setFreeShippingThreshold(e.target.value)}
                 />
+              </div>
+
+              <div>
+                <p className="text-sm font-semibold mb-2">
+                  Modes de paiement disponibles
+                </p>
+                <div className="space-y-2 text-sm text-neutral-700">
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 accent-[#660033]"
+                      checked={paymentInPerson}
+                      onChange={(e) =>
+                        setPaymentInPerson(e.target.checked)
+                      }
+                    />
+                    Paiement en main propre
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 accent-[#660033]"
+                      checked={paymentOnline}
+                      onChange={(e) =>
+                        setPaymentOnline(e.target.checked)
+                      }
+                    />
+                    Paiement en ligne
+                  </label>
+                </div>
               </div>
 
               <div className="flex justify-end">

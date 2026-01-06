@@ -12,6 +12,7 @@ import {
   CartSummaryData,
   clearCartSummary,
   readCartSummary,
+  writeCartSummary,
 } from "@/src/utils/cartSummaryStorage";
 
 export default function CartSummaryPage() {
@@ -19,9 +20,16 @@ export default function CartSummaryPage() {
   const { items, loading, checkoutClassic } = useCart();
   const router = useRouter();
   const [summary, setSummary] = useState<CartSummaryData | null>(null);
+  const [paymentModes, setPaymentModes] = useState<
+    Record<number, "main_propre" | "en_ligne">
+  >({});
 
   useEffect(() => {
-    setSummary(readCartSummary());
+    const stored = readCartSummary();
+    setSummary(stored);
+    if (stored?.paymentModes) {
+      setPaymentModes(stored.paymentModes);
+    }
   }, []);
 
   const isClient = user?.role?.toLowerCase() === "client";
@@ -83,6 +91,8 @@ export default function CartSummaryPage() {
             sellerItems[0].product.sellerName ??
             `Vendeur #${sellerId}`,
           items: sellerItems,
+          paymentInPerson: sellerItems[0].product.sellerPaymentInPerson ?? true,
+          paymentOnline: sellerItems[0].product.sellerPaymentOnline ?? false,
           mode,
           address,
           phone,
@@ -102,6 +112,32 @@ export default function CartSummaryPage() {
       (!s.address || !s.phone)
   );
 
+  const resolvedPaymentModes = useMemo(() => {
+    const resolved: Record<number, "main_propre" | "en_ligne"> = {};
+    sellerTotals.sellers.forEach((seller) => {
+      const available: Array<"main_propre" | "en_ligne"> = [];
+      if (seller.paymentInPerson) available.push("main_propre");
+      if (seller.paymentOnline) available.push("en_ligne");
+
+      const selected = paymentModes[seller.sellerId];
+      if (selected && available.includes(selected)) {
+        resolved[seller.sellerId] = selected;
+        return;
+      }
+
+      if (available[0]) {
+        resolved[seller.sellerId] = available[0];
+      }
+    });
+    return resolved;
+  }, [sellerTotals.sellers, paymentModes]);
+
+  const hasPaymentErrors = sellerTotals.sellers.some(
+    (seller) =>
+      !seller.paymentInPerson &&
+      !seller.paymentOnline
+  );
+
   const handleConfirmCheckout = async () => {
     if (!summary) return;
 
@@ -110,6 +146,7 @@ export default function CartSummaryPage() {
       deliveryModes: summary.deliveryModes,
       deliveryAddresses: summary.deliveryAddresses,
       deliveryPhones: summary.deliveryPhones,
+      paymentModes: resolvedPaymentModes,
     });
 
     clearCartSummary();
@@ -207,6 +244,81 @@ export default function CartSummaryPage() {
               )}
             </div>
 
+            {/* PAIEMENT VENDEUR */}
+            <div className="text-sm space-y-2">
+              <p className="font-medium">
+                Mode de paiement
+              </p>
+              {seller.paymentInPerson || seller.paymentOnline ? (
+                <div className="flex flex-col gap-2">
+                  {seller.paymentInPerson && (
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name={`payment-${seller.sellerId}`}
+                        value="main_propre"
+                        className="h-4 w-4 accent-[#660033]"
+                        checked={
+                          resolvedPaymentModes[seller.sellerId] ===
+                          "main_propre"
+                        }
+                        onChange={() => {
+                          const next = {
+                            ...resolvedPaymentModes,
+                            [seller.sellerId]: "main_propre",
+                          };
+                          setPaymentModes(next);
+                          if (summary) {
+                            const updated = {
+                              ...summary,
+                              paymentModes: next,
+                            };
+                            setSummary(updated);
+                            writeCartSummary(updated);
+                          }
+                        }}
+                      />
+                      Paiement en main propre
+                    </label>
+                  )}
+                  {seller.paymentOnline && (
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name={`payment-${seller.sellerId}`}
+                        value="en_ligne"
+                        className="h-4 w-4 accent-[#660033]"
+                        checked={
+                          resolvedPaymentModes[seller.sellerId] ===
+                          "en_ligne"
+                        }
+                        onChange={() => {
+                          const next = {
+                            ...resolvedPaymentModes,
+                            [seller.sellerId]: "en_ligne",
+                          };
+                          setPaymentModes(next);
+                          if (summary) {
+                            const updated = {
+                              ...summary,
+                              paymentModes: next,
+                            };
+                            setSummary(updated);
+                            writeCartSummary(updated);
+                          }
+                        }}
+                      />
+                      Paiement en ligne
+                    </label>
+                  )}
+                </div>
+              ) : (
+                <p className="text-red-600">
+                  Aucun mode de paiement disponible pour ce vendeur.
+                </p>
+              )}
+            </div>
+
             {/* TOTAUX VENDEUR */}
             <div className="text-right text-sm space-y-1">
               <p>Sous-total : {seller.subtotal.toFixed(2)} TND</p>
@@ -242,7 +354,7 @@ export default function CartSummaryPage() {
           </Link>
           <button
             onClick={handleConfirmCheckout}
-            disabled={loading || hasDeliveryErrors}
+            disabled={loading || hasDeliveryErrors || hasPaymentErrors}
             className="cursor-pointer rounded-md bg-primary px-6 py-3 text-sm font-semibold text-white disabled:opacity-50"
           >
             Confirmer la commande

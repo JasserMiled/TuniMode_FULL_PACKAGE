@@ -13,6 +13,7 @@ export type OrderCreationParams = {
   deliveryModes?: Record<number, "retrait" | "livraison" | "">;
   deliveryAddresses?: Record<number, string>;
   deliveryPhones?: Record<number, string>;
+  paymentModes?: Record<number, "main_propre" | "en_ligne">;
   unitPriceOverrides?: Record<number, number>;
   offerId?: number | null;
   orderType?: "STANDARD_ORDER" | "OFFER_ORDER";

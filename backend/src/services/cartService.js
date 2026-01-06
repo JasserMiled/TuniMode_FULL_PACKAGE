@@ -36,6 +36,8 @@ const buildCartItemPayload = (row) => ({
     seller_name: row.seller_name,
     shipping_price: row.seller_shipping_price,
     free_shipping_threshold: row.seller_free_shipping_threshold,
+    payment_in_person: row.seller_payment_in_person,
+    payment_online: row.seller_payment_online,
   },
 });
 
@@ -86,6 +88,8 @@ const getCartItems = async (userId, client = db) => {
            s.shop_name AS seller_name,
            s.shipping_price AS seller_shipping_price,
            s.free_shipping_threshold AS seller_free_shipping_threshold,
+           s.payment_in_person AS seller_payment_in_person,
+           s.payment_online AS seller_payment_online,
            (
              SELECT li.url
              FROM listing_images li
@@ -266,17 +270,24 @@ const normalizeDeliveryMap = (value) => {
   return value;
 };
 
+const normalizePaymentMap = (value) => {
+  if (!value || typeof value !== "object") return {};
+  return value;
+};
+
 const checkoutClassic = async ({
   userId,
   variantIds,
   deliveryModes,
   deliveryAddresses,
   deliveryPhones,
+  paymentModes,
 }) =>
   db.withTransaction(async (client) => {
     const normalizedDeliveryModes = normalizeDeliveryMap(deliveryModes);
     const normalizedDeliveryAddresses = normalizeDeliveryMap(deliveryAddresses);
     const normalizedDeliveryPhones = normalizeDeliveryMap(deliveryPhones);
+    const normalizedPaymentModes = normalizePaymentMap(paymentModes);
 
     const { rows: cartRows } = await client.query(
       `
@@ -339,6 +350,7 @@ const checkoutClassic = async ({
       deliveryModes: normalizedDeliveryModes,
       deliveryAddresses: normalizedDeliveryAddresses,
       deliveryPhones: normalizedDeliveryPhones,
+      paymentModes: normalizedPaymentModes,
       client,
     });
 

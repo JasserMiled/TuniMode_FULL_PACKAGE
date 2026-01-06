@@ -17,6 +17,7 @@ type UseOrderSubmissionParams = {
   deliveryMode: "retrait" | "livraison";
   deliveryAddress: string;
   deliveryPhone: string;
+  paymentMode: "main_propre" | "en_ligne";
   unitPrice: number;
   isListingCommandable: boolean;
   onSuccess: () => void;
@@ -32,6 +33,7 @@ export const useOrderSubmission = ({
   deliveryMode,
   deliveryAddress,
   deliveryPhone,
+  paymentMode,
   unitPrice,
   isListingCommandable,
   onSuccess,
@@ -47,6 +49,7 @@ export const useOrderSubmission = ({
         variantId: selectedVariantId,
         quantity: orderQuantity,
         receptionMode: deliveryMode,
+        paymentMode,
         shippingAddress:
           deliveryMode === "livraison" ? deliveryAddress : undefined,
         phone: deliveryMode === "livraison" ? deliveryPhone : undefined,
@@ -108,6 +111,7 @@ export const useOrderSubmission = ({
     deliveryMode,
     deliveryAddress,
     deliveryPhone,
+    paymentMode,
     onError,
     mutation,
   ]);

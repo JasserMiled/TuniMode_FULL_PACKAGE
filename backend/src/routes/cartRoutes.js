@@ -34,6 +34,7 @@ const checkoutClassicSchema = z.object({
   delivery_modes: z.record(z.enum(["retrait", "livraison"])).optional(),
   delivery_addresses: z.record(z.string()).optional(),
   delivery_phones: z.record(z.string()).optional(),
+  payment_modes: z.record(z.enum(["main_propre", "en_ligne"])).optional(),
 });
 
 const checkoutOfferSchema = z.object({
@@ -106,6 +107,7 @@ router.post("/checkout/classic", validate(checkoutClassicSchema), async (req, re
       deliveryModes: req.body.delivery_modes,
       deliveryAddresses: req.body.delivery_addresses,
       deliveryPhones: req.body.delivery_phones,
+      paymentModes: req.body.payment_modes,
     });
     res.status(201).json({
       orders: result.orders,

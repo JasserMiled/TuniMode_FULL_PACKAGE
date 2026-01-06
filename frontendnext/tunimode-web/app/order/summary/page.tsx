@@ -9,6 +9,7 @@ import {
   clearOrderDraft,
   loadOrderDraft,
   OrderDraft,
+  saveOrderDraft,
 } from "@/src/orders/orderDraft";
 
 export default function OrderSummaryPage() {
@@ -54,8 +55,28 @@ export default function OrderSummaryPage() {
     };
   }, [draft]);
 
+  const resolvedPaymentMode = useMemo(() => {
+    if (!draft) return "main_propre";
+    const available: Array<"main_propre" | "en_ligne"> = [];
+    if (draft.paymentInPerson) available.push("main_propre");
+    if (draft.paymentOnline) available.push("en_ligne");
+    if (available.includes(draft.paymentMode)) {
+      return draft.paymentMode;
+    }
+    return available[0] ?? "main_propre";
+  }, [draft]);
+
+  const hasPaymentError =
+    draft && !draft.paymentInPerson && !draft.paymentOnline;
+
   const handleConfirm = async () => {
     if (!draft) return;
+    if (hasPaymentError) {
+      setErrorMessage(
+        "Aucun mode de paiement disponible pour ce vendeur."
+      );
+      return;
+    }
     setIsSubmitting(true);
     setErrorMessage(null);
 
@@ -64,6 +85,7 @@ export default function OrderSummaryPage() {
         variantId: draft.variantId,
         quantity: draft.quantity,
         receptionMode: draft.deliveryMode,
+        paymentMode: resolvedPaymentMode,
         shippingAddress:
           draft.deliveryMode === "livraison" ? draft.deliveryAddress : undefined,
         phone: draft.deliveryMode === "livraison" ? draft.deliveryPhone : undefined,
@@ -156,6 +178,58 @@ export default function OrderSummaryPage() {
                 </div>
               )}
             </div>
+
+            <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4 space-y-2 text-sm">
+              <p className="font-medium text-neutral-800">Mode de paiement</p>
+              {draft.paymentInPerson || draft.paymentOnline ? (
+                <div className="space-y-2 text-neutral-600">
+                  {draft.paymentInPerson && (
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="payment-mode"
+                        className="h-4 w-4 accent-[#660033]"
+                        value="main_propre"
+                        checked={resolvedPaymentMode === "main_propre"}
+                        onChange={() =>
+                          setDraft((prev) => {
+                            if (!prev) return prev;
+                            const updated = { ...prev, paymentMode: "main_propre" };
+                            saveOrderDraft(updated);
+                            return updated;
+                          })
+                        }
+                      />
+                      Paiement en main propre
+                    </label>
+                  )}
+                  {draft.paymentOnline && (
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="payment-mode"
+                        className="h-4 w-4 accent-[#660033]"
+                        value="en_ligne"
+                        checked={resolvedPaymentMode === "en_ligne"}
+                        onChange={() =>
+                          setDraft((prev) => {
+                            if (!prev) return prev;
+                            const updated = { ...prev, paymentMode: "en_ligne" };
+                            saveOrderDraft(updated);
+                            return updated;
+                          })
+                        }
+                      />
+                      Paiement en ligne
+                    </label>
+                  )}
+                </div>
+              ) : (
+                <p className="text-red-600">
+                  Aucun mode de paiement disponible.
+                </p>
+              )}
+            </div>
           </section>
 
           <aside className="rounded-xl border border-neutral-200 bg-white p-6 space-y-4 h-fit">
@@ -188,7 +262,7 @@ export default function OrderSummaryPage() {
 
             <button
               onClick={handleConfirm}
-              disabled={isSubmitting}
+              disabled={isSubmitting || Boolean(hasPaymentError)}
               className="w-full rounded-lg bg-[#660033] px-4 py-2 text-sm font-medium text-white hover:bg-[#520026] disabled:opacity-60"
             >
               {isSubmitting ? "Confirmation..." : "Confirmer la commande"}

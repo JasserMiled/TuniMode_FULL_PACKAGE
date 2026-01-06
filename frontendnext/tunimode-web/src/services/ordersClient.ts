@@ -19,6 +19,7 @@ export const ordersClient = {
     variantId: number;
     quantity: number;
     receptionMode: string;
+    paymentMode: "main_propre" | "en_ligne";
     shippingAddress?: string;
     phone?: string;
     clientNote?: string;
@@ -31,6 +32,7 @@ export const ordersClient = {
         variant_id: payload.variantId,
         quantity: payload.quantity,
         reception_mode: payload.receptionMode,
+        payment_mode: payload.paymentMode,
         shipping_address: payload.shippingAddress,
         phone: payload.phone,
         buyer_note: payload.clientNote,

@@ -29,6 +29,7 @@ type CartContextValue = {
     deliveryModes?: Record<number, "retrait" | "livraison" | "">;
     deliveryAddresses?: Record<number, string>;
     deliveryPhones?: Record<number, string>;
+    paymentModes?: Record<number, "main_propre" | "en_ligne">;
   }) => Promise<void>;
   checkoutOffer: (variantId: number, offeredPrice: number) => Promise<void>;
   refresh: () => Promise<void>;

@@ -21,6 +21,8 @@ const accountCte = `
       s.description AS seller_description,
       s.shipping_price,
       s.free_shipping_threshold,
+      s.payment_in_person,
+      s.payment_online,
       c.id AS client_id,
       c.profile_name
     FROM users u
@@ -46,6 +48,8 @@ const baseUserFields = [
   "a.seller_description",
   "a.shipping_price",
   "a.free_shipping_threshold",
+  "a.payment_in_person",
+  "a.payment_online",
   "a.profile_name",
 ].join(", ");
 
@@ -157,6 +161,8 @@ async function updateUser(userId, role, {
   profile_name,
   shipping_price,
   free_shipping_threshold,
+  payment_in_person,
+  payment_online,
 }) {
   const userUpdates = [];
   const userValues = [];
@@ -219,6 +225,14 @@ async function updateUser(userId, role, {
     if (free_shipping_threshold !== undefined) {
       roleUpdates.push(`free_shipping_threshold = $${idx++}`);
       roleValues.push(free_shipping_threshold);
+    }
+    if (payment_in_person !== undefined) {
+      roleUpdates.push(`payment_in_person = $${idx++}`);
+      roleValues.push(Boolean(payment_in_person));
+    }
+    if (payment_online !== undefined) {
+      roleUpdates.push(`payment_online = $${idx++}`);
+      roleValues.push(Boolean(payment_online));
     }
     if (roleUpdates.length) {
       roleValues.push(userId);

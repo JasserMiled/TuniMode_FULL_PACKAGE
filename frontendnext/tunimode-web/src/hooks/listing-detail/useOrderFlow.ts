@@ -95,6 +95,16 @@ export const useOrderFlow = ({
     event.preventDefault();
     if (!listing) return;
 
+    const paymentInPerson = listing.sellerPaymentInPerson ?? true;
+    const paymentOnline = listing.sellerPaymentOnline ?? false;
+
+    if (!paymentInPerson && !paymentOnline) {
+      setErrorMessage(
+        "Aucun mode de paiement disponible pour ce vendeur."
+      );
+      return;
+    }
+
     if (requiresSize(listing) && !selectedSize) {
       setErrorMessage("Merci de sélectionner une taille.");
       return;
@@ -134,6 +144,9 @@ export const useOrderFlow = ({
       variantId: selectedVariantId,
       quantity: formState.orderQuantity,
       deliveryMode: formState.deliveryMode,
+      paymentMode: paymentInPerson ? "main_propre" : "en_ligne",
+      paymentInPerson,
+      paymentOnline,
       deliveryAddress:
         formState.deliveryMode === "livraison" ? formState.deliveryAddress : "",
       deliveryPhone:
