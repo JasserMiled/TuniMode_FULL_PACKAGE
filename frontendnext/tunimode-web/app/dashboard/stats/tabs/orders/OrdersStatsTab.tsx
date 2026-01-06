@@ -24,7 +24,8 @@ export default function OrdersStatsTab({ buckets }: Props) {
     );
   }
 
-  const { allStatusKeys, maxBucketTotal, totalOrders } = getOrdersStats(buckets);
+  const { allStatusKeys, maxBucketTotal, totalOrders, totalsByStatus } =
+    getOrdersStats(buckets);
 
   return (
     <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-sm space-y-4">
@@ -38,6 +39,9 @@ export default function OrdersStatsTab({ buckets }: Props) {
                 style={{ backgroundColor: STATUS_COLORS[status] ?? "#9ca3af" }}
               />
               <span className="text-neutral-700">{formatStatus(status)}</span>
+              <span className="text-neutral-500">
+                ({totalsByStatus[status] ?? 0})
+              </span>
             </div>
           ))}
         </div>
