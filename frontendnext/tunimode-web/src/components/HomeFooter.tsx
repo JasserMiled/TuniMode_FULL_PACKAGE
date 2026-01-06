@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function HomeFooter() {
   return (
     <footer className="border-t border-neutral-200 bg-white">
@@ -24,7 +26,11 @@ export default function HomeFooter() {
             <h3 className="text-lg font-semibold text-neutral-900">Aide & Information</h3>
             <ul className="space-y-2 text-sm text-neutral-600">
               <li>Contactez Nous</li>
-              <li>Conditions générales d'utilisation</li>
+              <li>
+                <Link className="hover:text-neutral-900" href="/terms">
+                  Conditions générales d&apos;utilisation
+                </Link>
+              </li>
               <li>Politique de Confidentialite</li>
             </ul>
           </div>
