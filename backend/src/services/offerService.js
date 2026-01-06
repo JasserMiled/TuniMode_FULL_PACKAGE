@@ -390,14 +390,16 @@ if (uid !== buyerIdOffer) {
 
     await client.query(
       `
-      INSERT INTO cart_items (user_id, variant_id, seller_id, quantity, price, color_id)
-      VALUES ($1, $2, $3, $4, $5, $6)
+      INSERT INTO cart_items
+      (user_id, variant_id, seller_id, quantity, price, color_id, offer_id)
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
       ON CONFLICT (user_id, variant_id)
       DO UPDATE SET
         quantity = EXCLUDED.quantity,
         price = EXCLUDED.price,
         seller_id = EXCLUDED.seller_id,
         color_id = EXCLUDED.color_id,
+        offer_id = EXCLUDED.offer_id,
         updated_at = NOW()
       `,
       [
@@ -407,6 +409,7 @@ if (uid !== buyerIdOffer) {
         1,
         offerPrice,
         variant.variant_color_id ?? null,
+        offerId,
       ]
     );
 

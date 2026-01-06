@@ -9,6 +9,7 @@ const buildCartItemPayload = (row) => ({
   seller_id: row.seller_id,
   quantity: Number(row.quantity),
   price: Number(row.price),
+  offer_id: row.offer_id ?? null,
   created_at: row.created_at,
   updated_at: row.updated_at,
   variant: {
@@ -291,8 +292,10 @@ const checkoutClassic = async ({
 
     const { rows: cartRows } = await client.query(
       `
-      SELECT *
-      FROM cart_items
+      SELECT ci.*,
+             so.id AS seller_order_id
+      FROM cart_items ci
+      LEFT JOIN seller_orders so ON so.offer_id = ci.offer_id
       WHERE user_id = $1 AND variant_id = ANY($2)
       FOR UPDATE
       `,
@@ -301,6 +304,17 @@ const checkoutClassic = async ({
 
     if (cartRows.length === 0) {
       const err = new Error("Aucun article sélectionné");
+      err.status = 400;
+      throw err;
+    }
+
+    const reusedOffer = cartRows.find(
+      (row) => row.offer_id && row.seller_order_id
+    );
+    if (reusedOffer) {
+      const err = new Error(
+        "Cette offre a déjà été utilisée pour une commande"
+      );
       err.status = 400;
       throw err;
     }
@@ -343,6 +357,25 @@ const checkoutClassic = async ({
       }
     }
 
+    const offerIds = new Set(
+      cartRows
+        .map((row) => row.offer_id)
+        .filter((value) => value !== null && value !== undefined)
+    );
+    if (offerIds.size > 1) {
+      const err = new Error("Une seule offre peut être validée par commande");
+      err.status = 400;
+      throw err;
+    }
+
+    const unitPriceOverrides = {};
+    for (const cartItem of cartRows) {
+      const normalizedPrice = Number(cartItem.price);
+      if (Number.isFinite(normalizedPrice) && normalizedPrice > 0) {
+        unitPriceOverrides[Number(cartItem.variant_id)] = normalizedPrice;
+      }
+    }
+
     const { sellerOrders } = await createOrderWithItems({
       clientId: userId,
       items: cartRows,
@@ -352,6 +385,9 @@ const checkoutClassic = async ({
       deliveryPhones: normalizedDeliveryPhones,
       paymentModes: normalizedPaymentModes,
       client,
+      orderType: cartRows[0]?.offer_id ? "OFFER_ORDER" : "STANDARD_ORDER",
+      offerId: cartRows[0]?.offer_id ?? null,
+      unitPriceOverrides,
     });
 
     await client.query(
@@ -371,6 +407,7 @@ const checkoutOffer = async ({ userId, variantId, offeredPrice }) => {
   const { rows } = await db.query(
     `
     SELECT ci.id,
+           ci.offer_id,
            lv.listing_id,
            lv.color_id
     FROM cart_items ci
@@ -383,6 +420,12 @@ const checkoutOffer = async ({ userId, variantId, offeredPrice }) => {
   if (!rows[0]) {
     const err = new Error("Article introuvable dans le panier");
     err.status = 404;
+    throw err;
+  }
+
+  if (rows[0].offer_id) {
+    const err = new Error("Cette offre est déjà liée au panier");
+    err.status = 400;
     throw err;
   }
 
