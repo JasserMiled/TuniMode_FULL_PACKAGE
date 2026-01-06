@@ -35,6 +35,8 @@ export interface Listing {
   acceptOffers?: boolean;
   shippingPrice?: number | null;
   freeShippingThreshold?: number | null;
+  sellerPaymentInPerson?: boolean;
+  sellerPaymentOnline?: boolean;
 
   categoryName: string | null;
   sellerName: string | null;

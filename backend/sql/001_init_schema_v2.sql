@@ -77,6 +77,8 @@ CREATE TABLE sellers (
     shop_name VARCHAR(255),
     is_verified BOOLEAN NOT NULL DEFAULT FALSE,
     description TEXT,
+    payment_in_person BOOLEAN NOT NULL DEFAULT TRUE,
+    payment_online BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );

@@ -105,6 +105,8 @@ export type UserLike = Partial<User> & {
   seller_description_html?: string | null;
   shipping_price?: number | null;
   free_shipping_threshold?: number | null;
+  payment_in_person?: boolean | null;
+  payment_online?: boolean | null;
 };
 
 export const normalizeUser = (user: UserLike): User => ({
@@ -137,6 +139,14 @@ export const normalizeUser = (user: UserLike): User => ({
     user.freeShippingThreshold ??
     (user as any).free_shipping_threshold ??
     null,
+  paymentInPerson:
+    user.paymentInPerson ??
+    (user as any).payment_in_person ??
+    true,
+  paymentOnline:
+    user.paymentOnline ??
+    (user as any).payment_online ??
+    false,
   dateOfBirth:
     user.dateOfBirth ??
     (user as any).date_of_birth ??
@@ -168,6 +178,8 @@ export type ListingLike = Partial<Listing> & {
   variants?: ListingVariantLike[];
   listing_variants?: ListingVariantLike[];
   listingVariants?: ListingVariantLike[];
+  payment_in_person?: boolean | null;
+  payment_online?: boolean | null;
 };
 
 type ListingVariantLike = Partial<ListingVariant> & {
@@ -311,6 +323,14 @@ export const normalizeListing = (listing: ListingLike): Listing => {
     freeShippingThreshold: parseOptionalNumber(
       listing.freeShippingThreshold ?? listing.free_shipping_threshold
     ),
+    sellerPaymentInPerson:
+      listing.sellerPaymentInPerson ??
+      (listing as any).payment_in_person ??
+      true,
+    sellerPaymentOnline:
+      listing.sellerPaymentOnline ??
+      (listing as any).payment_online ??
+      false,
     categoryName:
       listing.categoryName ??
       (listing as any).category_name ??

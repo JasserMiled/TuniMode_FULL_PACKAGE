@@ -110,6 +110,8 @@ export const authClient = {
     dateOfBirth?: string | null;
     shippingPrice?: number | null;
     freeShippingThreshold?: number | null;
+    paymentInPerson?: boolean;
+    paymentOnline?: boolean;
   }): Promise<User> {
     const res = await apiFetch(`${API_BASE_URL}/api/auth/me`, {
       method: "PUT",
@@ -126,6 +128,8 @@ export const authClient = {
         date_of_birth: payload.dateOfBirth,
         shipping_price: payload.shippingPrice,
         free_shipping_threshold: payload.freeShippingThreshold,
+        payment_in_person: payload.paymentInPerson,
+        payment_online: payload.paymentOnline,
       },
     });
     const data = await handleResponse<{ user?: User } & Record<string, unknown>>(

@@ -28,6 +28,7 @@ const createOrderSchema = z
     variant_id: toPositiveInt,
     quantity: toPositiveInt,
     reception_mode: z.enum(["retrait", "livraison"]),
+    payment_mode: z.enum(["main_propre", "en_ligne"]),
     shipping_address: z.string().trim().optional(),
     phone: z.string().trim().optional(),
     buyer_note: z.string().trim().optional(),
@@ -200,6 +201,7 @@ router.post(
         [variantId]: req.body.shipping_address,
       };
       const deliveryPhones = { [variantId]: req.body.phone };
+      const paymentModes = { [variantId]: req.body.payment_mode };
 
       const { sellerOrders } = await createOrderWithItems({
         clientId: req.user.id,
@@ -208,6 +210,7 @@ router.post(
         deliveryModes,
         deliveryAddresses,
         deliveryPhones,
+        paymentModes,
         orderType: req.body.order_type ?? "STANDARD_ORDER",
       });
 

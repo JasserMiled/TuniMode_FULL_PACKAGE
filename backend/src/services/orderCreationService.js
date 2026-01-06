@@ -7,6 +7,12 @@ const {
 const normalizeDeliveryMode = (value) =>
   value === "livraison" ? "livraison" : "retrait";
 
+const normalizePaymentMode = (value) => {
+  if (value === "en_ligne") return "en_ligne";
+  if (value === "main_propre") return "main_propre";
+  return null;
+};
+
 const normalizeCurrency = (value) => {
   if (value === null || value === undefined) return null;
   const numeric = Number(value);
@@ -22,7 +28,9 @@ const fetchSellerShippingSettings = async (sellerIds, client) => {
     `
     SELECT user_id,
            shipping_price,
-           free_shipping_threshold
+           free_shipping_threshold,
+           payment_in_person,
+           payment_online
     FROM sellers
     WHERE user_id = ANY($1)
     `,
@@ -35,6 +43,8 @@ const fetchSellerShippingSettings = async (sellerIds, client) => {
       {
         shippingPrice: Math.max(0, Number(row.shipping_price ?? 0)),
         freeShippingThreshold: normalizeCurrency(row.free_shipping_threshold),
+        paymentInPerson: Boolean(row.payment_in_person),
+        paymentOnline: Boolean(row.payment_online),
       },
     ])
   );
@@ -139,6 +149,55 @@ const resolveSellerDelivery = ({
   return { mode, address, phone };
 };
 
+const resolveSellerPaymentMode = ({
+  entries,
+  paymentModes,
+  sellerSettings,
+}) => {
+  let mode = null;
+
+  for (const entry of entries) {
+    const variantId = Number(entry.item.variant_id);
+    const itemMode = normalizePaymentMode(paymentModes?.[variantId]);
+
+    if (!itemMode) continue;
+
+    if (!mode) {
+      mode = itemMode;
+    } else if (itemMode !== mode) {
+      const error = new Error(
+        "Tous les articles d'un même vendeur doivent avoir le même mode de paiement."
+      );
+      error.status = 400;
+      throw error;
+    }
+  }
+
+  if (!mode) {
+    if (sellerSettings?.paymentInPerson) return "main_propre";
+    if (sellerSettings?.paymentOnline) return "en_ligne";
+    const error = new Error(
+      "Aucun mode de paiement disponible pour ce vendeur."
+    );
+    error.status = 400;
+    throw error;
+  }
+
+  const allowed =
+    (mode === "main_propre" && sellerSettings?.paymentInPerson) ||
+    (mode === "en_ligne" && sellerSettings?.paymentOnline);
+
+  if (!allowed) {
+    const error = new Error(
+      "Le mode de paiement sélectionné n'est pas disponible pour ce vendeur."
+    );
+    error.status = 400;
+    throw error;
+  }
+
+  return mode;
+};
+
 const createOrderWithItems = async ({
   clientId,
   items,
@@ -146,6 +205,7 @@ const createOrderWithItems = async ({
   deliveryModes,
   deliveryAddresses,
   deliveryPhones,
+  paymentModes,
   offerId = null,
   orderType = "STANDARD_ORDER",
   unitPriceOverrides = {},
@@ -190,6 +250,11 @@ const createOrderWithItems = async ({
       deliveryAddresses,
       deliveryPhones,
     });
+    const paymentMode = resolveSellerPaymentMode({
+      entries: bucket,
+      paymentModes,
+      sellerSettings: sellerSettingsById.get(sellerId),
+    });
     const orderItems = bucket.map((entry) => {
       const variantId = Number(entry.item.variant_id);
       return buildItemPayload({
@@ -222,6 +287,7 @@ const createOrderWithItems = async ({
       mode,
       address,
       phone,
+      paymentMode,
       shippingPrice,
       subtotalProducts,
       totalAmount,

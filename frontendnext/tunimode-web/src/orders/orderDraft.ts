@@ -3,6 +3,9 @@ export type OrderDraft = {
   variantId: number;
   quantity: number;
   deliveryMode: "retrait" | "livraison";
+  paymentMode: "main_propre" | "en_ligne";
+  paymentInPerson: boolean;
+  paymentOnline: boolean;
   deliveryAddress?: string;
   deliveryPhone?: string;
   selectedSize: string | null;
@@ -32,6 +35,15 @@ export const loadOrderDraft = (): OrderDraft | null => {
     const parsed = JSON.parse(raw) as OrderDraft;
     if (!parsed?.listingId || !parsed?.variantId || !parsed?.quantity) {
       return null;
+    }
+    if (parsed.paymentInPerson === undefined) {
+      parsed.paymentInPerson = true;
+    }
+    if (parsed.paymentOnline === undefined) {
+      parsed.paymentOnline = false;
+    }
+    if (!parsed.paymentMode) {
+      parsed.paymentMode = parsed.paymentInPerson ? "main_propre" : "en_ligne";
     }
     return parsed;
   } catch (error) {

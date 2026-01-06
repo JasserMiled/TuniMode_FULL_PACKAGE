@@ -58,6 +58,8 @@ export default function CartPage() {
         sellerName: string | null;
         shippingPrice: number;
         freeShippingThreshold: number | null;
+        paymentInPerson: boolean;
+        paymentOnline: boolean;
       }
     >();
 
@@ -69,6 +71,8 @@ export default function CartPage() {
           shippingPrice: item.product.shippingPrice ?? 0,
           freeShippingThreshold:
             item.product.freeShippingThreshold ?? null,
+          paymentInPerson: item.product.sellerPaymentInPerson ?? true,
+          paymentOnline: item.product.sellerPaymentOnline ?? false,
         });
       }
     });
@@ -132,6 +136,7 @@ export default function CartPage() {
     const deliveryModes: Record<number, string> = {};
     const deliveryAddresses: Record<number, string> = {};
     const deliveryPhones: Record<number, string> = {};
+    const paymentModes: Record<number, "main_propre" | "en_ligne"> = {};
 
     selectedItems.forEach((item) => {
       const state = delivery.get(item.sellerId);
@@ -140,11 +145,22 @@ export default function CartPage() {
       deliveryPhones[item.variantId] = state.phone;
     });
 
+    selectedItems.forEach((item) => {
+      if (paymentModes[item.sellerId]) return;
+      const meta = sellerMeta.get(item.sellerId);
+      if (meta?.paymentInPerson) {
+        paymentModes[item.sellerId] = "main_propre";
+      } else if (meta?.paymentOnline) {
+        paymentModes[item.sellerId] = "en_ligne";
+      }
+    });
+
     writeCartSummary({
       selectedVariantIds: selection.selectedVariantIds,
       deliveryModes,
       deliveryAddresses,
       deliveryPhones,
+      paymentModes,
     });
 
     router.push("/cart/summary");

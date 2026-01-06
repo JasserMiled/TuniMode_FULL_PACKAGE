@@ -412,7 +412,9 @@ router.get("/:id", async (req, res) => {
         l.*,
         u.phone AS seller_phone,
         s.shipping_price,
-        s.free_shipping_threshold
+        s.free_shipping_threshold,
+        s.payment_in_person,
+        s.payment_online
       FROM listings l
       JOIN users u ON u.id = l.seller_id
       LEFT JOIN sellers s ON s.user_id = l.seller_id
@@ -500,6 +502,10 @@ router.get("/:id", async (req, res) => {
         listing.free_shipping_threshold ??
         listingWithColors.free_shipping_threshold ??
         null,
+      payment_in_person:
+        listing.payment_in_person ?? listingWithColors.payment_in_person ?? null,
+      payment_online:
+        listing.payment_online ?? listingWithColors.payment_online ?? null,
       seller_phone: listing.seller_phone,
       variants: variantsWithImages, // ✅ AJOUT CRUCIAL
     });

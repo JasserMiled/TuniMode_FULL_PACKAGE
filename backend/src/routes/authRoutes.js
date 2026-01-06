@@ -146,6 +146,8 @@ const updateMeSchema = z
       const parsed = Number(val);
       return Number.isNaN(parsed) ? val : parsed;
     }, z.number().min(0).optional().nullable()),
+    payment_in_person: z.boolean().optional(),
+    payment_online: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {
     if (data.new_password && !data.current_password) {
@@ -320,6 +322,8 @@ router.put("/me", authRequired, validate(updateMeSchema), async (req, res) => {
       description,
       shipping_price,
       free_shipping_threshold,
+      payment_in_person,
+      payment_online,
     } = req.body;
 
     const user = await userModel.getUserById(req.user.id, {
@@ -361,6 +365,8 @@ router.put("/me", authRequired, validate(updateMeSchema), async (req, res) => {
       profile_name: name,
       shipping_price,
       free_shipping_threshold,
+      payment_in_person,
+      payment_online,
     });
 
     if (req.session?.user) {

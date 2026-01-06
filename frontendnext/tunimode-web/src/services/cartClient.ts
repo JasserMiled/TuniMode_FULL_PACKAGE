@@ -34,6 +34,8 @@ type CartItemLike = {
     seller_name?: string | null;
     shipping_price?: number | null;
     free_shipping_threshold?: number | null;
+    payment_in_person?: boolean | null;
+    payment_online?: boolean | null;
   };
 };
 
@@ -63,6 +65,7 @@ type CheckoutClassicPayload = {
   deliveryModes?: Record<number, "retrait" | "livraison" | "">;
   deliveryAddresses?: Record<number, string>;
   deliveryPhones?: Record<number, string>;
+  paymentModes?: Record<number, "main_propre" | "en_ligne">;
 };
 
 type CheckoutOfferResponse = {
@@ -103,6 +106,8 @@ const normalizeCartItem = (item: CartItemLike): CartItem => ({
     seller_name: item.product.seller_name ?? null,
     shipping_price: item.product.shipping_price ?? null,
     free_shipping_threshold: item.product.free_shipping_threshold ?? null,
+    payment_in_person: item.product.payment_in_person ?? null,
+    payment_online: item.product.payment_online ?? null,
   }),
 });
 
@@ -191,6 +196,7 @@ export const cartClient = {
           delivery_modes: payload.deliveryModes,
           delivery_addresses: payload.deliveryAddresses,
           delivery_phones: payload.deliveryPhones,
+          payment_modes: payload.paymentModes,
         },
       }
     );

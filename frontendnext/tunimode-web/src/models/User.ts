@@ -13,6 +13,8 @@ export interface User {
   dateOfBirth?: string | null;
   shippingPrice?: number | null;
   freeShippingThreshold?: number | null;
+  paymentInPerson?: boolean;
+  paymentOnline?: boolean;
   rating?: number | null;
   reviewsCount?: number;
   isVerified?: boolean;
