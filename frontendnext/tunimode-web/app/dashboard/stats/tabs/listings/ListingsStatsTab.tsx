@@ -104,6 +104,9 @@ export default function ListingsStatsTab({
                     >
                       {statusInfo.label}
                     </span>
+                    <span className="ml-auto px-2 py-1 rounded-full text-xs font-medium border border-red-200 bg-red-50 text-red-600">
+                      Favoris · {listing.favoritesCount}
+                    </span>
                   </div>
 
                   <p className="text-sm text-neutral-500">

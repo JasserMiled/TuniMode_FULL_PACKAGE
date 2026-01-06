@@ -142,6 +142,11 @@ export const ordersClient = {
           (item as { totalOrders?: number }).totalOrders ??
           0
       );
+      const favoritesCount = Number(
+        (item as { favorites_count?: number; favoritesCount?: number }).favorites_count ??
+          (item as { favoritesCount?: number }).favoritesCount ??
+          0
+      );
 
       return {
         id: listing.id,
@@ -149,6 +154,7 @@ export const ordersClient = {
         status: listing.status ?? "active",
         createdAt: listing.createdAt ?? null,
         totalOrders,
+        favoritesCount,
         ordersByStatus: normalizeCounts(
           (item as { orders_by_status?: Record<string, unknown> }).orders_by_status ??
             (item as { ordersByStatus?: Record<string, unknown> }).ordersByStatus
