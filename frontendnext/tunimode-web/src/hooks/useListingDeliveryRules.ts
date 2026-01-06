@@ -7,7 +7,7 @@ import {
 
 export const useListingDeliveryRules = (
   listing: Listing,
-  deliveryMode: "retrait" | "livraison" | "",
+  deliveryMode: "retrait" | "livraison",
   deliveryAddress: string,
   deliveryPhone: string
 ) => {
