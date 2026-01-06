@@ -22,8 +22,8 @@ type OrderModalProps = {
   setOrderQuantity: (value: number) => void;
   setSelectedSize: (value: string | null) => void;
   setSelectedColor: (value: string | null) => void;
-  deliveryMode: "retrait" | "livraison";
-  setDeliveryMode: (value: "retrait" | "livraison") => void;
+  deliveryMode: "retrait" | "livraison" | "";
+  setDeliveryMode: (value: "retrait" | "livraison" | "") => void;
   deliveryAddress: string;
   setDeliveryAddress: (value: string) => void;
   deliveryPhone: string;

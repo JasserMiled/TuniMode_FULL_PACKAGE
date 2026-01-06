@@ -5,7 +5,7 @@ type OrderModalStateParams = {
   initialQuantity?: number;
   initialSize?: string | null;
   initialColor?: string | null;
-  initialDeliveryMode?: "retrait" | "livraison";
+  initialDeliveryMode?: "retrait" | "livraison" | "";
   initialDeliveryAddress?: string;
   initialDeliveryPhone?: string;
   initialUseProfileContact?: boolean;
@@ -18,7 +18,7 @@ export const useOrderModalState = (params: OrderModalStateParams = {}) => {
     initialQuantity = 1,
     initialSize = null,
     initialColor = null,
-    initialDeliveryMode = "retrait",
+    initialDeliveryMode = "",
     initialDeliveryAddress = "",
     initialDeliveryPhone = "",
     initialUseProfileContact = false,
