@@ -23,6 +23,22 @@ import { useVariantSelection } from "@/src/hooks/listing-detail/useVariantSelect
 import { useOrderFlow } from "@/src/hooks/listing-detail/useOrderFlow";
 import { useOfferFlow } from "@/src/hooks/listing-detail/useOfferFlow";
 import { useListingAdminActions } from "@/src/hooks/listing-detail/useListingAdminActions";
+import type { Category } from "@/src/models/Category";
+import { listingsClient } from "@/src/services/listingsClient";
+
+const findCategoryPath = (
+  tree: Category[],
+  targetId: number,
+  trail: string[] = []
+): string[] | null => {
+  for (const category of tree) {
+    const nextTrail = [...trail, category.name];
+    if (category.id === targetId) return nextTrail;
+    const childPath = findCategoryPath(category.children ?? [], targetId, nextTrail);
+    if (childPath) return childPath;
+  }
+  return null;
+};
 
 export default function ListingDetailPage() {
   const params = useParams<{ id: string }>();
@@ -49,6 +65,7 @@ export default function ListingDetailPage() {
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [popupImage, setPopupImage] = useState<string | null>(null);
   const [showFullDescription, setShowFullDescription] = useState(false);
+  const [categoryTrail, setCategoryTrail] = useState<string[]>([]);
 
   const variantSelection = useVariantSelection(listing);
 
@@ -131,6 +148,39 @@ export default function ListingDetailPage() {
     // Keep the main image in sync with the active variant images.
     setSelectedImage(activeVariantImages[0] ?? null);
   }, [activeVariantImages]);
+
+  useEffect(() => {
+    let ignore = false;
+
+    if (!listing?.categoryId) {
+      setCategoryTrail(listing?.categoryName ? [listing.categoryName] : []);
+      return () => {};
+    }
+
+    const loadTrail = async () => {
+      try {
+        const categories = await listingsClient.fetchCategoryTree();
+        if (ignore) return;
+        const path = findCategoryPath(categories, listing.categoryId);
+        if (path?.length) {
+          setCategoryTrail(path);
+        } else if (listing.categoryName) {
+          setCategoryTrail([listing.categoryName]);
+        } else {
+          setCategoryTrail([]);
+        }
+      } catch {
+        if (ignore) return;
+        setCategoryTrail(listing.categoryName ? [listing.categoryName] : []);
+      }
+    };
+
+    void loadTrail();
+
+    return () => {
+      ignore = true;
+    };
+  }, [listing?.categoryId, listing?.categoryName]);
 
   const handleToggleFavoriteListing = () => {
     if (!user) {
@@ -256,6 +306,22 @@ export default function ListingDetailPage() {
                 }`}
               />
             </button>
+
+            {categoryTrail.length > 0 && (
+              <nav
+                aria-label="Fil d'Ariane"
+                className="text-sm text-neutral-500 flex flex-wrap gap-1"
+              >
+                {categoryTrail.map((segment, index) => (
+                  <span key={`${segment}-${index}`} className="flex items-center gap-1">
+                    <span>{segment}</span>
+                    {index < categoryTrail.length - 1 && (
+                      <span className="text-neutral-400">{">"}</span>
+                    )}
+                  </span>
+                ))}
+              </nav>
+            )}
 
             <ListingInfoPanel
               title={safeTitle}

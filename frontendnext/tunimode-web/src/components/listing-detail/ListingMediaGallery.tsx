@@ -18,7 +18,7 @@ export default function ListingMediaGallery({
   const mainImage = selectedImage || "/placeholder-listing.svg";
 
   return (
-    <div className="bg-gray-50 p-4 rounded-2xl shadow-md hover:shadow-lg transition border border-gray-200 space-y-4 self-start min-h-[650px]">
+    <div className="bg-gray-50 p-4 rounded-2xl shadow-md hover:shadow-lg transition border border-gray-200 space-y-4 self-start min-h-[650px] mt-3">
       <div
         className="rounded-xl overflow-hidden bg-transparent cursor-zoom-in border border-gray-300"
         onClick={() => onOpenLightbox(selectedImage)}
