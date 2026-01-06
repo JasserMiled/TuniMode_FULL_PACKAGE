@@ -14,7 +14,7 @@ type UseOrderSubmissionParams = {
   orderQuantity: number;
   selectedSize: string | null;
   selectedColor: string | null;
-  deliveryMode: "retrait" | "livraison" | "";
+  deliveryMode: "retrait" | "livraison";
   deliveryAddress: string;
   deliveryPhone: string;
   paymentMode: "main_propre" | "en_ligne";

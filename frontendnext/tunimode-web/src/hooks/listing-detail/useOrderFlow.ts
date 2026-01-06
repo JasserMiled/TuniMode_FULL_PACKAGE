@@ -14,8 +14,8 @@ import { saveOrderDraft } from "@/src/orders/orderDraft";
 export type OrderFormState = {
   orderQuantity: number;
   setOrderQuantity: (value: number) => void;
-  deliveryMode: "retrait" | "livraison" | "";
-  setDeliveryMode: (value: "retrait" | "livraison" | "") => void;
+  deliveryMode: "retrait" | "livraison";
+  setDeliveryMode: (value: "retrait" | "livraison") => void;
   deliveryAddress: string;
   setDeliveryAddress: (value: string) => void;
   deliveryPhone: string;
@@ -143,9 +143,7 @@ export const useOrderFlow = ({
       listingId: listing.id,
       variantId: selectedVariantId,
       quantity: formState.orderQuantity,
-      deliveryMode: "",
-      deliveryAvailable: listing.deliveryAvailable,
-      pickupOnSite: listing.pickupOnSite,
+      deliveryMode: formState.deliveryMode,
       paymentMode: paymentInPerson ? "main_propre" : "en_ligne",
       paymentInPerson,
       paymentOnline,

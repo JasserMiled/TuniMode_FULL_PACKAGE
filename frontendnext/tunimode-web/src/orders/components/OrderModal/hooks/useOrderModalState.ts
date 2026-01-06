@@ -5,7 +5,7 @@ type OrderModalStateParams = {
   initialQuantity?: number;
   initialSize?: string | null;
   initialColor?: string | null;
-  initialDeliveryMode?: "retrait" | "livraison" | "";
+  initialDeliveryMode?: "retrait" | "livraison";
   initialDeliveryAddress?: string;
   initialDeliveryPhone?: string;
   initialUseProfileContact?: boolean;
