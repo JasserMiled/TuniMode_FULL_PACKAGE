@@ -72,7 +72,11 @@ export default function ListingInfoPanel({
           <>
             <p className="flex justify-between">
               <span>Livraison</span>
-              <span>{resolvedShippingPrice} DT</span>
+              <span>
+                {resolvedShippingPrice === 0
+                  ? "Livraison gratuit"
+                  : `${resolvedShippingPrice} DT`}
+              </span>
             </p>
             {freeShippingThreshold !== null &&
               freeShippingThreshold !== undefined && (
