@@ -7,7 +7,6 @@ export default function HomeFooter() {
             <h3 className="text-lg font-semibold text-neutral-900">Vetrina</h3>
             <ul className="space-y-2 text-sm text-neutral-600">
               <li>À propos de Vetrina</li>
-              <li>Le développement durable</li>
             </ul>
             
           </div>
@@ -15,20 +14,18 @@ export default function HomeFooter() {
           <div className="space-y-4">
             <h3 className="text-lg font-semibold text-neutral-900">Découvrir</h3>
             <ul className="space-y-2 text-sm text-neutral-600">
-              <li>Comment ça marche ?</li>
-              <li>Vérification de l&apos;article</li>
-              <li>Applications mobiles</li>
-              <li>Tableau de bord</li>
+              <li>Acheter sur Vetrina</li>
+              <li>Vendre sur Vetrina</li>
+              <li>Politique de retour</li>
             </ul>
           </div>
 
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-neutral-900">Aide</h3>
+            <h3 className="text-lg font-semibold text-neutral-900">Aide & Information</h3>
             <ul className="space-y-2 text-sm text-neutral-600">
-              <li>Centre d&apos;aide</li>
-              <li>Vendre</li>
-              <li>Acheter</li>
-              <li>Confiance et sécurité</li>
+              <li>Contactez Nous</li>
+              <li>Conditions générales d'utilisation</li>
+              <li>Politique de Confidentialite</li>
             </ul>
           </div>
         </div>
