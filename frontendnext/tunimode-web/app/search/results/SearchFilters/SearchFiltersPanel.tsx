@@ -134,6 +134,7 @@ const SearchFiltersPanel = ({
           <CategoryFilter
             value={filters.categoryId ?? null}
             onChange={(value) => onUpdateFilters({ categoryId: value ?? undefined })}
+            autoOpen
           />
         </div>
       )}
@@ -147,6 +148,7 @@ const SearchFiltersPanel = ({
             onChange={(sizes) => onUpdateFilters({ sizes })}
             helperText={sizeHelperText}
             errorText={sizesError}
+            autoOpen
           />
         </div>
       )}
@@ -160,6 +162,7 @@ const SearchFiltersPanel = ({
             onChange={(colors) => onUpdateFilters({ colors })}
             helperText={colorHelperText}
             errorText={colorsError}
+            autoOpen
           />
         </div>
       )}

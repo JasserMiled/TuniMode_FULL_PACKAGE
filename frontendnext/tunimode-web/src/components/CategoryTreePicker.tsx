@@ -13,12 +13,14 @@ type Props = {
   value: number | null;
   onChange: (id: number | null) => void;
   placeholder?: string;
+  autoOpen?: boolean;
 };
 
 export default function CategoryTreePicker({
   value,
   onChange,
   placeholder = "Toutes les catégories",
+  autoOpen = false,
 }: Props) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoryOpen, setCategoryOpen] = useState(false);
@@ -70,6 +72,12 @@ export default function CategoryTreePicker({
     return () =>
       document.removeEventListener("mousedown", handleClickOutside);
   }, [categoryOpen]);
+
+  useEffect(() => {
+    if (autoOpen) {
+      setCategoryOpen(true);
+    }
+  }, [autoOpen]);
 
   return (
     <section ref={categoryRef} className="relative">

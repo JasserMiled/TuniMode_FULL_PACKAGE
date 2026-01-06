@@ -11,6 +11,7 @@ type ColorFilterProps = {
   placeholder?: string;
   helperText?: string | null;
   errorText?: string | null;
+  autoOpen?: boolean;
 };
 
 const ColorFilter = ({
@@ -20,6 +21,7 @@ const ColorFilter = ({
   placeholder = "Toutes",
   helperText,
   errorText,
+  autoOpen,
 }: ColorFilterProps) => {
   return (
     <div className="space-y-2">
@@ -31,6 +33,7 @@ const ColorFilter = ({
           value={value}
           onChange={onChange}
           placeholder={placeholder}
+          autoOpen={autoOpen}
         />
       ) : null}
     </div>
