@@ -23,6 +23,9 @@ const OrderMeta = memo(function OrderMeta({
     order.receptionMode === "livraison" ? "Livraison" : "Retrait"
   }`;
   const quantityLabel = `Quantité : ${order.quantity}`;
+  const shouldShowDeliveryDetails =
+    order.receptionMode === "livraison" &&
+    (order.shippingAddress || order.phone);
 
   return (
     <div className="space-y-1">
@@ -35,6 +38,14 @@ const OrderMeta = memo(function OrderMeta({
         <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
           {order.color && <ColorBadge color={order.color} size="sm" />}
           {order.size && <span>Taille : {order.size}</span>}
+        </div>
+      )}
+      {shouldShowDeliveryDetails && (
+        <div className="space-y-1 text-sm text-gray-600">
+          {order.shippingAddress && (
+            <div>Adresse de livraison : {order.shippingAddress}</div>
+          )}
+          {order.phone && <div>Téléphone : {order.phone}</div>}
         </div>
       )}
     </div>
