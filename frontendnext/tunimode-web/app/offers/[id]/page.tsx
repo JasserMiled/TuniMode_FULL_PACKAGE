@@ -67,7 +67,7 @@ export default function OfferDetailPage() {
   const offerStatusLabel = (status: string) => {
     switch (status) {
       case "ORDER_CREATED":
-        return "Commande créée";
+        return "Article ajouté au panier";
       case "OFFER_SUBMITTED":
         return "Offre soumise";
       case "COUNTER_OFFER_SENT":
@@ -115,6 +115,8 @@ export default function OfferDetailPage() {
     () => (offer ? orders.find((order) => order.offerId === offer.id) ?? null : null),
     [offer, orders]
   );
+  const isOrderCreated =
+    offer?.status === "ORDER_CREATED" || Boolean(orderForOffer);
   const offerStatus = offer?.status;
   const canShowActions =
     Boolean(offer) &&
@@ -257,7 +259,7 @@ export default function OfferDetailPage() {
                     <div>
                       <span className="text-gray-600 mr-2">Statut :</span>
                       {(() => {
-                        const displayStatus = orderForOffer
+                        const displayStatus = isOrderCreated
                           ? "ORDER_CREATED"
                           : offer.status;
                         return (
@@ -358,7 +360,7 @@ export default function OfferDetailPage() {
                   </div>
 
                   <div className="flex flex-wrap gap-2">
-                    {isBuyerOffer && isAccepted && !orderForOffer && (
+                    {isBuyerOffer && isAccepted && !isOrderCreated && (
                       <button
                         onClick={handleConfirm}
                         className="bg-emerald-600 text-white px-3 py-1 rounded-lg"
