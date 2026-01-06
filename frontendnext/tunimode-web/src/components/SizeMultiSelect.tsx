@@ -9,6 +9,7 @@ type Props = {
 
   placeholder?: string;
   disabled?: boolean;
+  autoOpen?: boolean;
 };
 
 export default function SizeMultiSelect({
@@ -17,6 +18,7 @@ export default function SizeMultiSelect({
   onChange,
   placeholder = "Toutes",
   disabled = false,
+  autoOpen = false,
 }: Props) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -31,6 +33,12 @@ export default function SizeMultiSelect({
     document.addEventListener("mousedown", onDocClick);
     return () => document.removeEventListener("mousedown", onDocClick);
   }, []);
+
+  useEffect(() => {
+    if (autoOpen && !disabled) {
+      setOpen(true);
+    }
+  }, [autoOpen, disabled]);
 
   const toggleSize = (size: string) => {
     onChange(

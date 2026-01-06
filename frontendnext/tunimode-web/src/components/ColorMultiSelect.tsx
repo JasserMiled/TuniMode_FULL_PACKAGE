@@ -10,6 +10,7 @@ type Props = {
 
   placeholder?: string; // ex: "Toutes"
   disabled?: boolean;
+  autoOpen?: boolean;
 };
 
 export default function ColorMultiSelect({
@@ -18,6 +19,7 @@ export default function ColorMultiSelect({
   onChange,
   placeholder = "Toutes",
   disabled = false,
+  autoOpen = false,
 }: Props) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -32,6 +34,12 @@ export default function ColorMultiSelect({
     document.addEventListener("mousedown", onDocClick);
     return () => document.removeEventListener("mousedown", onDocClick);
   }, []);
+
+  useEffect(() => {
+    if (autoOpen && !disabled) {
+      setOpen(true);
+    }
+  }, [autoOpen, disabled]);
 
   const toggleColor = (id: number) => {
     onChange(

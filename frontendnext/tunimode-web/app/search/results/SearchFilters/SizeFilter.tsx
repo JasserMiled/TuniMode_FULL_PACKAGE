@@ -10,6 +10,7 @@ type SizeFilterProps = {
   placeholder?: string;
   helperText?: string | null;
   errorText?: string | null;
+  autoOpen?: boolean;
 };
 
 const SizeFilter = ({
@@ -19,6 +20,7 @@ const SizeFilter = ({
   placeholder = "Toutes",
   helperText,
   errorText,
+  autoOpen,
 }: SizeFilterProps) => {
   return (
     <div className="space-y-2">
@@ -30,6 +32,7 @@ const SizeFilter = ({
           value={value}
           onChange={onChange}
           placeholder={placeholder}
+          autoOpen={autoOpen}
         />
       ) : null}
     </div>
