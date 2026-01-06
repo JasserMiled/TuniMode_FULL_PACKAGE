@@ -2,7 +2,9 @@ export type OrderDraft = {
   listingId: number;
   variantId: number;
   quantity: number;
-  deliveryMode: "retrait" | "livraison";
+  deliveryMode: "retrait" | "livraison" | "";
+  deliveryAvailable: boolean;
+  pickupOnSite: boolean;
   paymentMode: "main_propre" | "en_ligne";
   paymentInPerson: boolean;
   paymentOnline: boolean;
@@ -36,15 +38,24 @@ export const loadOrderDraft = (): OrderDraft | null => {
     if (!parsed?.listingId || !parsed?.variantId || !parsed?.quantity) {
       return null;
     }
-    if (parsed.paymentInPerson === undefined) {
-      parsed.paymentInPerson = true;
-    }
+  if (parsed.paymentInPerson === undefined) {
+    parsed.paymentInPerson = true;
+  }
     if (parsed.paymentOnline === undefined) {
       parsed.paymentOnline = false;
     }
-    if (!parsed.paymentMode) {
-      parsed.paymentMode = parsed.paymentInPerson ? "main_propre" : "en_ligne";
+    if (parsed.deliveryMode === undefined) {
+      parsed.deliveryMode = "";
     }
+    if (parsed.deliveryAvailable === undefined) {
+      parsed.deliveryAvailable = false;
+    }
+  if (parsed.pickupOnSite === undefined) {
+    parsed.pickupOnSite = false;
+  }
+  if (!parsed.paymentMode) {
+    parsed.paymentMode = parsed.paymentInPerson ? "main_propre" : "en_ligne";
+  }
     return parsed;
   } catch (error) {
     return null;

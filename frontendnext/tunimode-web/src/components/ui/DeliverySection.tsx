@@ -1,6 +1,6 @@
 import React from "react";
 
-type DeliveryMode = "retrait" | "livraison";
+type DeliveryMode = "retrait" | "livraison" | "";
 
 type DeliverySectionProps = {
   availableModes: DeliveryMode[];

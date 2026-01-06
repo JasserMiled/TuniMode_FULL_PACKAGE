@@ -55,6 +55,32 @@ export default function OrderSummaryPage() {
     };
   }, [draft]);
 
+  const availableDeliveryModes = useMemo(() => {
+    if (!draft) return [];
+    const modes: Array<"retrait" | "livraison"> = [];
+    if (draft.pickupOnSite) modes.push("retrait");
+    if (draft.deliveryAvailable) modes.push("livraison");
+    return modes;
+  }, [draft]);
+
+  const deliveryError = useMemo(() => {
+    if (!draft) return null;
+    if (availableDeliveryModes.length === 0) {
+      return "Aucun mode de livraison ou retrait disponible.";
+    }
+    if (!draft.deliveryMode) {
+      return "Veuillez sélectionner un mode de livraison.";
+    }
+    if (draft.deliveryMode === "livraison") {
+      const address = draft.deliveryAddress?.trim() ?? "";
+      const phone = draft.deliveryPhone?.trim() ?? "";
+      if (!address || !phone) {
+        return "Adresse et téléphone requis pour la livraison.";
+      }
+    }
+    return null;
+  }, [availableDeliveryModes.length, draft]);
+
   const resolvedPaymentMode = useMemo(() => {
     if (!draft) return "main_propre";
     const available: Array<"main_propre" | "en_ligne"> = [];
@@ -69,12 +95,25 @@ export default function OrderSummaryPage() {
   const hasPaymentError =
     draft && !draft.paymentInPerson && !draft.paymentOnline;
 
+  const updateDraft = (partial: Partial<OrderDraft>) => {
+    setDraft((prev) => {
+      if (!prev) return prev;
+      const updated = { ...prev, ...partial };
+      saveOrderDraft(updated);
+      return updated;
+    });
+  };
+
   const handleConfirm = async () => {
     if (!draft) return;
     if (hasPaymentError) {
       setErrorMessage(
         "Aucun mode de paiement disponible pour ce vendeur."
       );
+      return;
+    }
+    if (deliveryError) {
+      setErrorMessage(deliveryError);
       return;
     }
     setIsSubmitting(true);
@@ -168,14 +207,78 @@ export default function OrderSummaryPage() {
 
             <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4 space-y-2 text-sm">
               <p className="font-medium text-neutral-800">Mode de réception</p>
-              <p className="text-neutral-600">
-                {draft.deliveryMode === "livraison" ? "Livraison" : "Retrait"}
-              </p>
-              {draft.deliveryMode === "livraison" && (
-                <div className="space-y-1 text-neutral-600">
-                  <p>Adresse : {draft.deliveryAddress || "—"}</p>
-                  <p>Téléphone : {draft.deliveryPhone || "—"}</p>
+              {availableDeliveryModes.length > 0 ? (
+                <div className="space-y-3 text-neutral-600">
+                  <div className="flex flex-wrap gap-4">
+                    {availableDeliveryModes.includes("retrait") && (
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name="delivery-mode"
+                          value="retrait"
+                          className="h-4 w-4 accent-[#660033]"
+                          checked={draft.deliveryMode === "retrait"}
+                          onChange={() => updateDraft({ deliveryMode: "retrait" })}
+                        />
+                        Retrait
+                      </label>
+                    )}
+                    {availableDeliveryModes.includes("livraison") && (
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name="delivery-mode"
+                          value="livraison"
+                          className="h-4 w-4 accent-[#660033]"
+                          checked={draft.deliveryMode === "livraison"}
+                          onChange={() => updateDraft({ deliveryMode: "livraison" })}
+                        />
+                        Livraison
+                      </label>
+                    )}
+                  </div>
+
+                  {draft.deliveryMode === "livraison" && (
+                    <div className="space-y-3 rounded-lg border border-neutral-200 bg-white p-3">
+                      <div className="space-y-1">
+                        <label className="text-xs font-medium text-neutral-700">
+                          Adresse
+                        </label>
+                        <input
+                          type="text"
+                          value={draft.deliveryAddress ?? ""}
+                          onChange={(event) =>
+                            updateDraft({ deliveryAddress: event.target.value })
+                          }
+                          placeholder="Saisissez votre adresse"
+                          className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-xs font-medium text-neutral-700">
+                          Téléphone
+                        </label>
+                        <input
+                          type="tel"
+                          value={draft.deliveryPhone ?? ""}
+                          onChange={(event) =>
+                            updateDraft({ deliveryPhone: event.target.value })
+                          }
+                          placeholder="Saisissez votre numéro"
+                          className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {deliveryError && (
+                    <p className="text-xs text-red-600">{deliveryError}</p>
+                  )}
                 </div>
+              ) : (
+                <p className="text-sm text-red-600">
+                  Aucun mode de livraison ou retrait disponible.
+                </p>
               )}
             </div>
 
@@ -262,7 +365,7 @@ export default function OrderSummaryPage() {
 
             <button
               onClick={handleConfirm}
-              disabled={isSubmitting || Boolean(hasPaymentError)}
+              disabled={isSubmitting || Boolean(hasPaymentError) || Boolean(deliveryError)}
               className="w-full rounded-lg bg-[#660033] px-4 py-2 text-sm font-medium text-white hover:bg-[#520026] disabled:opacity-60"
             >
               {isSubmitting ? "Confirmation..." : "Confirmer la commande"}
