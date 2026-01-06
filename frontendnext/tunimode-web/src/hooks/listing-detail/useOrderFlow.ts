@@ -14,8 +14,8 @@ import { saveOrderDraft } from "@/src/orders/orderDraft";
 export type OrderFormState = {
   orderQuantity: number;
   setOrderQuantity: (value: number) => void;
-  deliveryMode: "retrait" | "livraison";
-  setDeliveryMode: (value: "retrait" | "livraison") => void;
+  deliveryMode: "retrait" | "livraison" | "";
+  setDeliveryMode: (value: "retrait" | "livraison" | "") => void;
   deliveryAddress: string;
   setDeliveryAddress: (value: string) => void;
   deliveryPhone: string;
@@ -53,16 +53,10 @@ export const useOrderFlow = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const hasProfileContact = Boolean(user?.address || user?.phone);
-  const defaultDeliveryMode: "retrait" | "livraison" =
-    listing?.pickupOnSite
-      ? "retrait"
-      : listing?.deliveryAvailable
-        ? "livraison"
-        : "retrait";
 
   const formState = useOrderModalState({
     initialQuantity: 1,
-    initialDeliveryMode: defaultDeliveryMode,
+    initialDeliveryMode: "",
     initialDeliveryAddress: user?.address ?? "",
     initialDeliveryPhone: user?.phone ?? "",
     initialUseProfileContact: false,

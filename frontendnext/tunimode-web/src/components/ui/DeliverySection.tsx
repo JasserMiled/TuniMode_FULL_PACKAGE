@@ -1,11 +1,12 @@
 import React from "react";
 
 type DeliveryMode = "retrait" | "livraison";
+type DeliveryModeSelection = DeliveryMode | "";
 
 type DeliverySectionProps = {
   availableModes: DeliveryMode[];
-  deliveryMode: DeliveryMode;
-  onDeliveryModeChange: (value: DeliveryMode) => void;
+  deliveryMode: DeliveryModeSelection;
+  onDeliveryModeChange: (value: DeliveryModeSelection) => void;
   deliveryAddress: string;
   onDeliveryAddressChange: (value: string) => void;
   deliveryPhone: string;
