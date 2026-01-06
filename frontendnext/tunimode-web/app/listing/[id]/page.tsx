@@ -350,15 +350,6 @@ export default function ListingDetailPage() {
         setSelectedSize={variantSelection.setSelectedSize}
         selectedColor={variantSelection.selectedColor}
         setSelectedColor={variantSelection.setSelectedColor}
-        deliveryMode={orderFlow.formState.deliveryMode}
-        setDeliveryMode={orderFlow.formState.setDeliveryMode}
-        deliveryAddress={orderFlow.formState.deliveryAddress}
-        setDeliveryAddress={orderFlow.formState.setDeliveryAddress}
-        deliveryPhone={orderFlow.formState.deliveryPhone}
-        setDeliveryPhone={orderFlow.formState.setDeliveryPhone}
-        hasProfileContact={orderFlow.formState.hasProfileContact}
-        useProfileContact={orderFlow.formState.useProfileContact}
-        toggleProfileContact={orderFlow.formState.toggleProfileContact}
       />
 
       <ImageLightbox

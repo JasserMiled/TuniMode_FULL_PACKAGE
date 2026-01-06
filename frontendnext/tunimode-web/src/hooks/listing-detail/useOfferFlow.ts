@@ -12,7 +12,6 @@ import {
   isPriceValid,
   requiresColor,
   requiresSize,
-  validateDelivery,
 } from "@/src/offers/components/OfferModal/domain/offerRules";
 
 type UseOfferFlowParams = {
@@ -66,15 +65,9 @@ export const useOfferFlow = ({
       return;
     }
 
-    const defaultDeliveryMode: "retrait" | "livraison" =
-      listing?.pickupOnSite
-        ? "retrait"
-        : listing?.deliveryAvailable
-          ? "livraison"
-          : "retrait";
     const initialQuantity = 1;
     formState.setOrderQuantity(initialQuantity);
-    formState.setDeliveryMode(defaultDeliveryMode);
+    formState.setDeliveryMode("");
     formState.toggleProfileContact(false);
     formState.setDeliveryAddress(user?.address ?? "");
     formState.setDeliveryPhone(user?.phone ?? "");
@@ -123,16 +116,6 @@ export const useOfferFlow = ({
 
     if (!isListingCommandable || formState.orderQuantity <= 0) {
       setErrorMessage("Cette annonce n'est pas disponible pour une offre.");
-      return;
-    }
-
-    const deliveryValidation = validateDelivery(
-      formState.deliveryMode,
-      formState.deliveryAddress,
-      formState.deliveryPhone
-    );
-    if (!deliveryValidation.ok) {
-      setErrorMessage(deliveryValidation.message ?? null);
       return;
     }
 

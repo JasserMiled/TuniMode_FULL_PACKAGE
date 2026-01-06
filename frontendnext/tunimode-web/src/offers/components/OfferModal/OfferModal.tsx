@@ -2,7 +2,6 @@
 
 import React from "react";
 import { Listing } from "@/src/models/Listing";
-import OfferDeliverySection from "@/src/offers/components/OfferModal/OfferDeliverySection";
 import OfferListingSummary from "@/src/offers/components/OfferModal/OfferListingSummary";
 import OfferModalFooter from "@/src/offers/components/OfferModal/OfferModalFooter";
 import OfferModalHeader from "@/src/offers/components/OfferModal/OfferModalHeader";
@@ -11,7 +10,6 @@ import OfferProposedPriceInput from "@/src/offers/components/OfferModal/OfferPro
 import OfferQuantitySection from "@/src/offers/components/OfferModal/OfferQuantitySection";
 import ColorSelector from "@/src/offers/components/OfferModal/OfferVariantSection/ColorSelector";
 import SizeSelector from "@/src/offers/components/OfferModal/OfferVariantSection/SizeSelector";
-import { useOfferDeliveryRules } from "@/src/offers/components/OfferModal/hooks/useOfferDeliveryRules";
 import { useOfferPricingRules } from "@/src/offers/components/OfferModal/hooks/useOfferPricingRules";
 import { useOfferVariantRules } from "@/src/offers/components/OfferModal/hooks/useOfferVariantRules";
 
@@ -30,15 +28,6 @@ type OfferModalProps = {
   selectedColor: string | null;
   setSelectedSize: (value: string | null) => void;
   setSelectedColor: (value: string | null) => void;
-  deliveryMode: "retrait" | "livraison" | "";
-  setDeliveryMode: (value: "retrait" | "livraison" | "") => void;
-  deliveryAddress: string;
-  setDeliveryAddress: (value: string) => void;
-  deliveryPhone: string;
-  setDeliveryPhone: (value: string) => void;
-  hasProfileContact: boolean;
-  useProfileContact: boolean;
-  toggleProfileContact: (checked: boolean) => void;
 };
 
 const OfferModal: React.FC<OfferModalProps> = ({
@@ -56,15 +45,6 @@ const OfferModal: React.FC<OfferModalProps> = ({
   selectedColor,
   setSelectedSize,
   setSelectedColor,
-  deliveryMode,
-  setDeliveryMode,
-  deliveryAddress,
-  setDeliveryAddress,
-  deliveryPhone,
-  setDeliveryPhone,
-  hasProfileContact,
-  useProfileContact,
-  toggleProfileContact,
 }) => {
   const { unitPrice, defaultTotal, minimumTotal } = useOfferPricingRules(
     listing,
@@ -73,16 +53,9 @@ const OfferModal: React.FC<OfferModalProps> = ({
   );
   const { sanitizedSizes, sanitizedColors, requiresSize, requiresColor } =
     useOfferVariantRules(listing);
-  const { availableModes } = useOfferDeliveryRules(
-    listing,
-    deliveryMode,
-    deliveryAddress,
-    deliveryPhone
-  );
 
   const showSizeSelector = requiresSize && sanitizedSizes.length > 0;
   const showColorSelector = requiresColor && sanitizedColors.length > 0;
-  const showDeliveryDetails = deliveryMode === "livraison";
 
   if (!isOpen) return null;
 
@@ -115,20 +88,6 @@ const OfferModal: React.FC<OfferModalProps> = ({
               onSelect={(value) => setSelectedColor(value)}
             />
           )}
-
-          <OfferDeliverySection
-            availableModes={availableModes}
-            deliveryMode={deliveryMode}
-            onDeliveryModeChange={setDeliveryMode}
-            deliveryAddress={deliveryAddress}
-            onDeliveryAddressChange={setDeliveryAddress}
-            deliveryPhone={deliveryPhone}
-            onDeliveryPhoneChange={setDeliveryPhone}
-            hasProfileContact={hasProfileContact}
-            useProfileContact={useProfileContact}
-            onToggleProfileContact={toggleProfileContact}
-            showDeliveryDetails={showDeliveryDetails}
-          />
 
           <OfferPricingSummary
             defaultTotal={defaultTotal}
