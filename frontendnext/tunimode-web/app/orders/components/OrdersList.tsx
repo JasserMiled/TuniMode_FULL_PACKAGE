@@ -3,6 +3,7 @@ import { Order, OrderItem } from "@/src/models/Order";
 import { Listing } from "@/src/models/Listing";
 import ListingCard from "@/src/components/ListingCard";
 import SellerOrderActions from "@/src/orders/components/OrderActions/SellerOrderActions";
+import ClientOrderActions from "@/src/orders/components/OrderActions/ClientOrderActions";
 import UserRatingLink from "@/src/components/UserRatingLink";
 import { useAuth } from "@/src/context/AuthContext";
 import { reviewsClient } from "@/src/services/reviewsClient";
@@ -283,12 +284,12 @@ export function OrdersList({
   const isOrderReviewed = (orderId: number) =>
     localReviewedOrders.includes(orderId) || Boolean(reviewedByOrderId.get(orderId));
 
-const canReviewOrder = (order: Order) =>
-  Boolean(
-    user &&
-    (Number(user.id) === Number(order.clientId) ||
-     Number(user.id) === Number(order.sellerId))
-  );
+  const canReviewOrder = (order: Order) =>
+    Boolean(
+      user &&
+        (Number(user.id) === Number(order.clientId) ||
+          Number(user.id) === Number(order.sellerId))
+    );
 
 
   const closeReviewModal = () => {
@@ -374,25 +375,6 @@ const canReviewOrder = (order: Order) =>
                       — Statut : {statusLabel(vendor.status)} Total vendeur :{" "}
                       {formatCurrency(formatAmount, vendor.totalAmount)}
                     </span>
-{(() => {
-  const order = vendor.orders[0];
-
-  console.log("DEBUG REVIEW BUTTON", {
-    orderId: order?.id,
-    status: order?.status,
-    eligibleStatus: eligibleForReviewStatuses.has(order?.status),
-    userId: user?.id,
-    clientId: order?.clientId,
-    sellerId: order?.sellerId,
-    isSellerView,
-    canReview: order ? canReviewOrder(order) : false,
-    reviewedByQuery: reviewedByOrderId.get(order?.id),
-    reviewedLocally: localReviewedOrders.includes(order?.id),
-  });
-
-  return null;
-})()}
-
                     {vendor.orders[0] &&
                       eligibleForReviewStatuses.has(vendor.orders[0].status) &&
                       canReviewOrder(vendor.orders[0]) && (
@@ -482,6 +464,26 @@ const canReviewOrder = (order: Order) =>
                             </details>
                           )}
                           <SellerOrderActions
+                            order={order}
+                            onStopPropagation={stopPropagation}
+                            refetchOrders={refetchOrders}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {!isSellerView && refetchOrders && (
+                    <div className="mt-4 border-t border-neutral-200 pt-3 space-y-3">
+                      {vendor.orders.map((order) => (
+                        <div
+                          key={order.id}
+                          className="rounded-md border border-neutral-200 bg-white px-3 py-2"
+                          onClick={stopPropagation}
+                        >
+                          <div className="text-xs text-neutral-500">
+                            Actions pour {order.listingTitle}
+                          </div>
+                          <ClientOrderActions
                             order={order}
                             onStopPropagation={stopPropagation}
                             refetchOrders={refetchOrders}
