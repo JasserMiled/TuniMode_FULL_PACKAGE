@@ -21,79 +21,151 @@ const contentByTab: Record<
   }
 > = {
   generales: {
-    title: "Principes généraux",
-    intro:
-      "Les règles suivantes s'appliquent à tous les utilisateurs afin d'assurer une expérience sûre et transparente.",
+    title: "CONDITIONS GÉNÉRALES D’UTILISATION (CGU) – VETRINA.TN",
+    intro: "Dernière mise à jour : 2025",
     sections: [
       {
-        title: "Comptes & sécurité",
+        title: "1. PRÉSENTATION",
         items: [
-          "Utilisez des informations exactes pour créer votre compte.",
-          "Protégez vos identifiants et évitez de partager vos accès.",
-          "Signalez toute activité suspecte pour aider à sécuriser la plateforme.",
+          "Vetrina.tn est une plateforme de mise en relation entre vendeurs et acheteurs pour la vente en ligne de vêtements, accessoires et articles de décoration.",
+          "Vetrina.tn agit exclusivement en qualité d’intermédiaire technique et n’est pas partie aux contrats de vente conclus entre vendeurs et acheteurs.",
         ],
       },
       {
-        title: "Annonces & contenu",
+        title: "2. ACCÈS ET INSCRIPTION",
         items: [
-          "Publiez uniquement des articles que vous possédez et décrivez-les honnêtement.",
-          "Ajoutez des photos claires et évitez tout contenu trompeur ou offensant.",
-          "Nous pouvons retirer une annonce qui ne respecte pas ces règles.",
+          "L’accès à certains services nécessite la création d’un compte.",
+          "Les utilisateurs s’engagent à fournir des informations exactes et à jour.",
         ],
       },
       {
-        title: "Respect de la communauté",
+        title: "3. COMPTES UTILISATEURS",
         items: [
-          "Communiquez avec courtoisie et respect entre acheteurs et vendeurs.",
-          "Ne partagez pas de données personnelles sensibles dans les échanges.",
-          "Le non-respect des règles peut entraîner la suspension du compte.",
+          "Chaque utilisateur est responsable de la confidentialité de ses identifiants.",
+          "Toute utilisation du compte est réputée effectuée par son titulaire.",
         ],
+      },
+      {
+        title: "4. RÔLE DE VETRINA.TN",
+        items: [
+          "Vetrina.tn héberge les annonces.",
+          "Vetrina.tn facilite la mise en relation.",
+          "Vetrina.tn n’intervient pas dans les paiements, livraisons ou retours.",
+        ],
+      },
+      {
+        title: "5. RESPONSABILITÉ DES VENDEURS",
+        items: [
+          "Les vendeurs sont seuls responsables des produits proposés.",
+          "Les vendeurs sont seuls responsables des informations publiées.",
+          "Les vendeurs sont seuls responsables de la conformité légale.",
+          "Les vendeurs sont seuls responsables des livraisons et remboursements.",
+        ],
+      },
+      {
+        title: "6. CONTENUS INTERDITS",
+        items: [
+          "Produits ou contenus illicites, contrefaits, trompeurs ou portant atteinte aux droits de tiers sont interdits.",
+        ],
+      },
+      {
+        title: "7. SUSPENSION",
+        items: [
+          "Vetrina.tn peut suspendre ou supprimer un compte sans préavis en cas de non-respect des CGU.",
+        ],
+      },
+      {
+        title: "8. DONNÉES PERSONNELLES",
+        items: ["Le traitement des données est régi par la Politique de Confidentialité."],
+      },
+      {
+        title: "9. RESPONSABILITÉ",
+        items: ["Vetrina.tn n’est pas responsable des litiges entre vendeurs et acheteurs."],
+      },
+      {
+        title: "10. DROIT APPLICABLE",
+        items: ["Droit tunisien – juridictions tunisiennes compétentes."],
       },
     ],
   },
   vendeurs: {
-    title: "Obligations des vendeurs",
-    intro:
-      "Les vendeurs s'engagent à fournir des informations fiables et à honorer les transactions conclues sur TuniMode.",
+    title: "CONDITIONS GÉNÉRALES DE VENTE – VENDEURS",
+    intro: "Dernière mise à jour : 2025",
     sections: [
       {
-        title: "Qualité des annonces",
+        title: "1. INSCRIPTION",
+        items: ["Le vendeur garantit être légalement autorisé à vendre."],
+      },
+      {
+        title: "2. OBLIGATIONS",
         items: [
-          "Mentionnez l'état réel de l'article (neuf, très bon, bon, correct).",
-          "Indiquez clairement le prix et les options de livraison disponibles.",
-          "Supprimez ou mettez à jour l'annonce dès qu'un article est vendu.",
+          "Le vendeur s’engage à fournir des informations exactes.",
+          "Le vendeur s’engage à livrer les produits.",
+          "Le vendeur s’engage à gérer retours et remboursements.",
+          "Le vendeur s’engage à respecter la loi tunisienne.",
         ],
       },
       {
-        title: "Traitement des commandes",
-        items: [
-          "Confirmez rapidement la disponibilité après une demande d'achat.",
-          "Expédiez l'article dans les délais annoncés et partagez le suivi.",
-          "Communiquez immédiatement en cas de problème de stock ou de retard.",
-        ],
+        title: "3. PRODUITS INTERDITS",
+        items: ["Produits contrefaits, illicites ou dangereux sont interdits."],
+      },
+      {
+        title: "4. RESPONSABILITÉ",
+        items: ["Le vendeur est seul responsable des produits et des litiges."],
+      },
+      {
+        title: "5. SUSPENSION",
+        items: ["Vetrina.tn peut suspendre ou supprimer un compte vendeur."],
       },
     ],
   },
   acheteurs: {
-    title: "Engagements des acheteurs",
-    intro:
-      "Les acheteurs sont invités à préparer leurs achats et à respecter les échanges avec les vendeurs.",
+    title: "CONDITIONS GÉNÉRALES DE VENTE – ACHETEURS",
+    intro: "Dernière mise à jour : 2025",
     sections: [
       {
-        title: "Avant l'achat",
+        title: "1. OBJET",
+        items: ["Les présentes CGV encadrent les achats réalisés sur Vetrina.tn."],
+      },
+      {
+        title: "2. CONTRAT DE VENTE",
+        items: ["Le contrat est conclu directement entre l’acheteur et le vendeur."],
+      },
+      {
+        title: "3. PRODUITS",
         items: [
-          "Vérifiez la taille, l'état et les détails avant de confirmer.",
-          "Posez vos questions via la messagerie pour éviter toute ambiguïté.",
-          "Assurez-vous de disposer du moyen de paiement adéquat.",
+          "Les produits sont décrits par les vendeurs sous leur seule responsabilité.",
         ],
       },
       {
-        title: "Après l'achat",
+        title: "4. PRIX",
+        items: ["Les prix sont indiqués en dinars tunisiens (TND)."],
+      },
+      {
+        title: "5. COMMANDE",
         items: [
-          "Confirmez la réception et l'état de l'article dès sa livraison.",
-          "Respectez les délais de validation pour finaliser la transaction.",
-          "Contactez le support en cas de litige ou de problème majeur.",
+          "Toute commande constitue une offre d’achat.",
+          "La vente est définitive après acceptation du vendeur.",
         ],
+      },
+      {
+        title: "6. LIVRAISON",
+        items: [
+          "La livraison est assurée par le vendeur.",
+          "Vetrina.tn n’est pas responsable des retards.",
+        ],
+      },
+      {
+        title: "7. RETOURS",
+        items: ["Les conditions de retour sont définies par chaque vendeur."],
+      },
+      {
+        title: "8. RESPONSABILITÉ",
+        items: ["Vetrina.tn décline toute responsabilité liée aux produits."],
+      },
+      {
+        title: "9. DROIT APPLICABLE",
+        items: ["Droit tunisien."],
       },
     ],
   },
@@ -116,8 +188,8 @@ export default function TermsPage() {
             Conditions générales d&apos;utilisation
           </h1>
           <p className="text-base text-neutral-700 max-w-3xl">
-            Retrouvez ici les règles qui encadrent l&apos;utilisation de TuniMode pour la
-            communauté, les vendeurs et les acheteurs.
+            Retrouvez ici les conditions qui encadrent l&apos;utilisation de Vetrina.tn
+            pour la communauté, les vendeurs et les acheteurs.
           </p>
         </div>
 
