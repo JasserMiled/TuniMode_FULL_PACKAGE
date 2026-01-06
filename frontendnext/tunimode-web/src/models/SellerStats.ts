@@ -6,6 +6,7 @@ export type ListingStats = {
   status: string;
   createdAt: string | null;
   totalOrders: number;
+  favoritesCount: number;
   ordersByStatus: Record<string, number>;
   listing: Listing;
 };

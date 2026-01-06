@@ -73,6 +73,7 @@ router.get("/me/stats", authRequired, requireRole("seller"), async (req, res) =>
     "images",
     "total_orders",
     "orders_by_status",
+    "favorites_count",
   ];
   const listingFields = parseFieldsParam(req.query.fields, allowedListingFields);
 
@@ -122,6 +123,14 @@ router.get("/me/stats", authRequired, requireRole("seller"), async (req, res) =>
           '[]'::json
         ) AS images,
         COALESCE(SUM(lo.count), 0)::INT AS total_orders,
+        COALESCE(
+          (
+            SELECT COUNT(*)::INT
+            FROM favorites f
+            WHERE f.listing_id = l.id
+          ),
+          0
+        ) AS favorites_count,
         COALESCE(
           json_object_agg(lo.status, lo.count) FILTER (WHERE lo.status IS NOT NULL),
           '{}'::json
