@@ -353,7 +353,7 @@ const createOrderWithItems = async ({
         updatedOrder.id,
         payload.sellerId,
         sellerReference,
-        offerId: offerId ?? resolvedOfferId,
+        offerId ?? resolvedOfferId,
         orderType,
         payload.shippingPrice,
         payload.subtotalProducts,

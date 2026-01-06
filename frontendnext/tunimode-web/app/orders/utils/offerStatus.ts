@@ -1,5 +1,5 @@
 export const OFFER_STATUS_LABEL: Record<string, string> = {
-  ORDER_CREATED: "Article ajouté au panier",
+  ORDER_CREATED: "Article commandé",
   OFFER_SUBMITTED: "Offre soumise",
   COUNTER_OFFER_SENT: "Contre-offre",
   OFFER_ACCEPTED: "Offre acceptée",

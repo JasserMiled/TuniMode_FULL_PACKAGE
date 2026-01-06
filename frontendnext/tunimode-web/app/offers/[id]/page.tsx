@@ -67,7 +67,7 @@ export default function OfferDetailPage() {
   const offerStatusLabel = (status: string) => {
     switch (status) {
       case "ORDER_CREATED":
-        return "Article ajouté au panier";
+        return "Article commandé";
       case "OFFER_SUBMITTED":
         return "Offre soumise";
       case "COUNTER_OFFER_SENT":

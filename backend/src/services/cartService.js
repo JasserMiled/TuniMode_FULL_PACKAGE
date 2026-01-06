@@ -297,7 +297,7 @@ const checkoutClassic = async ({
       FROM cart_items ci
       LEFT JOIN seller_orders so ON so.offer_id = ci.offer_id
       WHERE user_id = $1 AND variant_id = ANY($2)
-      FOR UPDATE
+      FOR UPDATE OF ci
       `,
       [userId, variantIds]
     );
