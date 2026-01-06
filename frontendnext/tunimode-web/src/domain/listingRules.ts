@@ -40,10 +40,14 @@ export const getAvailableDeliveryModes = (
 };
 
 export const validateDelivery = (
-  mode: "retrait" | "livraison",
+  mode: "retrait" | "livraison" | "",
   address: string,
   phone: string
 ): { ok: boolean; message?: string } => {
+  if (!mode) {
+    return { ok: false, message: "Veuillez sélectionner un mode de livraison." };
+  }
+
   if (mode === "livraison" && (!address.trim() || !phone.trim())) {
     return {
       ok: false,

@@ -3,7 +3,7 @@ import { useListingDeliveryRules } from "@/src/hooks/useListingDeliveryRules";
 
 export const useOfferDeliveryRules = (
   listing: Listing,
-  deliveryMode: "retrait" | "livraison",
+  deliveryMode: "retrait" | "livraison" | "",
   deliveryAddress: string,
   deliveryPhone: string
 ) =>
