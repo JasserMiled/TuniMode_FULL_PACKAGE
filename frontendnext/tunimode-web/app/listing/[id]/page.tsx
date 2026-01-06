@@ -316,7 +316,7 @@ export default function ListingDetailPage() {
                   <span key={`${segment}-${index}`} className="flex items-center gap-1">
                     <span>{segment}</span>
                     {index < categoryTrail.length - 1 && (
-                      <span className="text-neutral-400">{">"}</span>
+                      <span className="text-neutral-400">{"->"}</span>
                     )}
                   </span>
                 ))}
