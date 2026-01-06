@@ -61,9 +61,11 @@ model CartItem {
   sellerId  Int            @map("seller_id")
   quantity  Int
   price     Decimal
+  offerId   Int?           @map("offer_id")
   createdAt DateTime       @default(now()) @map("created_at")
   updatedAt DateTime       @default(now()) @map("updated_at")
   variant   ListingVariant @relation(fields: [variantId], references: [id])
+  offer     Offer?         @relation(fields: [offerId], references: [id])
 
   @@map("cart_items")
 }

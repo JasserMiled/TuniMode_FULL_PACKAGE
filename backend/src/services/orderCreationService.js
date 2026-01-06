@@ -213,6 +213,7 @@ const createOrderWithItems = async ({
 }) => {
   const sellerBuckets = new Map();
 
+  let resolvedOfferId = null;
   for (const item of items) {
     const variant = variantsById.get(Number(item.variant_id));
     if (!variant) {
@@ -230,6 +231,17 @@ const createOrderWithItems = async ({
     }
 
     const sellerId = Number(variant.seller_id);
+    if (item.offer_id !== undefined && item.offer_id !== null) {
+      if (resolvedOfferId === null) {
+        resolvedOfferId = Number(item.offer_id);
+      } else if (resolvedOfferId !== Number(item.offer_id)) {
+        const error = new Error(
+          "Une seule offre peut être associée à une commande"
+        );
+        error.status = 400;
+        throw error;
+      }
+    }
     const bucket = sellerBuckets.get(sellerId) ?? [];
     bucket.push({ item, variant });
     sellerBuckets.set(sellerId, bucket);
@@ -341,7 +353,7 @@ const createOrderWithItems = async ({
         updatedOrder.id,
         payload.sellerId,
         sellerReference,
-        offerId,
+        offerId: offerId ?? resolvedOfferId,
         orderType,
         payload.shippingPrice,
         payload.subtotalProducts,

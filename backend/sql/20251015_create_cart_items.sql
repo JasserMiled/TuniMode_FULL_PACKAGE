@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS cart_items (
   seller_id BIGINT NOT NULL REFERENCES sellers(id) ON DELETE CASCADE,
   quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity > 0),
   price NUMERIC(12,2) NOT NULL CHECK (price > 0),
+  offer_id BIGINT REFERENCES offers(id) ON DELETE SET NULL,
   created_at TIMESTAMP NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
   UNIQUE (user_id, variant_id)
