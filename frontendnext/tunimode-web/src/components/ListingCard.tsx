@@ -47,7 +47,7 @@ export default function ListingCard({
         "relative border border-neutral-300 rounded-md overflow-hidden bg-white transition shadow-sm hover:shadow",
         "flex flex-col",
         isDisabled ? "cursor-not-allowed opacity-60 grayscale" : "cursor-pointer",
-        compact ? "w-full min-h-0 text-[10px]" : "w-full min-h-[280px]"
+compact ? "w-[160px] min-h-[240px] text-[10px]" : "w-full min-h-[280px]"
       )}
       aria-disabled={isDisabled}
     >
@@ -64,7 +64,7 @@ export default function ListingCard({
       <div
         className={clsx(
           "bg-neutral-100 overflow-hidden",
-          compact ? "h-[80px]" : "aspect-[4/5]"
+          compact ? "h-[180px]" : "aspect-[4/5]"
         )}
       >
         <img

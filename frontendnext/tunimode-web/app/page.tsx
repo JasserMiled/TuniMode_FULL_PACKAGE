@@ -14,6 +14,8 @@ import { listingsQueryOptions } from "@/src/services/queries";
 import type { Listing } from "@/src/models/Listing";
 import { useCategoryTree } from "@/src/hooks/useCategoryTree";
 import { findCategoryIdByName } from "@/src/utils/findCategoryByName";
+import ListingsCarousel from "@/src/components/ListingsCarousel";
+
 function HomePageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -52,7 +54,8 @@ function HomePageContent() {
     queryKey: queryKeys.listings({ query: query || undefined }),
   });
 
-  const listings = (data?.pages ?? []).flat();
+const listings = (data?.pages ?? []).flat();
+const last20Listings = listings.slice(0, 20);
   const hasMore = (hasNextPage ?? false) && listings.length < HOME_MAX;
   const loading = isFetching && !isFetchingNextPage;
   const fetchError = error instanceof Error ? error.message : null;
@@ -131,48 +134,35 @@ const items = [
         <div className="w-full h-full bg-black/20"></div>
       </section>
 {/* ✅ CATEGORIES */} 
-<section className="w-full mt-12 relative z-10 px-4 sm:px-6">
-  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
-    {items.map((item) => {
-      const categoryId = findCategoryIdByName(categories, item.label);
+<section className="w-full mt-6 relative z-10 px-4 sm:px-10">
+  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+    {items.map((item) => (
+      <Link
+        key={item.label}
+        href="#"
+        className="group relative block overflow-hidden rounded-xl"
+      >
+        <div className="relative aspect-[2/1] w-full">
+          <img
+            src={item.image}
+            alt={item.label}
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+        </div>
 
-      return (
-        <Link
-          key={item.label}
-          href={
-            categoryId
-              ? `/search/results?category_id=${categoryId}`
-              : "#"
-          }
-          onClick={(e) => {
-            if (!categoryId) e.preventDefault();
-          }}
-          className={`group relative block overflow-hidden rounded-xl ${
-            categoriesLoading ? "opacity-70 pointer-events-none" : ""
-          }`}
-        >
-          {/* Image */}
-          <div className="relative aspect-[4/3] w-full">
-            <img
-              src={item.image}
-              alt={item.label}
-              className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-            />
-          </div>
-
-          {/* Overlay */}
-          <div className="absolute inset-0 bg-black/30 group-hover:bg-black/40 transition" />
-        </Link>
-      );
-    })}
+        <div className="absolute inset-0 bg-black/30 group-hover:bg-black/40 transition" />
+      </Link>
+    ))}
   </div>
 </section>
 
 
 
+
       {/* ✅ LISTINGS */}
-      <section className="w-full px-6 pt-16 pb-12">
-        <div className="max-w-6xl mx-auto">
+<section className="w-full px-4 sm:px-8 pt-16 pb-12">
+  <div className="max-w-7xl mx-auto">
+
           <div className="mb-6">
             <h2 className="text-2xl font-bold text-neutral-900">
               Derniers articles mis en ligne
@@ -186,16 +176,7 @@ const items = [
           {loading && <div className="py-6 text-neutral-600">Chargement...</div>}
 
           {fetchError && <div className="py-6 text-red-600">{fetchError}</div>}
-          <ListingsGrid
-            listings={listings}
-            columns={{
-              base: 2,
-              sm: 2,
-              md: 3,
-              lg: 4,
-              xl: 4,
-            }}
-          />
+<ListingsCarousel listings={last20Listings} />
 
           {hasMore && !fetchError && (
             <div className="flex justify-center mt-10">
