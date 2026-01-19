@@ -1,24 +1,23 @@
 "use client";
 
 import { memo } from "react";
-import ColorMultiSelect from "./ColorMultiSelect";
-import type { Color } from "@/src/models/Color";
+import CategoryTreePicker from "@/src/components/CategoryTreePicker";
 
-type ColorFilterProps = {
-  options: Color[];
-  value: number[];
-  onChange: (value: number[]) => void;
+type CategoryFilterProps = {
+  value: number | null;
+  onChange: (value: number | null) => void;
+  autoOpen?: boolean;
 };
 
-const ColorFilter = ({ options, value, onChange }: ColorFilterProps) => {
+const CategoryFilter = ({ value, onChange, autoOpen }: CategoryFilterProps) => {
   return (
-    <ColorMultiSelect
-      options={options}
+    <CategoryTreePicker
       value={value}
       onChange={onChange}
-      autoOpen
+      placeholder="Toutes les catégories"
+      autoOpen={autoOpen}
     />
   );
 };
 
-export default memo(ColorFilter);
+export default memo(CategoryFilter);
