@@ -195,7 +195,11 @@ const SearchFiltersPanel = ({
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div className="flex-1 min-w-0">
-          <ActiveFiltersSummary filters={filters} onRemove={handleRemoveFilter} />
+          <ActiveFiltersSummary
+            filters={filters}
+            colorOptions={colorOptions}
+            onRemove={handleRemoveFilter}
+          />
         </div>
 
         <div className="flex items-center gap-3">
