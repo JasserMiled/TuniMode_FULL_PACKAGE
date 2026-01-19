@@ -2,6 +2,18 @@
 
 import EmptyState from "../../components/EmptyState";
 import { formatCurrency } from "../../utils/utilsStats";
+import {
+  CartesianGrid,
+  Cell,
+  Line,
+  LineChart,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 type RevenueBucket = {
   label: string;
@@ -32,31 +44,17 @@ const COLORS = [
   "#64748b",
 ];
 
-const getChartWidth = (length: number) => Math.max(length * 90, 420);
-
 export default function RevenueStatsTab({ total, buckets, byListing }: Props) {
-  const maxTotal = Math.max(...buckets.map((bucket) => bucket.total), 0);
-  const chartWidth = getChartWidth(buckets.length);
-  const chartHeight = 200;
-  const padding = 24;
-
-  const points = buckets.map((bucket, index) => {
-    const xStep = buckets.length > 1 ? (chartWidth - padding * 2) / (buckets.length - 1) : 0;
-    const x =
-      buckets.length > 1
-        ? padding + xStep * index
-        : (chartWidth - padding * 2) / 2 + padding;
-    const ratio = maxTotal > 0 ? bucket.total / maxTotal : 0;
-    const y = padding + (chartHeight - padding * 2) * (1 - ratio);
-    return { x, y, label: bucket.label, total: bucket.total };
-  });
-
-  const polylinePoints = points.map((point) => `${point.x},${point.y}`).join(" ");
-
   const totalByListing = byListing.reduce((acc, item) => acc + item.total, 0);
-  const radius = 64;
-  const circumference = 2 * Math.PI * radius;
-  let dashOffset = 0;
+  const revenueSeries = buckets.map((bucket) => ({
+    label: bucket.label,
+    total: bucket.total,
+  }));
+  const pieData = byListing.map((item) => ({
+    name: item.title,
+    total: item.total,
+    listingId: item.listingId,
+  }));
 
   return (
     <div className="space-y-6">
@@ -82,55 +80,26 @@ export default function RevenueStatsTab({ total, buckets, byListing }: Props) {
           <EmptyState message="Aucun revenu à afficher pour cette période." />
         ) : (
           <div className="space-y-3">
-            <div className="overflow-x-auto">
-              <svg
-                width={chartWidth}
-                height={chartHeight}
-                viewBox={`0 0 ${chartWidth} ${chartHeight}`}
-                className="block"
-                role="img"
-                aria-label="Graphique des revenus"
-              >
-                <line
-                  x1={padding}
-                  y1={chartHeight - padding}
-                  x2={chartWidth - padding}
-                  y2={chartHeight - padding}
-                  stroke="#e5e7eb"
-                  strokeWidth="2"
-                />
-                <polyline
-                  fill="none"
-                  stroke="#2563eb"
-                  strokeWidth="3"
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
-                  points={polylinePoints}
-                />
-                {points.map((point, index) => (
-                  <circle
-                    key={points[index]?.label ?? index}
-                    cx={point.x}
-                    cy={point.y}
-                    r="4"
-                    fill="#2563eb"
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={revenueSeries} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                  <XAxis dataKey="label" tick={{ fontSize: 12 }} />
+                  <YAxis tick={{ fontSize: 12 }} tickFormatter={(value) => `${value}`} />
+                  <Tooltip
+                    formatter={(value: number) => formatCurrency(value)}
+                    labelClassName="text-sm font-semibold"
                   />
-                ))}
-              </svg>
-            </div>
-
-            <div
-              className="grid gap-2 text-xs text-neutral-600"
-              style={{ gridTemplateColumns: `repeat(${buckets.length}, minmax(80px, 1fr))` }}
-            >
-              {buckets.map((bucket) => (
-                <div key={bucket.label} className="text-center">
-                  <p className="font-semibold text-neutral-800">
-                    {formatCurrency(bucket.total)}
-                  </p>
-                  <p>{bucket.label}</p>
-                </div>
-              ))}
+                  <Line
+                    type="monotone"
+                    dataKey="total"
+                    stroke="#2563eb"
+                    strokeWidth={3}
+                    dot={{ r: 4 }}
+                    activeDot={{ r: 6 }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
             </div>
           </div>
         )}
@@ -148,36 +117,28 @@ export default function RevenueStatsTab({ total, buckets, byListing }: Props) {
           <EmptyState message="Aucune répartition disponible pour le moment." />
         ) : (
           <div className="flex flex-col lg:flex-row gap-6 items-center">
-            <svg width="180" height="180" viewBox="0 0 180 180">
-              <circle
-                cx="90"
-                cy="90"
-                r={radius}
-                fill="none"
-                stroke="#e5e7eb"
-                strokeWidth="24"
-              />
-              {byListing.map((item, index) => {
-                const fraction = item.total / totalByListing;
-                const segment = fraction * circumference;
-                const offset = dashOffset;
-                dashOffset += segment;
-                return (
-                  <circle
-                    key={item.listingId ?? `${item.title}-${index}`}
-                    cx="90"
-                    cy="90"
-                    r={radius}
-                    fill="none"
-                    stroke={COLORS[index % COLORS.length]}
-                    strokeWidth="24"
-                    strokeDasharray={`${segment} ${circumference - segment}`}
-                    strokeDashoffset={-offset}
-                    strokeLinecap="round"
-                  />
-                );
-              })}
-            </svg>
+            <div className="w-64 h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={pieData}
+                    dataKey="total"
+                    nameKey="name"
+                    innerRadius={50}
+                    outerRadius={90}
+                    paddingAngle={2}
+                  >
+                    {pieData.map((entry, index) => (
+                      <Cell
+                        key={entry.listingId ?? `${entry.name}-${index}`}
+                        fill={COLORS[index % COLORS.length]}
+                      />
+                    ))}
+                  </Pie>
+                  <Tooltip formatter={(value: number) => formatCurrency(value)} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
 
             <div className="flex-1 grid gap-3 text-sm">
               {byListing.map((item, index) => (

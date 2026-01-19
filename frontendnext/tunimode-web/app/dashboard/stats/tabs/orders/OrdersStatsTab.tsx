@@ -7,6 +7,15 @@ import {
   totalFromCounts,
 } from "../../utils/utilsStats";
 import { getOrdersStats } from "./orders.selectors";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 type Bucket = {
   label: string;
@@ -26,6 +35,11 @@ export default function OrdersStatsTab({ buckets }: Props) {
 
   const { allStatusKeys, maxBucketTotal, totalOrders, totalsByStatus } =
     getOrdersStats(buckets);
+  const chartData = buckets.map((bucket) => ({
+    label: bucket.label,
+    total: totalFromCounts(bucket.counts),
+    ...bucket.counts,
+  }));
 
   return (
     <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-sm space-y-4">
@@ -52,49 +66,37 @@ export default function OrdersStatsTab({ buckets }: Props) {
       </div>
 
       {/* STACKED BARS */}
-      <div className="flex items-end gap-4 overflow-x-auto pb-2">
-        {buckets.map((bucket) => {
-          const total = totalFromCounts(bucket.counts);
-          const barHeightPct =
-            maxBucketTotal > 0 ? Math.max((total / maxBucketTotal) * 100, 6) : 0;
-
-          return (
-            <div
-              key={bucket.label}
-              className="flex flex-col items-center min-w-[80px] gap-2"
-            >
-              <div className="flex items-end h-56 w-full">
-                <div
-                  className="flex flex-col justify-end w-full rounded-md overflow-hidden bg-neutral-100"
-                  style={{ height: `${barHeightPct}%` }}
-                >
-                  {allStatusKeys.map((status) => {
-                    const count = bucket.counts[status] ?? 0;
-                    if (count === 0 || total === 0) return null;
-
-                    const heightPct = (count / total) * 100;
-
-                    return (
-                      <div
-                        key={status}
-                        className="w-full"
-                        style={{
-                          height: `${heightPct}%`,
-                          backgroundColor: STATUS_COLORS[status] ?? "#9ca3af",
-                        }}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="text-xs text-neutral-700 text-center">
-                <div className="font-semibold">{total}</div>
-                <div className="text-neutral-500">{bucket.label}</div>
-              </div>
-            </div>
-          );
-        })}
+      <div className="w-full h-64">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart
+            data={chartData}
+            margin={{ top: 8, right: 16, left: 0, bottom: 8 }}
+          >
+            <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+            <XAxis dataKey="label" tick={{ fontSize: 12 }} />
+            <YAxis
+              allowDecimals={false}
+              domain={[0, Math.max(maxBucketTotal, 1)]}
+              tick={{ fontSize: 12 }}
+            />
+            <Tooltip
+              formatter={(value: number, name: string) => [
+                value,
+                formatStatus(name),
+              ]}
+              labelClassName="text-sm font-semibold"
+            />
+            {allStatusKeys.map((status) => (
+              <Bar
+                key={status}
+                dataKey={status}
+                stackId="orders"
+                fill={STATUS_COLORS[status] ?? "#9ca3af"}
+                radius={[4, 4, 0, 0]}
+              />
+            ))}
+          </BarChart>
+        </ResponsiveContainer>
       </div>
     </div>
   );
