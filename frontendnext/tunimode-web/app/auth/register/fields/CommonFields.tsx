@@ -4,7 +4,10 @@ import { RegisterValues } from "../domain/register";
 import FloatingInput from "@/src/components/FloatingInput";
 import PhoneInput from "react-phone-number-input";
 import flags from "react-phone-number-input/flags";
-type FieldChangeHandler = (name: keyof RegisterValues, value: string) => void;
+type FieldChangeHandler = <K extends keyof RegisterValues>(
+  name: K,
+  value: RegisterValues[K]
+) => void;
 
 type CommonFieldsProps = {
   values: RegisterValues;
