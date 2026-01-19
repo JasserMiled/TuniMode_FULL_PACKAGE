@@ -106,7 +106,6 @@ export default function CategoryTreePicker({
                 onClick={() => {
                   const p = categoryPath.slice(0, -1);
                   setCategoryPath(p);
-                  onChange(p.at(-1)?.id ?? null);
                 }}
                 className="text-[#660033] text-xl font-bold"
               >
@@ -137,10 +136,10 @@ export default function CategoryTreePicker({
               key={cat.id}
               className="w-full flex items-center justify-between px-3 py-2 text-sm hover:bg-neutral-100"
               onClick={() => {
-                onChange(cat.id);
                 if (cat.children?.length) {
                   setCategoryPath(p => [...p, cat]);
                 } else {
+                  onChange(cat.id);
                   setCategoryPath(p => [...p, cat]);
                   setCategoryOpen(false);
                 }
