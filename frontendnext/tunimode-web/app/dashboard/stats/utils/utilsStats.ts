@@ -1,10 +1,13 @@
 import { ListingStats } from "@/src/models/SellerStats";
 
+/* =======================
+   LABELS & COLORS
+======================= */
+
 export const STATUS_LABELS: Record<string, string> = {
   pending: "En attente",
   confirmed: "Confirmée",
   shipped: "Expédiée",
-  delivred: "Livrée",
   delivered: "Livrée",
   ready_for_pickup: "Prête",
   picked_up: "Retirée",
@@ -15,21 +18,27 @@ export const STATUS_LABELS: Record<string, string> = {
 };
 
 export const STATUS_COLORS: Record<string, string> = {
-  pending: "#f59e0b",
-  confirmed: "#3b82f6",
-  shipped: "#6366f1",
-  delivred: "#22c55e",
-  delivered: "#22c55e",
-  ready_for_pickup: "#0ea5e9",
-  picked_up: "#14b8a6",
-  received: "#16a34a",
-  reception_refused: "#ef4444",
-  completed: "#0f766e",
-  cancelled: "#dc2626",
+  pending: "#E6B8C2",            // rose poudré (attente)
+  confirmed: "#C08497",         // vieux rose
+  shipped: "#9F5F80",           // mauve bordeaux
+  delivered: "#7C1D2D",         // burgundy (livrée)
+  completed: "#5A0F1B",         // bordeaux foncé (terminée)
+  reception_refused: "#F2A65A", // doré chaud (refusée)
+  cancelled: "#9D0208",         // rouge foncé (annulée)
 };
 
-export const formatStatus = (status?: string) =>
-  STATUS_LABELS[status ?? ""] ?? status?.replace(/_/g, " ") ?? "—";
+
+/* =======================
+   FORMATTERS
+======================= */
+
+export const normalizeStatusKey = (status?: string) =>
+  status?.toLowerCase() ?? "";
+
+export const formatStatus = (status?: string) => {
+  const key = normalizeStatusKey(status);
+  return STATUS_LABELS[key] ?? key.replace(/_/g, " ") ?? "—";
+};
 
 export const formatDate = (value?: string | null) => {
   if (!value) return "Date inconnue";
@@ -54,6 +63,10 @@ export const formatCurrency = (value: number) =>
     maximumFractionDigits: 2,
   })} DT`;
 
+/* =======================
+   DATE HELPERS
+======================= */
+
 type StatsGranularity = "day" | "month" | "year";
 
 const toUtcDate = (year: number, month: number, day: number) =>
@@ -61,16 +74,17 @@ const toUtcDate = (year: number, month: number, day: number) =>
 
 const parseLabelToDate = (label: string, mode: StatsGranularity) => {
   if (!label) return null;
+
   if (mode === "day") {
-    const [year, month, day] = label.split("-").map(Number);
-    if (!year || !month || !day) return null;
-    return toUtcDate(year, month - 1, day);
+    const [y, m, d] = label.split("-").map(Number);
+    if (!y || !m || !d) return null;
+    return toUtcDate(y, m - 1, d);
   }
 
   if (mode === "month") {
-    const [year, month] = label.split("-").map(Number);
-    if (!year || !month) return null;
-    return toUtcDate(year, month - 1, 1);
+    const [y, m] = label.split("-").map(Number);
+    if (!y || !m) return null;
+    return toUtcDate(y, m - 1, 1);
   }
 
   const year = Number(label);
@@ -79,19 +93,13 @@ const parseLabelToDate = (label: string, mode: StatsGranularity) => {
 };
 
 const formatLabel = (date: Date, mode: StatsGranularity) => {
-  const year = date.getUTCFullYear();
-  const month = `${date.getUTCMonth() + 1}`.padStart(2, "0");
-  const day = `${date.getUTCDate()}`.padStart(2, "0");
+  const y = date.getUTCFullYear();
+  const m = `${date.getUTCMonth() + 1}`.padStart(2, "0");
+  const d = `${date.getUTCDate()}`.padStart(2, "0");
 
-  if (mode === "day") {
-    return `${year}-${month}-${day}`;
-  }
-
-  if (mode === "month") {
-    return `${year}-${month}`;
-  }
-
-  return `${year}`;
+  if (mode === "day") return `${y}-${m}-${d}`;
+  if (mode === "month") return `${y}-${m}`;
+  return `${y}`;
 };
 
 const inferGranularity = (label: string): StatsGranularity => {
@@ -106,12 +114,16 @@ const getRangeFromLabels = (
 ): { start: Date; end: Date } | null => {
   const dates = labels
     .map((label) => parseLabelToDate(label, mode))
-    .filter((date): date is Date => Boolean(date))
+    .filter((d): d is Date => Boolean(d))
     .sort((a, b) => a.getTime() - b.getTime());
 
-  if (dates.length === 0) return null;
+  if (!dates.length) return null;
   return { start: dates[0], end: dates[dates.length - 1] };
 };
+
+/* =======================
+   DATE RANGE GENERATOR
+======================= */
 
 export const generateDateRange = (
   startDate: string,
@@ -125,46 +137,58 @@ export const generateDateRange = (
   const labels: string[] = [];
   const cursor = new Date(start.getTime());
 
-  while (cursor.getTime() <= end.getTime()) {
+  while (cursor <= end) {
     labels.push(formatLabel(cursor, mode));
 
-    if (mode === "day") {
-      cursor.setUTCDate(cursor.getUTCDate() + 1);
-    } else if (mode === "month") {
-      cursor.setUTCMonth(cursor.getUTCMonth() + 1);
-    } else {
-      cursor.setUTCFullYear(cursor.getUTCFullYear() + 1);
-    }
+    if (mode === "day") cursor.setUTCDate(cursor.getUTCDate() + 1);
+    else if (mode === "month") cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+    else cursor.setUTCFullYear(cursor.getUTCFullYear() + 1);
   }
 
   return labels;
+};
+
+/* =======================
+   NORMALIZERS
+======================= */
+
+const getTodayUtc = () => {
+  const t = new Date();
+  return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()));
 };
 
 export const normalizeOrdersBuckets = (
   buckets: { label: string; counts: Record<string, number> }[],
   period: "day" | "month" | "year" | "all"
 ) => {
-  if (buckets.length === 0) return [];
+  if (!buckets.length) return [];
+
   const granularity =
-    period === "all" ? inferGranularity(buckets[0]?.label ?? "") : period;
+    period === "all" ? inferGranularity(buckets[0].label) : period;
+
   const range = getRangeFromLabels(
-    buckets.map((bucket) => bucket.label),
+    buckets.map((b) => b.label),
     granularity
   );
   if (!range) return [];
 
+  range.end = getTodayUtc();
+
   const statusKeys = Array.from(
-    new Set(buckets.flatMap((bucket) => Object.keys(bucket.counts)))
+    new Set(buckets.flatMap((b) => Object.keys(b.counts)))
   );
+
   const labels = generateDateRange(
     formatLabel(range.start, granularity),
     formatLabel(range.end, granularity),
     granularity
   );
-  const bucketMap = new Map(buckets.map((bucket) => [bucket.label, bucket]));
+
+  const bucketMap = new Map(buckets.map((b) => [b.label, b]));
 
   return labels.map((label) => {
     const existing = bucketMap.get(label);
+
     const counts = statusKeys.reduce<Record<string, number>>((acc, key) => {
       acc[key] = existing?.counts[key] ?? 0;
       return acc;
@@ -178,27 +202,36 @@ export const normalizeRevenueBuckets = (
   buckets: { label: string; total: number }[],
   period: "day" | "month" | "year" | "all"
 ) => {
-  if (buckets.length === 0) return [];
+  if (!buckets.length) return [];
+
   const granularity =
-    period === "all" ? inferGranularity(buckets[0]?.label ?? "") : period;
+    period === "all" ? inferGranularity(buckets[0].label) : period;
+
   const range = getRangeFromLabels(
-    buckets.map((bucket) => bucket.label),
+    buckets.map((b) => b.label),
     granularity
   );
   if (!range) return [];
+
+  range.end = getTodayUtc();
 
   const labels = generateDateRange(
     formatLabel(range.start, granularity),
     formatLabel(range.end, granularity),
     granularity
   );
-  const bucketMap = new Map(buckets.map((bucket) => [bucket.label, bucket]));
+
+  const bucketMap = new Map(buckets.map((b) => [b.label, b]));
 
   return labels.map((label) => ({
     label,
     total: bucketMap.get(label)?.total ?? 0,
   }));
 };
+
+/* =======================
+   LISTING STATUS
+======================= */
 
 export const getListingStatusInfo = (listing: ListingStats) => {
   const rawStatus =

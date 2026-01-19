@@ -25,13 +25,12 @@ export default function Page() {
   const isSeller = (user?.role ?? "").toLowerCase() === "seller";
 
   const [activeTab, setActiveTab] = useState<TabKey>("listings");
-  const [period, setPeriod] = useState<PeriodKey>("month");
+  const [period, setPeriod] = useState<PeriodKey>("day");
 
   const periodOptions: { key: PeriodKey; label: string }[] = [
     { key: "day", label: "Par jour" },
     { key: "month", label: "Par mois" },
     { key: "year", label: "Par année" },
-    { key: "all", label: "Toute la période" },
   ];
 
   const statsQuery = useQuery({

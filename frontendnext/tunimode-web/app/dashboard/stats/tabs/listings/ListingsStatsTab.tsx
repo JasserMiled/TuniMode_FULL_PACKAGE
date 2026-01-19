@@ -4,6 +4,7 @@ import ListingCard from "@/src/components/ListingCard";
 import { ListingStats } from "@/src/models/SellerStats";
 import EmptyState from "../../components/EmptyState";
 import Pagination from "../../components/Pagination";
+import FavoritesBadge from "../../components/FavoritesBadge";
 import {
   STATUS_COLORS,
   formatDate,
@@ -104,9 +105,7 @@ export default function ListingsStatsTab({
                     >
                       {statusInfo.label}
                     </span>
-                    <span className="ml-auto px-2 py-1 rounded-full text-xs font-medium border border-red-200 bg-red-50 text-red-600">
-                      Favoris · {listing.favoritesCount}
-                    </span>
+<FavoritesBadge count={listing.favoritesCount} />
                   </div>
 
                   <p className="text-sm text-neutral-500">

@@ -90,15 +90,19 @@ export default function OrdersStatsTab({ buckets, period }: Props) {
               ]}
               labelClassName="text-sm font-semibold"
             />
-            {allStatusKeys.map((status) => (
-              <Bar
-                key={status}
-                dataKey={status}
-                stackId="orders"
-                fill={STATUS_COLORS[status] ?? "#9ca3af"}
-                radius={[4, 4, 0, 0]}
-              />
-            ))}
+{allStatusKeys.map((status) => {
+  const normalizedStatus = status.toLowerCase();
+
+  return (
+    <Bar
+      key={status}
+      dataKey={status}
+      stackId="orders"
+      fill={STATUS_COLORS[normalizedStatus] ?? "#9ca3af"}
+      radius={[4, 4, 0, 0]}
+    />
+  );
+})}
           </BarChart>
         </ResponsiveContainer>
       </div>
