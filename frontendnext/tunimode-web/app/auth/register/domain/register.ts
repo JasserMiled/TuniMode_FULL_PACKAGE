@@ -10,6 +10,7 @@ export type RegisterValues = {
   dateOfBirth: string;
   password: string;
   confirmPassword: string;
+  acceptTerms: boolean;
 };
 
 const isBlank = (value: string) => value.trim().length === 0;
@@ -46,6 +47,10 @@ export const validateRegisterPayload = (payload: RegisterValues): string | null 
 
   if (payload.role === "client" && isBlank(payload.dateOfBirth)) {
     return "La date de naissance est obligatoire";
+  }
+
+  if (!payload.acceptTerms) {
+    return "Vous devez accepter les conditions générales d'utilisation.";
   }
 
   return null;

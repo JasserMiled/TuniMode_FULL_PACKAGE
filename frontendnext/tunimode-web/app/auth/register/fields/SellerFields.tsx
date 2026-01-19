@@ -3,7 +3,10 @@
 import { RegisterValues } from "../domain/register";
 import FloatingInput from "@/src/components/FloatingInput";
 
-type FieldChangeHandler = (name: keyof RegisterValues, value: string) => void;
+type FieldChangeHandler = <K extends keyof RegisterValues>(
+  name: K,
+  value: RegisterValues[K]
+) => void;
 
 type SellerFieldsProps = {
   values: RegisterValues;

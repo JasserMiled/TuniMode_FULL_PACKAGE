@@ -13,6 +13,7 @@ const defaultValues: RegisterValues = {
   dateOfBirth: "",
   password: "",
   confirmPassword: "",
+  acceptTerms: false,
 };
 
 type UseRegisterFormOptions = {
@@ -27,7 +28,7 @@ export const useRegisterForm = (options: UseRegisterFormOptions = {}) => {
   }, [options]);
 
   const updateField = useCallback(
-    (name: keyof RegisterValues, value: string) => {
+    <K extends keyof RegisterValues>(name: K, value: RegisterValues[K]) => {
       setValues((prev) => ({ ...prev, [name]: value }));
       resetError();
     },
