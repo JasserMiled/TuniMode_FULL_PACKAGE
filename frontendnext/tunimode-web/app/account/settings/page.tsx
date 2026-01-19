@@ -518,6 +518,8 @@ export default function AccountSettingsPage() {
                 </label>
                 <input
                   type="password"
+                  name="new-password"
+                  autoComplete="new-password"
 		  className="
   font-sans w-full rounded-md
   bg-[#FBF5F7]
@@ -539,6 +541,8 @@ export default function AccountSettingsPage() {
   </label>
   <input
     type="password"
+    name="confirm-new-password"
+    autoComplete="new-password"
 		  className="
   font-sans w-full rounded-md
   bg-[#FBF5F7]
