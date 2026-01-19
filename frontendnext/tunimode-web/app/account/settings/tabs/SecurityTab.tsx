@@ -41,34 +41,43 @@ export default function SecurityTab({
         <Input value={email} onChange={(event) => onEmailChange(event.target.value)} />
       </div>
 
-      <div>
-        <label className="text-sm font-semibold">Téléphone</label>
-        <PhoneInput
-          defaultCountry="TN"
-          international
-          flags={flags}
-          placeholder="Numéro de téléphone"
-          value={phone}
-          onChange={(value) => onPhoneChange(value || "")}
-          className={inputBaseClassName}
-          numberInputProps={{
-            className:
-              "bg-transparent text-sm text-neutral-600 placeholder:text-neutral-400 focus:outline-none",
-          }}
-          countrySelectProps={{
-            className: "bg-transparent text-sm text-neutral-600 focus:outline-none",
-          }}
-        />
-        <div className="mt-4 flex flex-wrap justify-end gap-3">
-          <Button
-            type="button"
-            disabled={!hasSecurityChanges || isSaving}
-            onClick={() => onOpenPasswordPrompt("security")}
-          >
-            {isSaving ? "Enregistrement…" : "Enregistrer"}
-          </Button>
-        </div>
-      </div>
+     <div>
+  <label className="text-sm font-semibold">Téléphone</label>
+
+  <div className={inputBaseClassName + " flex items-center gap-2"}>
+    <PhoneInput
+      defaultCountry="TN"
+      international
+      flags={flags}
+      placeholder="Numéro de téléphone"
+      value={phone}
+      onChange={(value) => onPhoneChange(value || "")}
+
+      className="flex w-full items-center gap-2"
+
+      numberInputProps={{
+        className:
+          "w-full bg-transparent text-sm text-neutral-600 placeholder:text-neutral-400 focus:outline-none",
+      }}
+
+      countrySelectProps={{
+        className:
+          "bg-transparent text-sm text-neutral-600 focus:outline-none",
+      }}
+    />
+  </div>
+
+  <div className="mt-4 flex flex-wrap justify-end gap-3">
+    <Button
+      type="button"
+      disabled={!hasSecurityChanges || isSaving}
+      onClick={() => onOpenPasswordPrompt("security")}
+    >
+      {isSaving ? "Enregistrement…" : "Enregistrer"}
+    </Button>
+  </div>
+</div>
+
 
       <div>
         <label className="text-sm font-semibold">Nouveau mot de passe</label>
