@@ -26,6 +26,11 @@ import { useListingAdminActions } from "@/src/hooks/listing-detail/useListingAdm
 import type { Category } from "@/src/models/Category";
 import { listingsClient } from "@/src/services/listingsClient";
 
+const matchesCategoryId = (value: number | string, targetId: number) => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed === targetId;
+};
+
 const findCategoryPath = (
   tree: Category[],
   targetId: number,
@@ -33,7 +38,7 @@ const findCategoryPath = (
 ): string[] | null => {
   for (const category of tree) {
     const nextTrail = [...trail, category.name];
-    if (category.id === targetId) return nextTrail;
+    if (matchesCategoryId(category.id, targetId)) return nextTrail;
     const childPath = findCategoryPath(category.children ?? [], targetId, nextTrail);
     if (childPath) return childPath;
   }

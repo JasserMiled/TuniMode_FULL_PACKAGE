@@ -31,9 +31,14 @@ export type FilterLabels = {
   gender: string;
 };
 
+const matchesCategoryId = (value: number | string, targetId: number) => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed === targetId;
+};
+
 export const findCategoryName = (tree: Category[], targetId: number): string | null => {
   for (const category of tree) {
-    if (category.id === targetId) return category.name;
+    if (matchesCategoryId(category.id, targetId)) return category.name;
     const childName = findCategoryName(category.children ?? [], targetId);
     if (childName) return childName;
   }
