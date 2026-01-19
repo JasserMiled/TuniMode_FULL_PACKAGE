@@ -17,7 +17,11 @@ type AuthState = {
   user: User | null;
   loading: boolean;
   isAuthLoading: boolean;
-  login: (email: string, password: string) => Promise<boolean>;
+  login: (
+    email: string,
+    password: string,
+    rememberMe?: boolean
+  ) => Promise<boolean>;
   register: (payload: {
     fullName?: string;
     name?: string;
@@ -42,16 +46,19 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [loading, setLoading] = useState(false);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
 
-  const login = useCallback(async (email: string, password: string) => {
-    setLoading(true);
-    try {
-      const result = await authClient.login({ email, password });
-      setUser(result.user ?? null);
-      return result.ok;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const login = useCallback(
+    async (email: string, password: string, rememberMe?: boolean) => {
+      setLoading(true);
+      try {
+        const result = await authClient.login({ email, password, rememberMe });
+        setUser(result.user ?? null);
+        return result.ok;
+      } finally {
+        setLoading(false);
+      }
+    },
+    []
+  );
 
   const register = useCallback(async (payload: {
     fullName?: string;

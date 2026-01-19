@@ -27,7 +27,7 @@ export default function LoginPage() {
         return;
       }
 
-      const ok = await login(values.email, values.password);
+      const ok = await login(values.email, values.password, values.rememberMe);
 
       if (!ok) {
         setAuthError("Identifiants invalides");
@@ -42,7 +42,7 @@ export default function LoginPage() {
   );
 
   const handleChange = useCallback(
-    (name: keyof typeof values, value: string) => {
+    (name: keyof typeof values, value: string | boolean) => {
       setAuthError(null);
       clearError();
       updateField(name, value);

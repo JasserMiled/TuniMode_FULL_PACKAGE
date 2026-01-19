@@ -65,6 +65,7 @@ export const authClient = {
   async login(payload: {
     email: string;
     password: string;
+    rememberMe?: boolean;
   }): Promise<{ ok: boolean; user?: User }> {
     const res = await apiFetch(`${API_BASE_URL}/api/auth/login`, {
       method: "POST",
