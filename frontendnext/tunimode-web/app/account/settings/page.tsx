@@ -507,7 +507,20 @@ export default function AccountSettingsPage() {
       "bg-transparent focus:outline-none text-sm text-neutral-600",
   }}
 />
+              <div className="flex flex-wrap justify-end gap-3 mt-4">
+                <button
+                  className={`px-4 py-2 rounded-lg text-white transition-colors ${
+                    hasSecurityChanges && !isSaving
+                      ? "bg-[#660033] hover:bg-[#4D0026]"
+                      : "bg-[#660033]/40 cursor-not-allowed"
+                  }`}
+                  disabled={!hasSecurityChanges || isSaving}
+                  onClick={() => openPasswordPrompt("security")}
+                >
+                  {isSaving ? "Enregistrement…" : "Enregistrer"}
+                </button>
 
+              </div>
 			   
 			   
               </div>
@@ -567,17 +580,6 @@ export default function AccountSettingsPage() {
 </div>
 
               <div className="flex flex-wrap justify-end gap-3">
-                <button
-                  className={`px-4 py-2 rounded-lg text-white transition-colors ${
-                    hasSecurityChanges && !isSaving
-                      ? "bg-[#660033] hover:bg-[#4D0026]"
-                      : "bg-[#660033]/40 cursor-not-allowed"
-                  }`}
-                  disabled={!hasSecurityChanges || isSaving}
-                  onClick={() => openPasswordPrompt("security")}
-                >
-                  {isSaving ? "Enregistrement…" : "Enregistrer"}
-                </button>
                 <button
                   className={`px-4 py-2 rounded-lg text-white transition-colors ${
                     hasValidPasswordChange && !isSaving
