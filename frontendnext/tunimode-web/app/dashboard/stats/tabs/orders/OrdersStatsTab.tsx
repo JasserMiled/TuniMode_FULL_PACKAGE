@@ -4,6 +4,7 @@ import EmptyState from "../../components/EmptyState";
 import {
   STATUS_COLORS,
   formatStatus,
+  normalizeOrdersBuckets,
   totalFromCounts,
 } from "../../utils/utilsStats";
 import { getOrdersStats } from "./orders.selectors";
@@ -24,18 +25,21 @@ type Bucket = {
 
 type Props = {
   buckets: Bucket[];
+  period: "day" | "month" | "year" | "all";
 };
 
-export default function OrdersStatsTab({ buckets }: Props) {
-  if (buckets.length === 0) {
+export default function OrdersStatsTab({ buckets, period }: Props) {
+  const normalizedBuckets = normalizeOrdersBuckets(buckets, period);
+
+  if (normalizedBuckets.length === 0) {
     return (
       <EmptyState message="Aucune commande à afficher pour cette période." />
     );
   }
 
   const { allStatusKeys, maxBucketTotal, totalOrders, totalsByStatus } =
-    getOrdersStats(buckets);
-  const chartData = buckets.map((bucket) => ({
+    getOrdersStats(normalizedBuckets);
+  const chartData = normalizedBuckets.map((bucket) => ({
     label: bucket.label,
     total: totalFromCounts(bucket.counts),
     ...bucket.counts,

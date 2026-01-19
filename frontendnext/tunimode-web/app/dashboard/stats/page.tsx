@@ -123,7 +123,10 @@ export default function Page() {
                     </div>
                   </div>
 
-                  <OrdersStatsTab buckets={stats.orders?.buckets ?? []} />
+                  <OrdersStatsTab
+                    buckets={stats.orders?.buckets ?? []}
+                    period={stats.orders?.period ?? period}
+                  />
                 </section>
               )}
 
@@ -153,6 +156,7 @@ export default function Page() {
                     total={stats.revenues?.total ?? 0}
                     buckets={stats.revenues?.buckets ?? []}
                     byListing={stats.revenues?.byListing ?? []}
+                    period={stats.revenues?.period ?? period}
                   />
                 </section>
               )}
