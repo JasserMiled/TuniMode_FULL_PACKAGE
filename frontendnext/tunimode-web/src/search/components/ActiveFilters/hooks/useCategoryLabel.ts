@@ -58,12 +58,12 @@ export const useCategoryLabel = (categoryId?: number | null): CategoryLabelState
         const categories = await loadCategoryTree();
         if (ignore) return;
         const name = findCategoryName(categories, categoryId);
-        setValue(name ?? `Catégorie #${categoryId}`);
+        setValue(name ?? "Catégorie inconnue");
       } catch (e: any) {
         if (ignore) return;
         const message = e?.message ?? "Catégorie inconnue";
         setError(message);
-        setValue(`Catégorie #${categoryId}`);
+        setValue("Catégorie inconnue");
       } finally {
         if (!ignore) setLoading(false);
       }

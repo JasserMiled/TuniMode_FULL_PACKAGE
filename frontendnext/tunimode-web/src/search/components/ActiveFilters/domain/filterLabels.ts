@@ -81,7 +81,7 @@ export const buildFilterList = (
   if (filters.categoryId !== undefined && filters.categoryId !== null) {
     const value = labels.category.loading
       ? "Chargement..."
-      : labels.category.error ?? labels.category.value ?? `Catégorie #${filters.categoryId}`;
+      : labels.category.error ?? labels.category.value ?? "Catégorie inconnue";
     list.push({ key: "category", label: "Catégorie", value });
   }
 
