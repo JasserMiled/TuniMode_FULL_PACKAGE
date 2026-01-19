@@ -1,7 +1,7 @@
 "use client";
 
 import EmptyState from "../../components/EmptyState";
-import { formatCurrency } from "../../utils/utilsStats";
+import { formatCurrency, normalizeRevenueBuckets } from "../../utils/utilsStats";
 import {
   CartesianGrid,
   Cell,
@@ -30,6 +30,7 @@ type Props = {
   total: number;
   buckets: RevenueBucket[];
   byListing: RevenueByListing[];
+  period: "day" | "month" | "year" | "all";
 };
 
 const COLORS = [
@@ -44,9 +45,15 @@ const COLORS = [
   "#64748b",
 ];
 
-export default function RevenueStatsTab({ total, buckets, byListing }: Props) {
+export default function RevenueStatsTab({
+  total,
+  buckets,
+  byListing,
+  period,
+}: Props) {
   const totalByListing = byListing.reduce((acc, item) => acc + item.total, 0);
-  const revenueSeries = buckets.map((bucket) => ({
+  const normalizedBuckets = normalizeRevenueBuckets(buckets, period);
+  const revenueSeries = normalizedBuckets.map((bucket) => ({
     label: bucket.label,
     total: bucket.total,
   }));
@@ -76,7 +83,7 @@ export default function RevenueStatsTab({ total, buckets, byListing }: Props) {
           </p>
         </div>
 
-        {buckets.length === 0 ? (
+        {normalizedBuckets.length === 0 ? (
           <EmptyState message="Aucun revenu à afficher pour cette période." />
         ) : (
           <div className="space-y-3">
