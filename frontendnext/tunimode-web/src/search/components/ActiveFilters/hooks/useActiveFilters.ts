@@ -3,15 +3,26 @@
 import { useMemo } from "react";
 
 import type { SearchFilters } from "@/src/context/SearchContext";
+import type { Color } from "@/src/models/Color";
 import { useCategoryLabel } from "./useCategoryLabel";
 import { useCityLabel } from "./useCityLabel";
 import { useFilterFormatting } from "./useFilterFormatting";
 import { buildFilterList, type ActiveFilterItem } from "../domain/filterLabels";
 
-export const useActiveFilters = (filters: SearchFilters): ActiveFilterItem[] => {
+export const useActiveFilters = (
+  filters: SearchFilters,
+  colorOptions: Color[]
+): ActiveFilterItem[] => {
   const categoryLabel = useCategoryLabel(filters.categoryId);
   const cityLabel = useCityLabel(filters.cityId);
   const { formatText, formatList, sanitizeValue } = useFilterFormatting();
+  const colorLabelById = useMemo(
+    () =>
+      new Map<number, string>(
+        colorOptions.map((option) => [option.id, option.name])
+      ),
+    [colorOptions]
+  );
 
   const formattedSizes = useMemo(
     () => (filters.sizes?.length ? formatList(filters.sizes) : ""),
@@ -21,9 +32,13 @@ export const useActiveFilters = (filters: SearchFilters): ActiveFilterItem[] => 
   const formattedColors = useMemo(
     () =>
       filters.colors?.length
-        ? formatList(filters.colors.map((color) => String(color)))
+        ? formatList(
+            filters.colors.map(
+              (color) => colorLabelById.get(color) ?? String(color)
+            )
+          )
         : "",
-    [filters.colors, formatList]
+    [filters.colors, formatList, colorLabelById]
   );
 
   const formattedGender = useMemo(

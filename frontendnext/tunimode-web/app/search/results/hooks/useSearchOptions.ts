@@ -38,11 +38,24 @@ export const useSearchOptions = ({ filters, onNormalize }: UseSearchOptionsParam
 
   const normalizedFilters = useMemo(() => {
     return normalizeFilters(filters, {
-      availableColors: colorOptions.map((option) => option.id),
-      availableSizes: sizeOptions,
-      availableCityIds: cityOptions.map((option) => option.id),
+      availableColors: colorsQuery.isSuccess
+        ? colorOptions.map((option) => option.id)
+        : undefined,
+      availableSizes:
+        filters.categoryId && sizesQuery.isSuccess ? sizeOptions : undefined,
+      availableCityIds: citiesQuery.isSuccess
+        ? cityOptions.map((option) => option.id)
+        : undefined,
     });
-  }, [filters, colorOptions, sizeOptions, cityOptions]);
+  }, [
+    filters,
+    colorOptions,
+    sizeOptions,
+    cityOptions,
+    colorsQuery.isSuccess,
+    sizesQuery.isSuccess,
+    citiesQuery.isSuccess,
+  ]);
 
   useEffect(() => {
     if (!areFiltersEqual(filters, normalizedFilters)) {
