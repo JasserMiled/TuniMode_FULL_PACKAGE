@@ -244,7 +244,7 @@ export default function OfferDetailPage() {
               <div className="flex flex-col lg:flex-row gap-6">
                 <div className="w-full lg:w-[160px] flex justify-center">
                   <div className="w-[140px]">
-                    <ListingCard listing={offer.product} compact />
+                    <ListingCard listing={offer.product} miniature />
                   </div>
                 </div>
 

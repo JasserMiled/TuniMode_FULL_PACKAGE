@@ -410,7 +410,7 @@ export function OrdersList({
                           >
                             <ListingCard
                               listing={buildListingStub(item)}
-                              compact
+                              miniature 
                             />
                           </div>
                           <span>{getItemLabel(item)}</span>

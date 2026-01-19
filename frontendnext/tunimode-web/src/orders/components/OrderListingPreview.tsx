@@ -18,7 +18,7 @@ const OrderListingPreview = memo(function OrderListingPreview({
       <div onClick={onStopPropagation}>
         {listing ? (
           <div className="w-[100px] shrink-0" onClick={onStopPropagation}>
-            <ListingCard listing={listing} compact />
+            <ListingCard listing={listing} miniature />
           </div>
         ) : (
           <div className="text-sm text-gray-500 italic">Annonce supprimée</div>

@@ -190,7 +190,7 @@ export default function CartSummaryPage() {
                 className="flex items-start gap-4 border-b pb-3 last:border-b-0"
               >
                 <div className="w-[90px] shrink-0">
-                  <ListingCard listing={item.product} compact />
+                  <ListingCard listing={item.product} miniature />
                 </div>
 
                 <div className="flex-1">

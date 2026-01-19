@@ -17,7 +17,7 @@ function OfferListingPreview({
   return (
     <div className="order-1 lg:order-2 w-full lg:w-[120px] flex items-start lg:items-center justify-center lg:justify-end">
       <div className="w-[100px] shrink-0" onClick={onStopPropagation}>
-        <ListingCard listing={listing} compact />
+        <ListingCard listing={listing} miniature />
       </div>
     </div>
   );

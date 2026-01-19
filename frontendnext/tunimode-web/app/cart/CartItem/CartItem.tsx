@@ -82,7 +82,7 @@ const CartItem = ({
         />
 
         <div className="w-[90px] shrink-0">
-          <ListingCard listing={item.product} compact />
+          <ListingCard listing={item.product} miniature />
         </div>
 
         <div className="flex-1 space-y-1">
