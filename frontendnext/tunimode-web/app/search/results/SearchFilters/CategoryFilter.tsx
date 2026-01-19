@@ -1,7 +1,7 @@
 "use client";
 
 import { memo } from "react";
-import CategoryTreePicker from "@/src/components/CategoryTreePicker";
+import CategoryTreePicker from "./CategoryTreePicker";
 
 type CategoryFilterProps = {
   value: number | null;

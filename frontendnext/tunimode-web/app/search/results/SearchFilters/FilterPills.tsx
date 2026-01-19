@@ -1,24 +1,26 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useRef } from "react";
 import type { FilterPill } from "../domain/pills";
 import type { FilterPillKey } from "../domain/filters";
 
 type FilterPillsProps = {
   pills: FilterPill[];
   activeKey: FilterPillKey | null;
-  onToggle: (key: FilterPillKey) => void;
+  onToggle: (key: FilterPillKey, rect?: DOMRect) => void; // ✅ rect ajouté
 };
 
 const FilterPills = ({ pills, activeKey, onToggle }: FilterPillsProps) => {
+  const refs = useRef<Record<string, HTMLButtonElement | null>>({});
+
   return (
     <div className="flex flex-wrap items-center gap-2 sm:gap-3">
       {pills.map((pill) => {
         const isActive = activeKey === pill.key;
         const isDisabled = Boolean(pill.disabled);
+
         const className = `inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold
           transition-colors duration-150
-          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#660033]/30
           ${
             pill.active
               ? "border-[#660033] bg-[#F7E6ED] text-[#660033]"
@@ -30,7 +32,13 @@ const FilterPills = ({ pills, activeKey, onToggle }: FilterPillsProps) => {
         return (
           <button
             key={pill.key}
-            onClick={!isDisabled ? () => onToggle(pill.key) : undefined}
+            ref={(el) => {
+              refs.current[pill.key] = el;
+            }}
+            onClick={() => {
+              const el = refs.current[pill.key];
+              onToggle(pill.key, el?.getBoundingClientRect());
+            }}
             disabled={isDisabled}
             className={className}
             type="button"

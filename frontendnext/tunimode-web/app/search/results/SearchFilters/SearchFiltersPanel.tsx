@@ -15,7 +15,8 @@ import PriceFilter from "./PriceFilter";
 import CityFilter from "./CityFilter";
 import type { FilterPill } from "../domain/pills";
 import type { FilterKey } from "../domain/filters";
-import { useFilterDropdown } from "./hooks";
+import { useFilterDropdown } from "../hooks/useFilterDropdown";
+
 
 type SearchFiltersPanelProps = {
   filters: SearchFilters;
@@ -41,6 +42,9 @@ const parsePrice = (value: string) => {
   return Number.isFinite(parsed) ? parsed : undefined;
 };
 
+
+
+
 const SearchFiltersPanel = ({
   filters,
   pills,
@@ -58,7 +62,7 @@ const SearchFiltersPanel = ({
   onClear,
   onRemoveFilter,
 }: SearchFiltersPanelProps) => {
-  const { activeDropdown, toggleDropdown } = useFilterDropdown();
+const { activeDropdown, toggleDropdown, dropdownRef } = useFilterDropdown();
   const [minPriceInput, setMinPriceInput] = useState(
     filters.minPrice?.toString() ?? ""
   );
@@ -124,103 +128,132 @@ const SearchFiltersPanel = ({
     return null;
   }, [citiesLoading]);
 
+const [dropdownPos, setDropdownPos] = useState<{ left: number; top: number } | null>(null);
   return (
-    <div className="bg-white border border-neutral-200 rounded-xl px-4 py-4 shadow-sm space-y-4">
-      <FilterPills pills={pills} activeKey={activeDropdown} onToggle={toggleDropdown} />
+  <div className="relative bg-white border border-neutral-200 rounded-xl px-4 py-4 shadow-sm space-y-4">
 
-      {activeDropdown === "category" && (
-        <div className="rounded-lg border border-neutral-200 bg-white p-4">
-          <p className="text-sm font-semibold mb-1">Catégorie</p>
-          <CategoryFilter
-            value={filters.categoryId ?? null}
-            onChange={(value) => onUpdateFilters({ categoryId: value ?? undefined })}
-            autoOpen
-          />
-        </div>
-      )}
+    {/* Pills */}
+<FilterPills
+  pills={pills}
+  activeKey={activeDropdown}
+  onToggle={(key, rect) => {
+    toggleDropdown(key);
+    if (rect) {
+      setDropdownPos({ left: rect.left, top: rect.bottom });
+    }
+  }}
+/>
 
-      {activeDropdown === "sizes" && (
-        <div className="rounded-lg border border-neutral-200 bg-white p-4">
-          <p className="text-sm font-semibold mb-1">Tailles</p>
-          <SizeFilter
-            options={sizeOptions}
-            value={filters.sizes ?? []}
-            onChange={(sizes) => onUpdateFilters({ sizes })}
-            helperText={sizeHelperText}
-            errorText={sizesError}
-            autoOpen
-          />
-        </div>
-      )}
 
-      {activeDropdown === "colors" && (
-        <div className="rounded-lg border border-neutral-200 bg-white p-4">
-          <p className="text-sm font-semibold mb-1">Couleurs</p>
-          <ColorFilter
-            options={colorOptions}
-            value={filters.colors ?? []}
-            onChange={(colors) => onUpdateFilters({ colors })}
-            helperText={colorHelperText}
-            errorText={colorsError}
-            autoOpen
-          />
-        </div>
-      )}
+    {/* Dropdown Catégorie (style Vinted) */}
+    {activeDropdown === "category" && (
+      <div className="absolute left-4 top-[70px] z-50">
+        <CategoryFilter
+          value={filters.categoryId ?? null}
+          onChange={(value) => {
+            onUpdateFilters({ categoryId: value ?? undefined });
+            toggleDropdown("category"); // ferme après sélection
+          }}
+          autoOpen
+        />
+      </div>
+    )}
 
-      {activeDropdown === "price" && (
-        <div className="rounded-lg border border-neutral-200 bg-white p-4">
-          <p className="text-sm font-semibold mb-1">Budget</p>
-          <PriceFilter
-            minValue={minPriceInput}
-            maxValue={maxPriceInput}
-            onMinChange={handleMinPriceChange}
-            onMaxChange={handleMaxPriceChange}
-          />
-        </div>
-      )}
+    {/* Autres filtres */}
+{activeDropdown === "sizes" && dropdownPos && (
+  <div
+    ref={dropdownRef}
+    className="fixed z-50"
+    style={{ left: dropdownPos.left, top: dropdownPos.top + 8 }}
+  >
+    {!filters.categoryId ? (
+      // 👉 Cas : aucune catégorie sélectionnée
+      <div className="w-72 bg-white border border-neutral-200 rounded-xl shadow-xl p-4 text-sm text-neutral-600">
+        Sélectionnez une catégorie pour afficher les tailles.
+      </div>
+    ) : (
+      // 👉 Cas normal : afficher les tailles
+      <SizeFilter
+        options={sizeOptions}
+        value={filters.sizes ?? []}
+        onChange={(sizes) => onUpdateFilters({ sizes })}
+      />
+    )}
+  </div>
+)}
 
-      {activeDropdown === "city" && (
-        <div className="rounded-lg border border-neutral-200 bg-white p-4">
-          <p className="text-sm font-semibold mb-1">Ville</p>
-          <CityFilter
-            value={filters.cityId ?? null}
-            options={cityOptions}
-            onChange={(value) => onUpdateFilters({ cityId: value ?? undefined })}
-            disabled={citiesLoading}
-            helperText={cityHelperText}
-            errorText={citiesError}
-          />
-        </div>
-      )}
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-        <div className="flex-1 min-w-0">
-          <ActiveFiltersSummary
-            filters={filters}
-            colorOptions={colorOptions}
-            onRemove={handleRemoveFilter}
-          />
-        </div>
 
-        <div className="flex items-center gap-3">
-          <button
-            onClick={onApply}
-            className="px-4 py-2 text-sm font-semibold text-white bg-[#660033] rounded-sm hover:bg-[#520026] transition"
-            type="button"
-          >
-            Mettre à jour
-          </button>
-          <button
-            onClick={onClear}
-            className="text-sm font-semibold text-[#660033] hover:underline whitespace-nowrap"
-            type="button"
-          >
-            Effacer les filtres
-          </button>
-        </div>
+{activeDropdown === "colors" && dropdownPos && (
+  <div
+    ref={dropdownRef}
+    className="fixed z-50"
+    style={{ left: dropdownPos.left, top: dropdownPos.top + 8 }}
+  >
+    <ColorFilter
+      options={colorOptions}
+      value={filters.colors ?? []}
+      onChange={(colors) => onUpdateFilters({ colors })}
+    />
+  </div>
+)}
+
+
+{activeDropdown === "price" && dropdownPos && (
+  <div
+    ref={dropdownRef}
+    className="fixed z-50"
+    style={{ left: dropdownPos.left, top: dropdownPos.top + 8 }}
+  >
+    <div className="bg-white border border-neutral-200 rounded-xl shadow-xl p-4 w-72">
+      <PriceFilter
+        minValue={minPriceInput}
+        maxValue={maxPriceInput}
+        onMinChange={handleMinPriceChange}
+        onMaxChange={handleMaxPriceChange}
+      />
+    </div>
+  </div>
+)}
+
+
+{activeDropdown === "city" && dropdownPos && (
+  <div
+    ref={dropdownRef}
+    className="fixed z-50"
+    style={{ left: dropdownPos.left, top: dropdownPos.top + 8 }}
+  >
+    <CityFilter
+      value={filters.cityId ?? null}
+      options={cityOptions}
+      onChange={(value) => onUpdateFilters({ cityId: value })}
+    />
+  </div>
+)}
+
+    {/* Footer */}
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      <div className="flex-1 min-w-0">
+        <ActiveFiltersSummary
+          filters={filters}
+          colorOptions={colorOptions}
+          onRemove={handleRemoveFilter}
+        />
+      </div>
+
+      <div className="flex items-center gap-3">
+        <button
+          onClick={onClear}
+          className="text-sm font-semibold text-[#660033] hover:underline whitespace-nowrap"
+          type="button"
+        >
+          Effacer les filtres
+        </button>
       </div>
     </div>
-  );
+  </div>
+);
+
 };
 
 export default memo(SearchFiltersPanel);

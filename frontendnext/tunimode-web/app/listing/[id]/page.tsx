@@ -279,22 +279,42 @@ export default function ListingDetailPage() {
     <main className="bg-background text-foreground min-h-screen">
       <AppHeader />
 
-      <div className="max-w-6xl mx-auto px-4 pt-8 pb-20 scale-[1] origin-top transition-transform">
+      <div className="max-w-6xl mx-auto px-4 pt-4 pb-20 scale-[1] origin-top transition-transform">
+{categoryTrail.length > 0 && (
+  <nav
+    aria-label="Fil d'Ariane"
+    className="relative top-16 mb-4 text-sm text-neutral-500 flex flex-wrap gap-1"
+  >
+    {categoryTrail.map((segment, index) => (
+      <span key={`${segment}-${index}`} className="flex items-center gap-1">
+        <span>{segment}</span>
+        {index < categoryTrail.length - 1 && (
+          <span className="text-neutral-400">{"->"}</span>
+        )}
+      </span>
+    ))}
+  </nav>
+)}
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <ListingMediaGallery
-            images={galleryImages}
-            selectedImage={selectedImage}
-            onSelectImage={setSelectedImage}
-            onOpenLightbox={(image) => {
-              const nextImage =
-                image ?? activeVariantImages[0] ?? listing.imageUrl ?? null;
-              setPopupImage(nextImage);
-              if (nextImage) {
-                setIsLightboxOpen(true);
-              }
-            }}
-            title={safeTitle || "Annonce"}
-          />
+		
+<div className="mt-12">
+  <ListingMediaGallery
+    images={galleryImages}
+    selectedImage={selectedImage}
+    onSelectImage={setSelectedImage}
+    onOpenLightbox={(image) => {
+      const nextImage =
+        image ?? activeVariantImages[0] ?? listing.imageUrl ?? null;
+      setPopupImage(nextImage);
+      if (nextImage) {
+        setIsLightboxOpen(true);
+      }
+    }}
+    title={safeTitle || "Annonce"}
+  />
+</div>
+
 
           <div className="bg-transparent p-6 rounded-2xl transition border border-transparent relative space-y-4 max-w-[420px] w-full">
             <button
@@ -312,21 +332,7 @@ export default function ListingDetailPage() {
               />
             </button>
 
-            {categoryTrail.length > 0 && (
-              <nav
-                aria-label="Fil d'Ariane"
-                className="text-sm text-neutral-500 flex flex-wrap gap-1"
-              >
-                {categoryTrail.map((segment, index) => (
-                  <span key={`${segment}-${index}`} className="flex items-center gap-1">
-                    <span>{segment}</span>
-                    {index < categoryTrail.length - 1 && (
-                      <span className="text-neutral-400">{"->"}</span>
-                    )}
-                  </span>
-                ))}
-              </nav>
-            )}
+
 
             <ListingInfoPanel
               title={safeTitle}

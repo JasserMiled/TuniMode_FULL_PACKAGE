@@ -21,8 +21,8 @@ export default function SellerOtherListingsSection({
         <div className="scale-[1] origin-top">
           <ListingsGrid
             listings={listings}
-            columns={{ base: 2, sm: 2, md: 4, lg: 4 }}
-            rows={{ base: 1, md: 1, lg: 1 }}
+                    columns={{ base: 2, sm: 3, md: 4, lg: 5 }}
+                    rows={{ base: 2, sm: 2, md: 2, lg: 2 }}
           />
         </div>
       </div>
