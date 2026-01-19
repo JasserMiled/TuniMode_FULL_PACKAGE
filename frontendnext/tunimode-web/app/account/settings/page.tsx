@@ -21,8 +21,8 @@ export default function AccountSettingsPage() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
 
-  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
 
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarError, setAvatarError] = useState(false);
@@ -31,11 +31,18 @@ export default function AccountSettingsPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [shippingPrice, setShippingPrice] = useState("");
   const [freeShippingThreshold, setFreeShippingThreshold] = useState("");
   const [paymentInPerson, setPaymentInPerson] = useState(true);
   const [paymentOnline, setPaymentOnline] = useState(false);
+  const [passwordPromptOpen, setPasswordPromptOpen] = useState(false);
+  const [passwordPromptAction, setPasswordPromptAction] = useState<
+    "security" | "password" | "delete" | null
+  >(null);
+  const [passwordPromptValue, setPasswordPromptValue] = useState("");
+  const [passwordPromptError, setPasswordPromptError] = useState<string | null>(
+    null
+  );
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -99,16 +106,13 @@ const [confirmNewPassword, setConfirmNewPassword] = useState("");
     description !== (user?.description ?? "") ||
     !!avatarFile;
 	
-const hasValidPasswordChange =
-  currentPassword.length > 0 &&
-  newPassword.length > 0 &&
-  confirmNewPassword.length > 0 &&
-  newPassword === confirmNewPassword;
+  const hasValidPasswordChange =
+    newPassword.length > 0 &&
+    confirmNewPassword.length > 0 &&
+    newPassword === confirmNewPassword;
 
-const hasSecurityChanges =
-  email !== (user?.email ?? "") ||
-  phone !== (user?.phone ?? "") ||
-  hasValidPasswordChange;
+  const hasSecurityChanges =
+    email !== (user?.email ?? "") || phone !== (user?.phone ?? "");
 
   const resolvedShippingPrice =
     shippingPrice === "" ? 0 : Number(shippingPrice);
@@ -155,39 +159,57 @@ const hasSecurityChanges =
   };
 
   /* ---------- SECURITY ---------- */
-const handleUpdateSecurity = async () => {
-  if (
-    (currentPassword || newPassword || confirmNewPassword) &&
-    !hasValidPasswordChange
-  ) {
-    setError("Les mots de passe ne correspondent pas.");
-    return;
-  }
+  const handleUpdateSecurity = async (enteredPassword: string) => {
+    if (!hasSecurityChanges || isSaving) return;
 
-  try {
-    setIsSaving(true);
-    setError(null);
-    setMessage(null);
+    try {
+      setIsSaving(true);
+      setError(null);
+      setMessage(null);
 
-    const updated = await authClient.updateProfile({
-      email,
-      phone,
-      currentPassword: hasValidPasswordChange ? currentPassword : undefined,
-      newPassword: hasValidPasswordChange ? newPassword : undefined,
-    });
+      const updated = await authClient.updateProfile({
+        email,
+        phone,
+        currentPassword: enteredPassword,
+      });
 
-    refreshUser(updated);
-    setMessage("Paramètres de sécurité mis à jour");
+      refreshUser(updated);
+      setMessage("Paramètres de sécurité mis à jour");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmNewPassword("");
-  } catch (e) {
-    setError((e as Error).message);
-  } finally {
-    setIsSaving(false);
-  }
-};
+  const handleUpdatePassword = async (enteredPassword: string) => {
+    if (isSaving) return;
+    if (!hasValidPasswordChange) {
+      setError("Les mots de passe ne correspondent pas.");
+      return;
+    }
+
+    try {
+      setIsSaving(true);
+      setError(null);
+      setMessage(null);
+
+      const updated = await authClient.updateProfile({
+        currentPassword: enteredPassword,
+        newPassword,
+      });
+
+      refreshUser(updated);
+      setMessage("Mot de passe mis à jour");
+
+      setNewPassword("");
+      setConfirmNewPassword("");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const handleUpdateSales = async () => {
     if (!hasSalesChanges || isSaving) return;
@@ -230,6 +252,46 @@ const handleUpdateSecurity = async () => {
     } catch (e) {
       setError((e as Error).message);
     }
+  };
+
+  const openPasswordPrompt = (
+    action: "security" | "password" | "delete"
+  ) => {
+    setPasswordPromptAction(action);
+    setPasswordPromptValue("");
+    setPasswordPromptError(null);
+    setPasswordPromptOpen(true);
+  };
+
+  const closePasswordPrompt = () => {
+    setPasswordPromptOpen(false);
+    setPasswordPromptAction(null);
+    setPasswordPromptValue("");
+    setPasswordPromptError(null);
+  };
+
+  const confirmPasswordPrompt = async () => {
+    if (!passwordPromptAction) return;
+    if (!passwordPromptValue.trim()) {
+      setPasswordPromptError("Veuillez saisir votre mot de passe actuel.");
+      return;
+    }
+
+    setPasswordPromptError(null);
+
+    if (passwordPromptAction === "security") {
+      await handleUpdateSecurity(passwordPromptValue);
+    }
+
+    if (passwordPromptAction === "password") {
+      await handleUpdatePassword(passwordPromptValue);
+    }
+
+    if (passwordPromptAction === "delete") {
+      await handleDeleteAccount();
+    }
+
+    closePasswordPrompt();
   };
 
   return (
@@ -452,27 +514,6 @@ const handleUpdateSecurity = async () => {
 
               <div>
                 <label className="text-sm font-semibold">
-                  Mot de passe actuel
-                </label>
-                <input
-                  type="password"
-		  className="
-  font-sans w-full rounded-md
-  bg-[#FBF5F7]
-  px-3 py-2 mt-1
-  text-sm text-neutral-600
-  border border-[#E6D3D8]
-  focus:outline-none
-  focus:ring-0
-  focus:border-[#8B1E3F]
-"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                />
-              </div>
-
-              <div>
-                <label className="text-sm font-semibold">
                   Nouveau mot de passe
                 </label>
                 <input
@@ -521,25 +562,35 @@ const handleUpdateSecurity = async () => {
   )}
 </div>
 
-<div className="flex justify-end">
-<button
-  className={`px-4 py-2 rounded-lg text-white transition-colors ${
-    hasSecurityChanges && !isSaving
-      ? "bg-[#660033] hover:bg-[#4D0026]"
-      : "bg-[#660033]/40 cursor-not-allowed"
-  }`}
-  disabled={!hasSecurityChanges || isSaving}
-  onClick={handleUpdateSecurity}
->
-  {isSaving ? "Enregistrement…" : "Enregistrer"}
-</button>
-
-</div>
+              <div className="flex flex-wrap justify-end gap-3">
+                <button
+                  className={`px-4 py-2 rounded-lg text-white transition-colors ${
+                    hasSecurityChanges && !isSaving
+                      ? "bg-[#660033] hover:bg-[#4D0026]"
+                      : "bg-[#660033]/40 cursor-not-allowed"
+                  }`}
+                  disabled={!hasSecurityChanges || isSaving}
+                  onClick={() => openPasswordPrompt("security")}
+                >
+                  {isSaving ? "Enregistrement…" : "Enregistrer"}
+                </button>
+                <button
+                  className={`px-4 py-2 rounded-lg text-white transition-colors ${
+                    hasValidPasswordChange && !isSaving
+                      ? "bg-[#660033] hover:bg-[#4D0026]"
+                      : "bg-[#660033]/40 cursor-not-allowed"
+                  }`}
+                  disabled={!hasValidPasswordChange || isSaving}
+                  onClick={() => openPasswordPrompt("password")}
+                >
+                  Changer le mot de passe
+                </button>
+              </div>
 
 <div className="p-4 rounded-xl bg-red-50 flex items-start justify-between">
   <button
     className="px-4 py-2 bg-red-600 text-white rounded-lg"
-    onClick={handleDeleteAccount}
+    onClick={() => openPasswordPrompt("delete")}
   >
     Supprimer mon compte
   </button>
@@ -649,6 +700,78 @@ const handleUpdateSecurity = async () => {
                 >
                   {isSaving ? "Enregistrement…" : "Enregistrer"}
                 </button>
+              </div>
+            </div>
+          )}
+
+          {passwordPromptOpen && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
+              role="dialog"
+              aria-modal="true"
+            >
+              <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-lg">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <h2 className="text-lg font-semibold text-neutral-900">
+                      Confirmer le mot de passe
+                    </h2>
+                    <p className="text-sm text-neutral-600">
+                      Saisissez votre mot de passe actuel pour continuer.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="text-neutral-500 hover:text-neutral-700"
+                    onClick={closePasswordPrompt}
+                    aria-label="Fermer"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <div className="mt-4 space-y-2">
+                  <label className="text-sm font-semibold text-neutral-700">
+                    Mot de passe actuel
+                  </label>
+                  <input
+                    type="password"
+                    className="
+                      font-sans w-full rounded-md
+                      bg-[#FBF5F7]
+                      px-3 py-2
+                      text-sm text-neutral-600
+                      border border-[#E6D3D8]
+                      focus:outline-none
+                      focus:ring-0
+                      focus:border-[#8B1E3F]
+                    "
+                    value={passwordPromptValue}
+                    onChange={(e) => setPasswordPromptValue(e.target.value)}
+                  />
+                  {passwordPromptError && (
+                    <p className="text-sm text-red-600">
+                      {passwordPromptError}
+                    </p>
+                  )}
+                </div>
+
+                <div className="mt-6 flex justify-end gap-3">
+                  <button
+                    type="button"
+                    className="rounded-lg border border-neutral-200 px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50"
+                    onClick={closePasswordPrompt}
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="button"
+                    className="rounded-lg bg-[#660033] px-4 py-2 text-sm text-white hover:bg-[#4D0026]"
+                    onClick={confirmPasswordPrompt}
+                  >
+                    Confirmer
+                  </button>
+                </div>
               </div>
             </div>
           )}
