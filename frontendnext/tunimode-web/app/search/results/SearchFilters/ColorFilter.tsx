@@ -16,8 +16,6 @@ const ColorFilter = ({ options, value, onChange }: ColorFilterProps) => {
       options={options}
       value={value}
       onChange={onChange}
-      autoOpen
-      hideButton
     />
   );
 };

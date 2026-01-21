@@ -1,9 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import OfferCard from "@/src/components/OfferCard";
+import OfferCard from "@/src/offers/components/OfferCard";
 import { Offer } from "@/src/models/Offer";
 import { Order } from "@/src/models/Order";
+import { getOfferStatusLabel, getOfferStatusColor } from "./utils/offerStatus";
+import { formatAmount } from "./utils/formatters";
 
 interface Props {
   offers: Offer[];
@@ -11,8 +13,8 @@ interface Props {
   userId?: number;
   isSeller: boolean;
   isClient: boolean;
-  onRefetchOrders: () => void;
-  onRefetchOffers: () => void;
+  onRefetchOrders: () => Promise<any>;
+  onRefetchOffers: () => Promise<any>;
 }
 
 const PAGE_SIZE = 10;
@@ -51,7 +53,10 @@ export default function OffersPageContent({
           isSellerView={isSeller || !isClient}
           ordersByOffer={ordersByOffer}
           counterValue={counterValues[offer.id] ?? ""}
-          onCounterChange={(id, value) =>
+          offerStatusLabel={getOfferStatusLabel}
+          offerStatusColor={getOfferStatusColor}
+          formatAmount={formatAmount}
+          onCounterChange={(id: number, value: string) =>
             setCounterValues((p) => ({ ...p, [id]: value }))
           }
           onRefetchOrders={onRefetchOrders}

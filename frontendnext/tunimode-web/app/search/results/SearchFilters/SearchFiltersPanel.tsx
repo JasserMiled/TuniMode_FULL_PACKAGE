@@ -154,7 +154,6 @@ const [dropdownPos, setDropdownPos] = useState<{ left: number; top: number } | n
             onUpdateFilters({ categoryId: value ?? undefined });
             toggleDropdown("category"); // ferme après sélection
           }}
-          autoOpen
         />
       </div>
     )}
@@ -226,7 +225,7 @@ const [dropdownPos, setDropdownPos] = useState<{ left: number; top: number } | n
     <CityFilter
       value={filters.cityId ?? null}
       options={cityOptions}
-      onChange={(value) => onUpdateFilters({ cityId: value })}
+      onChange={(value) => onUpdateFilters({ cityId: value ?? undefined })}
     />
   </div>
 )}

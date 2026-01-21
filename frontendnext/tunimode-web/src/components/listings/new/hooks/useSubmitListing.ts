@@ -43,7 +43,7 @@ export const useSubmitListing = ({ listing, onSuccess }: UseSubmitListingArgs) =
       const payload = normalizePayload(values, variants);
 
       const ok = isEditMode && listing
-        ? await listingsClient.updateListing({
+          ? await listingsClient.updateListing({
             id: listing.id,
             title: payload.title,
             description: payload.description,
@@ -53,7 +53,7 @@ export const useSubmitListing = ({ listing, onSuccess }: UseSubmitListingArgs) =
             condition: payload.condition,
             categoryId: payload.categoryId ?? undefined,
             cityId: payload.cityId,
-            images: payload.images,
+            images: payload.images.map((image) => image.url),
             deliveryAvailable: payload.deliveryAvailable,
             pickupOnSite: payload.pickupOnSite,
             acceptOffers: payload.acceptOffers,
@@ -68,7 +68,7 @@ export const useSubmitListing = ({ listing, onSuccess }: UseSubmitListingArgs) =
             condition: payload.condition,
             categoryId: payload.categoryId ?? undefined,
             cityId: payload.cityId,
-            images: payload.images,
+            images: payload.images.map((image) => image.url),
             deliveryAvailable: payload.deliveryAvailable,
             pickupOnSite: payload.pickupOnSite,
             acceptOffers: payload.acceptOffers,
