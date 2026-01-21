@@ -41,6 +41,7 @@ const transitionSchema = z.object({
   action: z.enum([
     "confirm",
     "cancel",
+    "refuse",
     "ship",
     "ready_for_pickup",
     "mark_picked_up",

@@ -13,6 +13,8 @@ const STATUS_ALIASES = {
   recu: "received",
   annulée: "cancelled",
   annulee: "cancelled",
+  refusée: "refused",
+  refusee: "refused",
 };
 
 const ALLOWED_STATUSES = new Set([
@@ -26,12 +28,14 @@ const ALLOWED_STATUSES = new Set([
   "returned",
   "completed",
   "cancelled",
+  "refused",
 ]);
 
 const TERMINAL_STATUSES = new Set([
   "cancelled",
   "completed",
   "returned",
+  "refused",
 ]);
 
 /**
@@ -39,19 +43,17 @@ const TERMINAL_STATUSES = new Set([
  */
 const TRANSITIONS = {
   buyer: {
-    pending: ["cancelled"],
     shipped: ["received"],
     delivred: ["received", "returned"],
-    received: ["returned"],
   },
   seller: {
-    pending: ["confirmed"],
+    pending: ["confirmed", "cancelled", "refused"],
     confirmed: ["cancelled", "ready_for_pickup", "shipped"],
-    ready_for_pickup: ["cancelled", "picked_up", "shipped"],
+    ready_for_pickup: ["cancelled", "picked_up"],
     picked_up: ["completed"],
-    shipped: ["delivred"],
-    delivred: ["completed"],
-    received: ["completed", "returned"],
+    shipped: ["delivred", "returned"],
+    delivred: ["completed", "returned"],
+    received: ["completed"],
   },
 };
 
