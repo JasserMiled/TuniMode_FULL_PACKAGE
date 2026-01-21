@@ -11,6 +11,7 @@ import SellerBlock from "./SellerBlock";
 import { useAuth } from "@/src/context/AuthContext";
 import { useCart } from "@/src/context/CartContext";
 import { useCartDelivery } from "./hooks/useCartDelivery";
+import type { DeliveryMode } from "./domain/delivery";
 import { useCartOffers } from "./hooks/useCartOffers";
 import { useCartSelection } from "./hooks/useCartSelection";
 import { writeCartSummary } from "@/src/utils/cartSummaryStorage";
@@ -133,7 +134,7 @@ export default function CartPage() {
       return;
     }
 
-    const deliveryModes: Record<number, string> = {};
+    const deliveryModes: Record<number, DeliveryMode> = {};
     const deliveryAddresses: Record<number, string> = {};
     const deliveryPhones: Record<number, string> = {};
     const paymentModes: Record<number, "main_propre" | "en_ligne"> = {};
