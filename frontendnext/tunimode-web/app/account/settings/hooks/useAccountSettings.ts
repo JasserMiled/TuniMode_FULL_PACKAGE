@@ -46,6 +46,7 @@ export function useAccountSettings() {
   );
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const previousDeliveryAvailable = useRef(deliveryAvailable);
 
   useEffect(() => {
     setName(user?.name ?? "");
@@ -71,10 +72,11 @@ export function useAccountSettings() {
   }, [user]);
 
   useEffect(() => {
-    if (!deliveryAvailable) {
+    if (previousDeliveryAvailable.current && !deliveryAvailable) {
       setShippingPrice("");
       setFreeShippingThreshold("");
     }
+    previousDeliveryAvailable.current = deliveryAvailable;
   }, [deliveryAvailable]);
 
   const avatarUrl = useMemo(
