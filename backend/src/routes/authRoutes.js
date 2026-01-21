@@ -146,6 +146,8 @@ const updateMeSchema = z
       const parsed = Number(val);
       return Number.isNaN(parsed) ? val : parsed;
     }, z.number().min(0).optional().nullable()),
+    delivery_available: z.boolean().optional(),
+    pickup_on_site: z.boolean().optional(),
     payment_in_person: z.boolean().optional(),
     payment_online: z.boolean().optional(),
   })
@@ -322,6 +324,8 @@ router.put("/me", authRequired, validate(updateMeSchema), async (req, res) => {
       description,
       shipping_price,
       free_shipping_threshold,
+      delivery_available,
+      pickup_on_site,
       payment_in_person,
       payment_online,
     } = req.body;
@@ -351,6 +355,79 @@ router.put("/me", authRequired, validate(updateMeSchema), async (req, res) => {
       newPasswordHash = await bcrypt.hash(new_password, 10);
     }
 
+    const hasSalesPayload = [
+      delivery_available,
+      pickup_on_site,
+      shipping_price,
+      free_shipping_threshold,
+      payment_in_person,
+      payment_online,
+    ].some((value) => value !== undefined);
+
+    let resolvedDeliveryAvailable = user.delivery_available;
+    let resolvedPickupOnSite = user.pickup_on_site;
+    let resolvedPaymentInPerson = user.payment_in_person;
+    let resolvedPaymentOnline = user.payment_online;
+    let normalizedShippingPrice = shipping_price;
+    let normalizedFreeShippingThreshold = free_shipping_threshold;
+
+    if (req.user.role === "seller" && hasSalesPayload) {
+      resolvedDeliveryAvailable =
+        delivery_available !== undefined
+          ? Boolean(delivery_available)
+          : user.delivery_available;
+      resolvedPickupOnSite =
+        pickup_on_site !== undefined
+          ? Boolean(pickup_on_site)
+          : user.pickup_on_site;
+      resolvedPaymentInPerson =
+        payment_in_person !== undefined
+          ? Boolean(payment_in_person)
+          : user.payment_in_person;
+      resolvedPaymentOnline =
+        payment_online !== undefined
+          ? Boolean(payment_online)
+          : user.payment_online;
+
+      const resolvedShippingPrice =
+        shipping_price !== undefined ? shipping_price : user.shipping_price;
+      const resolvedFreeShippingThreshold =
+        free_shipping_threshold !== undefined
+          ? free_shipping_threshold
+          : user.free_shipping_threshold;
+
+      if (resolvedDeliveryAvailable == null || resolvedPickupOnSite == null) {
+        return res.status(400).json({
+          message:
+            "Veuillez configurer la livraison et le retrait dans les paramètres du compte.",
+        });
+      }
+
+      if (!resolvedDeliveryAvailable && !resolvedPickupOnSite) {
+        return res.status(400).json({
+          message: "Sélectionnez une option de livraison ou de retrait.",
+        });
+      }
+
+      if (resolvedDeliveryAvailable) {
+        if (resolvedShippingPrice == null || resolvedFreeShippingThreshold == null) {
+          return res.status(400).json({
+            message:
+              "Renseignez le prix de livraison et le seuil de livraison gratuite.",
+          });
+        }
+
+        normalizedShippingPrice = Math.max(0, Number(resolvedShippingPrice));
+        normalizedFreeShippingThreshold = Math.max(
+          0,
+          Number(resolvedFreeShippingThreshold)
+        );
+      } else {
+        normalizedShippingPrice = 0;
+        normalizedFreeShippingThreshold = null;
+      }
+    }
+
     const updatedUser = await userModel.updateUser(req.user.id, req.user.role, {
       first_name,
       last_name,
@@ -363,10 +440,14 @@ router.put("/me", authRequired, validate(updateMeSchema), async (req, res) => {
       shop_name: business_name,
       description,
       profile_name: name,
-      shipping_price,
-      free_shipping_threshold,
-      payment_in_person,
-      payment_online,
+      shipping_price: hasSalesPayload ? normalizedShippingPrice : shipping_price,
+      free_shipping_threshold: hasSalesPayload
+        ? normalizedFreeShippingThreshold
+        : free_shipping_threshold,
+      delivery_available: hasSalesPayload ? resolvedDeliveryAvailable : delivery_available,
+      pickup_on_site: hasSalesPayload ? resolvedPickupOnSite : pickup_on_site,
+      payment_in_person: hasSalesPayload ? resolvedPaymentInPerson : payment_in_person,
+      payment_online: hasSalesPayload ? resolvedPaymentOnline : payment_online,
     });
 
     if (req.session?.user) {

@@ -34,7 +34,14 @@ const genderByRootSlug = {
 
 async function getSellerForUser(userId, executor = db) {
   const { rows } = await executor.query(
-    "SELECT shop_name, created_at FROM sellers WHERE user_id = $1",
+    `SELECT shop_name,
+            created_at,
+            delivery_available,
+            pickup_on_site,
+            shipping_price,
+            free_shipping_threshold
+     FROM sellers
+     WHERE user_id = $1`,
     [userId]
   );
   return rows[0] || {}; // ⚠️ optionnel
@@ -215,36 +222,18 @@ const listingBaseSchema = z.object({
     if (val === null) return null;
     return String(val).trim();
   }, z.string().trim().optional().nullable()),
-  delivery_available: booleanInputSchema.default(false),
-  pickup_on_site: booleanInputSchema.default(true),
   accept_offers: booleanInputSchema.default(true),
   images: z.array(listingImageSchema).optional(),
 });
 
-const listingCreateSchema = listingBaseSchema.refine(
-  (data) => data.delivery_available || data.pickup_on_site,
-  {
-    message: "Sélectionnez une option de livraison ou de retrait.",
-    path: ["pickup_on_site"],
-  }
-);
+const listingCreateSchema = listingBaseSchema;
 
 const listingUpdateSchema = listingBaseSchema.partial().extend({
-  delivery_available: booleanInputSchema.optional(),
-  pickup_on_site: booleanInputSchema.optional(),
   accept_offers: booleanInputSchema.optional(),
   status: z.preprocess((val) => {
     if (val === undefined || val === null) return val;
     return String(val).toLowerCase();
   }, z.enum(["active", "paused", "deleted", "sold"]).optional()),
-}).superRefine((data, ctx) => {
-  if (data.delivery_available === false && data.pickup_on_site === false) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Sélectionnez une option de livraison ou de retrait.",
-      path: ["pickup_on_site"],
-    });
-  }
 });
 
 /* -------------------- GET /api/listings -------------------- */
@@ -534,8 +523,6 @@ router.post(
         category_id,
         city_id,
         city,
-        delivery_available,
-        pickup_on_site,
         accept_offers,
         images,
       } = req.body;
@@ -564,6 +551,33 @@ router.post(
           Number(countRes.rows[0].count)
         );
 
+        if (seller.delivery_available == null || seller.pickup_on_site == null) {
+          const error = new Error(
+            "Configurez la livraison et le retrait dans les paramètres du compte avant de publier."
+          );
+          error.status = 400;
+          throw error;
+        }
+
+        if (!seller.delivery_available && !seller.pickup_on_site) {
+          const error = new Error(
+            "Sélectionnez une option de livraison ou de retrait dans vos paramètres."
+          );
+          error.status = 400;
+          throw error;
+        }
+
+        if (
+          seller.delivery_available &&
+          (seller.shipping_price == null || seller.free_shipping_threshold == null)
+        ) {
+          const error = new Error(
+            "Renseignez le prix de livraison et le seuil de livraison gratuite."
+          );
+          error.status = 400;
+          throw error;
+        }
+
         const listingRes = await client.query(
           `
           INSERT INTO listings
@@ -583,8 +597,8 @@ router.post(
             condition,
             category_id || null,
             resolvedCity,
-            Boolean(delivery_available),
-            Boolean(pickup_on_site),
+            Boolean(seller.delivery_available),
+            Boolean(seller.pickup_on_site),
             accept_offers ?? true,
             referenceCode,
           ]
@@ -737,8 +751,6 @@ router.put(
         category_id,
         city_id,
         city,
-        delivery_available,
-        pickup_on_site,
         accept_offers,
         status,
         images,
@@ -755,19 +767,27 @@ router.put(
       const resolvedColors = await getColorsByIds(parsedColors);
       const colorById = new Map(resolvedColors.map((color) => [color.id, color]));
 
-      const deliveryAvailable =
-        delivery_available !== undefined
-          ? Boolean(delivery_available)
-          : existing.delivery_available;
+      const seller = await getSellerForUser(req.user.id);
 
-      const pickupOnSite =
-        pickup_on_site !== undefined
-          ? Boolean(pickup_on_site)
-          : existing.pickup_on_site;
+      if (seller.delivery_available == null || seller.pickup_on_site == null) {
+        return res.status(400).json({
+          message:
+            "Configurez la livraison et le retrait dans les paramètres du compte avant de publier.",
+        });
+      }
 
-      if (!deliveryAvailable && !pickupOnSite) {
+      if (!seller.delivery_available && !seller.pickup_on_site) {
         return res.status(400).json({
           message: "Sélectionnez une option de livraison ou de retrait.",
+        });
+      }
+
+      if (
+        seller.delivery_available &&
+        (seller.shipping_price == null || seller.free_shipping_threshold == null)
+      ) {
+        return res.status(400).json({
+          message: "Renseignez le prix de livraison et le seuil de livraison gratuite.",
         });
       }
 
@@ -819,8 +839,8 @@ router.put(
           condition ?? existing.condition,
           parsedCategoryId,
           resolvedCity,
-          deliveryAvailable,
-          pickupOnSite,
+          Boolean(seller.delivery_available),
+          Boolean(seller.pickup_on_site),
           acceptOffers,
           gender,
           normalizedStatus,

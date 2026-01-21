@@ -22,6 +22,8 @@ model Seller {
   shopName             String?  @map("shop_name")
   shippingPrice        Decimal  @default(0) @map("shipping_price")
   freeShippingThreshold Decimal? @map("free_shipping_threshold")
+  deliveryAvailable    Boolean? @map("delivery_available")
+  pickupOnSite          Boolean? @map("pickup_on_site")
   user                 User     @relation("SellerUser", fields: [userId], references: [id])
 
   @@map("sellers")

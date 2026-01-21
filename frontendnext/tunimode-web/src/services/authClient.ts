@@ -111,6 +111,8 @@ export const authClient = {
     dateOfBirth?: string | null;
     shippingPrice?: number | null;
     freeShippingThreshold?: number | null;
+    deliveryAvailable?: boolean;
+    pickupOnSite?: boolean;
     paymentInPerson?: boolean;
     paymentOnline?: boolean;
   }): Promise<User> {
@@ -129,6 +131,8 @@ export const authClient = {
         date_of_birth: payload.dateOfBirth,
         shipping_price: payload.shippingPrice,
         free_shipping_threshold: payload.freeShippingThreshold,
+        delivery_available: payload.deliveryAvailable,
+        pickup_on_site: payload.pickupOnSite,
         payment_in_person: payload.paymentInPerson,
         payment_online: payload.paymentOnline,
       },

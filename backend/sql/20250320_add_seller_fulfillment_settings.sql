@@ -1,0 +1,3 @@
+ALTER TABLE sellers
+  ADD COLUMN IF NOT EXISTS delivery_available BOOLEAN,
+  ADD COLUMN IF NOT EXISTS pickup_on_site BOOLEAN;

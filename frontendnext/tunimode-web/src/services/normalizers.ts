@@ -105,6 +105,8 @@ export type UserLike = Partial<User> & {
   seller_description_html?: string | null;
   shipping_price?: number | null;
   free_shipping_threshold?: number | null;
+  delivery_available?: boolean | null;
+  pickup_on_site?: boolean | null;
   payment_in_person?: boolean | null;
   payment_online?: boolean | null;
 };
@@ -138,6 +140,14 @@ export const normalizeUser = (user: UserLike): User => ({
   freeShippingThreshold:
     user.freeShippingThreshold ??
     (user as any).free_shipping_threshold ??
+    null,
+  deliveryAvailable:
+    user.deliveryAvailable ??
+    (user as any).delivery_available ??
+    null,
+  pickupOnSite:
+    user.pickupOnSite ??
+    (user as any).pickup_on_site ??
     null,
   paymentInPerson:
     user.paymentInPerson ??

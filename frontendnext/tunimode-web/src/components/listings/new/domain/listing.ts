@@ -4,8 +4,6 @@ export type ListingFormValues = {
   price: string;
   cityId: number | null;
   condition: string;
-  deliveryAvailable: boolean;
-  pickupOnSite: boolean;
   acceptOffers: boolean;
   categoryId: number | null;
   sizes: string[];
@@ -39,8 +37,6 @@ export type ListingPayload = {
   price: number;
   cityId: number | null;
   condition: string;
-  deliveryAvailable: boolean;
-  pickupOnSite: boolean;
   acceptOffers: boolean;
   categoryId: number | null;
   sizes: string[];
@@ -124,8 +120,6 @@ export const normalizePayload = (
     price: Number.isNaN(parsedPrice) ? 0 : parsedPrice,
     cityId: values.cityId,
     condition: values.condition.trim(),
-    deliveryAvailable: values.deliveryAvailable,
-    pickupOnSite: values.pickupOnSite,
     acceptOffers: values.acceptOffers,
     categoryId: values.categoryId,
     sizes: values.sizes,
@@ -142,10 +136,6 @@ export const validateListingForm = (values: ListingFormValues): string | null =>
   const parsedPrice = Number(values.price);
   if (Number.isNaN(parsedPrice) || parsedPrice <= 0) {
     return "Veuillez saisir un prix valide.";
-  }
-
-  if (!values.deliveryAvailable && !values.pickupOnSite) {
-    return "Veuillez sélectionner une option de livraison ou de retrait.";
   }
 
   if (values.images.length > 10) {
