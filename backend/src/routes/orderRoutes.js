@@ -8,6 +8,7 @@ const { updateOrderStatus } = require("../services/orderService");
 const { InMemoryOrderRepository } = require("../services/orderRepository");
 const { OrderService } = require("../services/orderWorkflowService");
 const { createOrderWithItems } = require("../services/orderCreationService");
+const { sendOrderCreationNotifications } = require("../services/orderNotificationService");
 
 const router = express.Router();
 const orderRepository = new InMemoryOrderRepository();
@@ -215,6 +216,16 @@ router.post(
         paymentModes,
         orderType: req.body.order_type ?? "STANDARD_ORDER",
       });
+
+      try {
+        await sendOrderCreationNotifications({
+          buyerId: req.user.id,
+          buyerEmail: req.user.email,
+          sellerOrders,
+        });
+      } catch (notifyError) {
+        console.error("Order creation email failed", notifyError);
+      }
 
       res.status(201).json({ orders: sellerOrders });
     } catch (err) {
