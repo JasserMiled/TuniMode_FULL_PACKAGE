@@ -94,7 +94,9 @@ export default function RevenueStatsTab({
                   <XAxis dataKey="label" tick={{ fontSize: 12 }} />
                   <YAxis tick={{ fontSize: 12 }} tickFormatter={(value) => `${value}`} />
                   <Tooltip
-                    formatter={(value: number) => formatCurrency(value)}
+                    formatter={(value) =>
+                      formatCurrency(typeof value === "number" ? value : Number(value ?? 0))
+                    }
                     labelClassName="text-sm font-semibold"
                   />
                   <Line
@@ -142,7 +144,11 @@ export default function RevenueStatsTab({
                       />
                     ))}
                   </Pie>
-                  <Tooltip formatter={(value: number) => formatCurrency(value)} />
+                  <Tooltip
+                    formatter={(value) =>
+                      formatCurrency(typeof value === "number" ? value : Number(value ?? 0))
+                    }
+                  />
                 </PieChart>
               </ResponsiveContainer>
             </div>
