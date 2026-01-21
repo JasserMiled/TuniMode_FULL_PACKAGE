@@ -1,7 +1,8 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import type { Listing } from "@/src/models/Listing";
+import { useAuth } from "@/src/context/AuthContext";
 import { useListingForm } from "@/src/components/listings/new/hooks/useListingForm";
 import { useListingLookups } from "@/src/components/listings/new/hooks/useListingLookups";
 import { useListingImages } from "@/src/components/listings/new/hooks/useListingImages";
@@ -12,7 +13,7 @@ import CategorySection from "@/src/components/listings/new/sections/CategorySect
 import SizesSection from "@/src/components/listings/new/sections/SizesSection";
 import ColorsSection from "@/src/components/listings/new/sections/ColorsSection";
 import DescriptionSection from "@/src/components/listings/new/sections/DescriptionSection";
-import DeliverySection from "@/src/components/listings/new/sections/DeliverySection";
+import ListingOptionsSection from "@/src/components/listings/new/sections/ListingOptionsSection";
 import ImagesSection from "@/src/components/listings/new/sections/ImagesSection";
 import VariantSelector from "@/src/components/listings/new/sections/VariantSelector";
 
@@ -31,8 +32,10 @@ export default function NewListingForm({
   onSuccess,
   isEditMode,
 }: NewListingFormProps) {
+  const { user } = useAuth();
   const { values, resetForm, updateField } = useListingForm({ open, listing });
- const { cityOptions, colorOptions, sizeOptions, loading, errors } = useListingLookups({
+  const [configurationError, setConfigurationError] = useState<string | null>(null);
+  const { cityOptions, colorOptions, sizeOptions, loading, errors } = useListingLookups({
     open,
     categoryId: values.categoryId,
     colors: values.colors,
@@ -88,7 +91,20 @@ export default function NewListingForm({
     clearStatus,
   } = useSubmitListing({ listing, onSuccess });
 
- 
+  const hasFulfillmentConfig =
+    user?.role !== "seller"
+      ? true
+      : user.deliveryAvailable !== null &&
+        user.deliveryAvailable !== undefined &&
+        user.pickupOnSite !== null &&
+        user.pickupOnSite !== undefined &&
+        (user.deliveryAvailable || user.pickupOnSite);
+
+  useEffect(() => {
+    if (hasFulfillmentConfig) {
+      setConfigurationError(null);
+    }
+  }, [hasFulfillmentConfig]);
 
   const {
     uploading,
@@ -116,6 +132,14 @@ export default function NewListingForm({
     event.preventDefault();
     clearError();
     clearStatus();
+    setConfigurationError(null);
+
+    if (!hasFulfillmentConfig) {
+      setConfigurationError(
+        "Configurez la livraison et le retrait dans les paramètres vendeur avant de publier."
+      );
+      return;
+    }
 
     if (!validate(values)) {
       return;
@@ -129,6 +153,12 @@ export default function NewListingForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      {!hasFulfillmentConfig && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          Configurez vos options de livraison/retrait dans les paramètres du compte
+          vendeur pour pouvoir publier des annonces.
+        </div>
+      )}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <BasicInfoSection
           title={values.title}
@@ -172,12 +202,8 @@ export default function NewListingForm({
         onChange={(value) => updateField("description", value)}
       />
 
-      <DeliverySection
-        deliveryAvailable={values.deliveryAvailable}
-        pickupOnSite={values.pickupOnSite}
+      <ListingOptionsSection
         acceptOffers={values.acceptOffers}
-        onDeliveryChange={(value) => updateField("deliveryAvailable", value)}
-        onPickupChange={(value) => updateField("pickupOnSite", value)}
         onAcceptOffersChange={(value) => updateField("acceptOffers", value)}
       />
 
@@ -198,13 +224,14 @@ export default function NewListingForm({
       />
 
       {validationError && <p className="text-red-600 text-sm">{validationError}</p>}
+      {configurationError && <p className="text-red-600 text-sm">{configurationError}</p>}
       {submitError && <p className="text-red-600 text-sm">{submitError}</p>}
       {successMessage && <p className="text-green-600 text-sm">{successMessage}</p>}
 
       <div className="flex justify-center items-center gap-4">
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || !hasFulfillmentConfig}
           className="px-5 py-2 bg-[#660033] text-white rounded-md font-semibold disabled:opacity-60"
         >
           {submitting
@@ -222,6 +249,7 @@ export default function NewListingForm({
             resetForm();
             clearError();
             clearStatus();
+            setConfigurationError(null);
           }}
           className="px-5 py-2 border border-[#660033] text-[#660033] rounded-md"
         >

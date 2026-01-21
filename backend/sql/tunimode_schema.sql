@@ -18,6 +18,8 @@ CREATE TABLE IF NOT EXISTS sellers (
     shop_name VARCHAR(255),
     is_verified BOOLEAN NOT NULL DEFAULT FALSE,
     description TEXT,
+    delivery_available BOOLEAN,
+    pickup_on_site BOOLEAN,
     payment_in_person BOOLEAN NOT NULL DEFAULT TRUE,
     payment_online BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),

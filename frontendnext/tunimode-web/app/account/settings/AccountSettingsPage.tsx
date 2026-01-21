@@ -31,6 +31,8 @@ export default function AccountSettingsPage() {
     fileInputRef,
     shippingPrice,
     freeShippingThreshold,
+    deliveryAvailable,
+    pickupOnSite,
     paymentInPerson,
     paymentOnline,
     hasGeneralChanges,
@@ -49,6 +51,8 @@ export default function AccountSettingsPage() {
     setConfirmNewPassword,
     setShippingPrice,
     setFreeShippingThreshold,
+    setDeliveryAvailable,
+    setPickupOnSite,
     setPaymentInPerson,
     setPaymentOnline,
     setAvatarError,
@@ -138,12 +142,16 @@ export default function AccountSettingsPage() {
             <SalesTab
               shippingPrice={shippingPrice}
               freeShippingThreshold={freeShippingThreshold}
+              deliveryAvailable={deliveryAvailable}
+              pickupOnSite={pickupOnSite}
               paymentInPerson={paymentInPerson}
               paymentOnline={paymentOnline}
               isSaving={isSaving}
               hasSalesChanges={hasSalesChanges}
               onShippingPriceChange={setShippingPrice}
               onFreeShippingThresholdChange={setFreeShippingThreshold}
+              onDeliveryAvailableChange={setDeliveryAvailable}
+              onPickupOnSiteChange={setPickupOnSite}
               onPaymentInPersonChange={setPaymentInPerson}
               onPaymentOnlineChange={setPaymentOnline}
               onSave={handleUpdateSales}

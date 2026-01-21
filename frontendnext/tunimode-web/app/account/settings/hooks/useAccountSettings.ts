@@ -33,6 +33,8 @@ export function useAccountSettings() {
   const [isSaving, setIsSaving] = useState(false);
   const [shippingPrice, setShippingPrice] = useState("");
   const [freeShippingThreshold, setFreeShippingThreshold] = useState("");
+  const [deliveryAvailable, setDeliveryAvailable] = useState(false);
+  const [pickupOnSite, setPickupOnSite] = useState(false);
   const [paymentInPerson, setPaymentInPerson] = useState(true);
   const [paymentOnline, setPaymentOnline] = useState(false);
   const [passwordPromptOpen, setPasswordPromptOpen] = useState(false);
@@ -62,9 +64,18 @@ export function useAccountSettings() {
         ? String(user.freeShippingThreshold)
         : ""
     );
+    setDeliveryAvailable(Boolean(user?.deliveryAvailable));
+    setPickupOnSite(Boolean(user?.pickupOnSite));
     setPaymentInPerson(user?.paymentInPerson ?? true);
     setPaymentOnline(user?.paymentOnline ?? false);
   }, [user]);
+
+  useEffect(() => {
+    if (!deliveryAvailable) {
+      setShippingPrice("");
+      setFreeShippingThreshold("");
+    }
+  }, [deliveryAvailable]);
 
   const avatarUrl = useMemo(
     () =>
@@ -124,12 +135,16 @@ export function useAccountSettings() {
     email !== (user?.email ?? "") || phone !== (user?.phone ?? "");
 
   const resolvedShippingPrice =
-    shippingPrice === "" ? 0 : Number(shippingPrice);
+    deliveryAvailable && shippingPrice !== "" ? Number(shippingPrice) : 0;
   const resolvedFreeShippingThreshold =
-    freeShippingThreshold === "" ? null : Number(freeShippingThreshold);
+    deliveryAvailable && freeShippingThreshold !== ""
+      ? Number(freeShippingThreshold)
+      : null;
   const hasSalesChanges =
     resolvedShippingPrice !== (user?.shippingPrice ?? 0) ||
     resolvedFreeShippingThreshold !== (user?.freeShippingThreshold ?? null) ||
+    deliveryAvailable !== (user?.deliveryAvailable ?? false) ||
+    pickupOnSite !== (user?.pickupOnSite ?? false) ||
     paymentInPerson !== (user?.paymentInPerson ?? true) ||
     paymentOnline !== (user?.paymentOnline ?? false);
 
@@ -225,6 +240,18 @@ export function useAccountSettings() {
         setError("Sélectionnez au moins un mode de paiement.");
         return;
       }
+      if (!deliveryAvailable && !pickupOnSite) {
+        setError("Sélectionnez une option de livraison ou de retrait.");
+        return;
+      }
+      if (deliveryAvailable && shippingPrice.trim() === "") {
+        setError("Renseignez le prix de livraison.");
+        return;
+      }
+      if (deliveryAvailable && freeShippingThreshold.trim() === "") {
+        setError("Renseignez le seuil de livraison gratuite.");
+        return;
+      }
       setIsSaving(true);
       setError(null);
       setMessage(null);
@@ -235,6 +262,8 @@ export function useAccountSettings() {
           resolvedFreeShippingThreshold === null
             ? null
             : Math.max(0, resolvedFreeShippingThreshold),
+        deliveryAvailable,
+        pickupOnSite,
         paymentInPerson,
         paymentOnline,
       });
@@ -318,6 +347,8 @@ export function useAccountSettings() {
     fileInputRef,
     shippingPrice,
     freeShippingThreshold,
+    deliveryAvailable,
+    pickupOnSite,
     paymentInPerson,
     paymentOnline,
     hasGeneralChanges,
@@ -337,6 +368,8 @@ export function useAccountSettings() {
     setAvatarError,
     setShippingPrice,
     setFreeShippingThreshold,
+    setDeliveryAvailable,
+    setPickupOnSite,
     setPaymentInPerson,
     setPaymentOnline,
     setPasswordPromptValue,

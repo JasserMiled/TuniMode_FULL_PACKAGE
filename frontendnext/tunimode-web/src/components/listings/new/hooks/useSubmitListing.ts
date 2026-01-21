@@ -54,8 +54,6 @@ export const useSubmitListing = ({ listing, onSuccess }: UseSubmitListingArgs) =
             categoryId: payload.categoryId ?? undefined,
             cityId: payload.cityId,
             images: payload.images.map((image) => image.url),
-            deliveryAvailable: payload.deliveryAvailable,
-            pickupOnSite: payload.pickupOnSite,
             acceptOffers: payload.acceptOffers,
             ...(listing.isDeleted ? { status: "active" as const } : {}),
           })
@@ -69,8 +67,6 @@ export const useSubmitListing = ({ listing, onSuccess }: UseSubmitListingArgs) =
             categoryId: payload.categoryId ?? undefined,
             cityId: payload.cityId,
             images: payload.images.map((image) => image.url),
-            deliveryAvailable: payload.deliveryAvailable,
-            pickupOnSite: payload.pickupOnSite,
             acceptOffers: payload.acceptOffers,
           });
 

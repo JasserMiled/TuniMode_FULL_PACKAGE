@@ -21,6 +21,8 @@ const accountCte = `
       s.description AS seller_description,
       s.shipping_price,
       s.free_shipping_threshold,
+      s.delivery_available,
+      s.pickup_on_site,
       s.payment_in_person,
       s.payment_online,
       c.id AS client_id,
@@ -48,6 +50,8 @@ const baseUserFields = [
   "a.seller_description",
   "a.shipping_price",
   "a.free_shipping_threshold",
+  "a.delivery_available",
+  "a.pickup_on_site",
   "a.payment_in_person",
   "a.payment_online",
   "a.profile_name",
@@ -161,6 +165,8 @@ async function updateUser(userId, role, {
   profile_name,
   shipping_price,
   free_shipping_threshold,
+  delivery_available,
+  pickup_on_site,
   payment_in_person,
   payment_online,
 }) {
@@ -226,6 +232,14 @@ async function updateUser(userId, role, {
       roleUpdates.push(`free_shipping_threshold = $${idx++}`);
       roleValues.push(free_shipping_threshold);
     }
+    if (delivery_available !== undefined) {
+      roleUpdates.push(`delivery_available = $${idx++}`);
+      roleValues.push(Boolean(delivery_available));
+    }
+    if (pickup_on_site !== undefined) {
+      roleUpdates.push(`pickup_on_site = $${idx++}`);
+      roleValues.push(Boolean(pickup_on_site));
+    }
     if (payment_in_person !== undefined) {
       roleUpdates.push(`payment_in_person = $${idx++}`);
       roleValues.push(Boolean(payment_in_person));
@@ -239,6 +253,17 @@ async function updateUser(userId, role, {
       await db.query(
         `UPDATE sellers SET ${roleUpdates.join(", ")}, updated_at = NOW() WHERE user_id = $${idx} RETURNING id`,
         roleValues
+      );
+    }
+
+    if (delivery_available !== undefined || pickup_on_site !== undefined) {
+      await db.query(
+        `UPDATE listings
+         SET delivery_available = COALESCE($1, delivery_available),
+             pickup_on_site = COALESCE($2, pickup_on_site),
+             updated_at = NOW()
+         WHERE seller_id = $3`,
+        [delivery_available ?? null, pickup_on_site ?? null, userId]
       );
     }
   } else if (role === "client") {
