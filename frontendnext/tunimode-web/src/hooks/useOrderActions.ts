@@ -8,6 +8,13 @@ type OrderActionHandlers = {
   onError?: (error: unknown) => void;
 };
 
+const getErrorMessage = (error: unknown) => {
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+  return "Action impossible. Veuillez réessayer.";
+};
+
 const useOrderActions = ({ onSuccess, onError }: OrderActionHandlers = {}) => {
   const runAction = useCallback(
     async (action: () => Promise<unknown>) => {
@@ -21,7 +28,7 @@ const useOrderActions = ({ onSuccess, onError }: OrderActionHandlers = {}) => {
           onError(error);
           return;
         }
-        throw error;
+        alert(getErrorMessage(error));
       }
     },
     [onError, onSuccess]
