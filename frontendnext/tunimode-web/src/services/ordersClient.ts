@@ -96,12 +96,12 @@ export const ordersClient = {
     return handleResponse<Order>(res, "Impossible de confirmer la réception");
   },
 
-  async refuseOrderReception(orderId: number): Promise<Order> {
+  async returnOrder(orderId: number): Promise<Order> {
     const res = await apiFetch(`${API_BASE_URL}/api/orders/${orderId}/status`, {
       method: "PATCH",
-      json: { status: "reception_refused" },
+      json: { status: "returned" },
     });
-    return handleResponse<Order>(res, "Impossible de refuser la réception");
+    return handleResponse<Order>(res, "Impossible de retourner la commande");
   },
 
   async fetchSellerStats(

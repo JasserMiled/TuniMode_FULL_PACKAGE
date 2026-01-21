@@ -47,7 +47,7 @@ const transitionSchema = z.object({
     "mark_delivered",
     "mark_received",
     "complete",
-    "refuse_reception",
+    "returned",
   ]),
   actor: z.enum(["seller", "buyer"]),
 });

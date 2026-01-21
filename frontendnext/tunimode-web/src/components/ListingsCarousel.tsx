@@ -45,31 +45,34 @@ export default function ListingsCarousel({
   }, [emblaApi]);
 
   return (
-    <div className={clsx("flex items-center gap-4", className)}>
+    <div className={clsx("relative w-full flex items-center gap-4", className)}>
       {/* Bouton gauche */}
       <button
         onClick={scrollPrev}
-        className="
-		cursor-pointer
-          shrink-0
-          bg-white shadow-md rounded-full w-10 h-10
-          flex items-center justify-center
-          hover:bg-neutral-100 transition
-        "
+        className="shrink-0 bg-white shadow-md rounded-full w-10 h-10 flex items-center justify-center hover:bg-neutral-100 transition"
         aria-label="Précédent"
       >
         ‹
       </button>
 
-      {/* Carousel */}
-      <div className="overflow-hidden flex-1" ref={emblaRef}>
-        <div className="flex py-2 gap-5">
+      {/* Viewport */}
+      <div className="relative flex-1 overflow-hidden" ref={emblaRef}>
+        {/* Track */}
+        <div className="flex gap-6 py-4 overflow-visible">
           {listings.map((listing) => (
-            <div
+<div
               key={listing.id}
-  className="shrink-0 px-2"
+              className="
+                embla__slide
+                flex-shrink-0
+                w-[200px]
+                sm:w-[200px]
+                md:w-[200px]
+                lg:w-[220px]
+				px-3
+              "
             >
-              <ListingCard listing={listing} compact  onClick={onCardClick} />
+              <ListingCard listing={listing} compact />
             </div>
           ))}
         </div>
@@ -78,13 +81,7 @@ export default function ListingsCarousel({
       {/* Bouton droit */}
       <button
         onClick={scrollNext}
-        className="
-		cursor-pointer
-          shrink-0
-          bg-white shadow-md rounded-full w-10 h-10
-          flex items-center justify-center
-          hover:bg-neutral-100 transition
-        "
+        className="shrink-0 bg-white shadow-md rounded-full w-10 h-10 flex items-center justify-center hover:bg-neutral-100 transition"
         aria-label="Suivant"
       >
         ›

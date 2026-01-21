@@ -9,8 +9,7 @@ export const ORDER_STATUS_LABEL: Record<string, string> = {
   completed: "Terminée",
   cancelled: "Annulée",
   refused: "Refusée",
-  receipt_refused: "Réception refusée",
-  reception_refused: "Réception refusée",
+  returned: "Retournée",
 };
 
 export const ORDER_STATUS_COLOR: Record<string, string> = {
@@ -24,8 +23,7 @@ export const ORDER_STATUS_COLOR: Record<string, string> = {
   completed: "bg-emerald-100 text-emerald-700",
   cancelled: "bg-red-100 text-red-700",
   refused: "bg-red-100 text-red-700",
-  receipt_refused: "bg-red-100 text-red-700",
-  reception_refused: "bg-red-100 text-red-700",
+  returned: "bg-red-100 text-red-700",
 };
 
 export const getOrderStatusLabel = (status?: string) =>

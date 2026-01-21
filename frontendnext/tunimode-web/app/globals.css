@@ -150,3 +150,21 @@ hr {
   border: none;
   background: transparent;
 }
+
+html, body {
+  width: 100%;
+  overflow-x: hidden;
+}
+
+.embla {
+  overflow: hidden;
+}
+
+.embla__container {
+  display: flex;
+}
+
+.embla__slide {
+  flex: 0 0 auto;
+}
+

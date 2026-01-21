@@ -44,9 +44,9 @@ const useOrderActions = ({ onSuccess, onError }: OrderActionHandlers = {}) => {
     [runAction]
   );
 
-  const refuseOrderReception = useCallback(
+  const returnOrder = useCallback(
     (orderId: number) =>
-      runAction(() => ordersClient.refuseOrderReception(orderId)),
+      runAction(() => ordersClient.returnOrder(orderId)),
     [runAction]
   );
 
@@ -54,7 +54,7 @@ const useOrderActions = ({ onSuccess, onError }: OrderActionHandlers = {}) => {
     updateSellerStatus,
     cancelOrder,
     confirmOrderReception,
-    refuseOrderReception,
+    returnOrder,
   };
 };
 

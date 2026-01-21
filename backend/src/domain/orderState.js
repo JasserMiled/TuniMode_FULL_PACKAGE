@@ -8,13 +8,13 @@ const OrderState = Object.freeze({
   RECEIVED: "received",
   COMPLETED: "completed",
   CANCELLED: "cancelled",
-  RECEPTION_REFUSED: "reception_refused",
+  RETURNED: "returned",
 });
 
 const TERMINAL_STATES = new Set([
   OrderState.COMPLETED,
   OrderState.CANCELLED,
-  OrderState.RECEPTION_REFUSED,
+  OrderState.RETURNED,
 ]);
 
 /**
@@ -46,11 +46,11 @@ const ORDER_TRANSITIONS = Object.freeze({
   },
   [OrderState.DELIVERED]: {
     mark_received: { nextState: OrderState.RECEIVED, actors: ["buyer"] },
-    refuse_reception: { nextState: OrderState.RECEPTION_REFUSED, actors: ["seller", "buyer"] },
+    returned: { nextState: OrderState.RETURNED, actors: ["seller", "buyer"] },
   },
   [OrderState.RECEIVED]: {
     complete: { nextState: OrderState.COMPLETED, actors: ["seller"] },
-    refuse_reception: { nextState: OrderState.RECEPTION_REFUSED, actors: ["seller"] },
+    returned: { nextState: OrderState.RETURNED, actors: ["seller"] },
   },
 });
 

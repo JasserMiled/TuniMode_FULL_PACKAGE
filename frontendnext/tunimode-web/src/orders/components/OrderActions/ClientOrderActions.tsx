@@ -22,7 +22,7 @@ const ClientOrderActions = memo(function ClientOrderActions({
   onStopPropagation,
   refetchOrders,
 }: Props) {
-  const { cancelOrder, confirmOrderReception, refuseOrderReception } =
+  const { cancelOrder, confirmOrderReception, returnOrder } =
     useOrderActions({
       onSuccess: refetchOrders,
     });
@@ -39,14 +39,14 @@ const ClientOrderActions = memo(function ClientOrderActions({
         case "confirm_reception":
           confirmOrderReception(order.id);
           break;
-        case "refuse_reception":
-          refuseOrderReception(order.id);
+        case "returned":
+          returnOrder(order.id);
           break;
         default:
           break;
       }
     },
-    [cancelOrder, confirmOrderReception, order.id, refuseOrderReception]
+    [cancelOrder, confirmOrderReception, order.id, returnOrder]
   );
 
   if (actions.length === 0) {

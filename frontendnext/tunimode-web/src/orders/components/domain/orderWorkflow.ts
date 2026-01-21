@@ -12,7 +12,7 @@ export type OrderStatus =
   | "ready_for_pickup"
   | "picked_up"
   | "completed"
-  | "reception_refused";
+  | "returned";
 
 export type ActionVariant = "primary" | "danger" | "secondary" | "success";
 
@@ -33,7 +33,7 @@ const KNOWN_STATUSES: OrderStatus[] = [
   "ready_for_pickup",
   "picked_up",
   "completed",
-  "reception_refused",
+  "returned",
 ];
 
 export function normalizeStatus(status: string): OrderStatus {
@@ -78,10 +78,10 @@ export function getVisibleActions(order: Order, role: OrderRole): Action[] {
             nextStatus: "received",
           },
           {
-            id: "refuse_reception",
-            label: "Refuser la réception",
+            id: "returned",
+            label: "Retourner la commande",
             variant: "danger",
-            nextStatus: "reception_refused",
+            nextStatus: "returned",
           },
         ];
 
@@ -196,20 +196,20 @@ export function getVisibleActions(order: Order, role: OrderRole): Action[] {
           nextStatus: "completed",
         },
         {
-          id: "reception_refused",
-          label: "Refus de réception",
+          id: "returned",
+          label: "Retourner la commande",
           variant: "danger",
-          nextStatus: "reception_refused",
+          nextStatus: "returned",
         },
       ];
 
     case "delivered":
       return [
         {
-          id: "reception_refused",
-          label: "Refus de réception",
+          id: "returned",
+          label: "Retourner la commande",
           variant: "danger",
-          nextStatus: "reception_refused",
+          nextStatus: "returned",
         },
       ];
 

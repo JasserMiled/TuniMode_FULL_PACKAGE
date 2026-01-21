@@ -1,38 +1,42 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSearch } from "@/src/context/SearchContext";
-import { useAuth } from "@/src/context/AuthContext";
 import AppHeader from "@/src/components/AppHeader";
-import ListingsGrid from "@/src/components/ListingsGrid";
 import HomeFooter from "@/src/components/HomeFooter";
+import ListingsCarousel from "@/src/components/ListingsCarousel";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/src/services/queryKeys";
 import { listingsQueryOptions } from "@/src/services/queries";
 import type { Listing } from "@/src/models/Listing";
 import { useCategoryTree } from "@/src/hooks/useCategoryTree";
 import { findCategoryIdByName } from "@/src/utils/findCategoryByName";
-import ListingsCarousel from "@/src/components/ListingsCarousel";
+
+const HOME_MAX = 60;
+const PAGE_SIZE = 16;
+
+const CATEGORY_ITEMS = [
+  { image: "/categories/femme.png", label: "Femmes" },
+  { image: "/categories/homme.png", label: "Hommes" },
+  { image: "/categories/enfant.png", label: "Enfant" },
+  { image: "/categories/maison.png", label: "Maison & Déco" },
+];
 
 function HomePageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setSearch, lastSearch } = useSearch();
-  const { user, logout } = useAuth();
+  const { categories, loading: categoriesLoading } = useCategoryTree();
 
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  // ✅ Optimized initial query (prevents hydration mismatch & extra renders)
-  const initialQuery = useMemo(() => {
-    return searchParams.get("q") ?? "";
-  }, [searchParams]);
+  // ✅ Query initial depuis l'URL (safe hydration)
+  const initialQuery = useMemo(
+    () => searchParams.get("q") ?? "",
+    [searchParams]
+  );
 
   const [query, setQuery] = useState(initialQuery);
-  const HOME_MAX = 60;
-  const PAGE_SIZE = 16;
 
   const {
     data,
@@ -45,42 +49,19 @@ function HomePageContent() {
     ...listingsQueryOptions({ query: query || undefined, limit: PAGE_SIZE }),
     initialPageParam: 0,
     getNextPageParam: (lastPage, pages) => {
-      const loaded = pages.reduce((sum, page) => sum + page.length, 0);
-      const reachedCap = loaded >= HOME_MAX;
-      const hasMoreFromApi = lastPage.length === PAGE_SIZE;
-      if (reachedCap || !hasMoreFromApi) return undefined;
+      const loaded = pages.flat().length;
+      if (loaded >= HOME_MAX) return undefined;
+      if (lastPage.length < PAGE_SIZE) return undefined;
       return loaded;
     },
     queryKey: queryKeys.listings({ query: query || undefined }),
   });
 
-const listings = (data?.pages ?? []).flat();
-const last20Listings = listings.slice(0, 20);
-  const hasMore = (hasNextPage ?? false) && listings.length < HOME_MAX;
+  const listings = data?.pages.flat() ?? [];
+  const last20Listings = listings.slice(0, 20);
+
   const loading = isFetching && !isFetchingNextPage;
   const fetchError = error instanceof Error ? error.message : null;
-
-  const handleLoadMore = async () => {
-    if (!hasMore || isFetchingNextPage) return;
-    await fetchNextPage();
-  };
-
-  // ✅ Safe outside-click handler
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setMenuOpen(false);
-      }
-    };
-
-    if (menuOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [menuOpen]);
 
   const handleSearch = () => {
     const trimmed = query.trim();
@@ -92,113 +73,73 @@ const last20Listings = listings.slice(0, 20);
     router.push(`/search/results?query=${encodeURIComponent(trimmed)}`);
   };
 
-  const handleOpenFilters = () => {
-    const trimmed = query.trim();
-    const filters = { ...lastSearch, query: trimmed };
-    setSearch(filters);
-
-    const targetUrl = trimmed
-      ? `/search/results?query=${encodeURIComponent(trimmed)}`
-      : "/search/results";
-
-    router.push(targetUrl);
-  };
-const { categories, loading: categoriesLoading } = useCategoryTree();
-
-const items = [
-  { image: "/categories/femme.png", label: "Femmes" },
-  { image: "/categories/homme.png", label: "Hommes" },
-  { image: "/categories/enfant.png", label: "Enfant" },
-  { image: "/categories/maison.png", label: "Maison & Déco" },
-];
   return (
     <main className="bg-background text-foreground min-h-screen">
-      {/* ✅ HEADER GLOBAL */}
+      {/* HEADER */}
       <AppHeader />
 
-      {/* ✅ BANNER */}
+      {/* BANNER */}
       <section
-        className="
-    w-full
-    h-[240px]
-    sm:h-[300px]
-    md:h-[380px]
-    lg:h-[420px]
-    bg-no-repeat bg-cover
-  "
+        className="w-full h-[240px] sm:h-[300px] md:h-[380px] lg:h-[420px] bg-no-repeat bg-cover"
         style={{
           backgroundImage: "url('/banner.jpg')",
-          backgroundPosition: "center 60%", // 👈 déplace l’image verticalement
+          backgroundPosition: "center 60%",
         }}
       >
-        <div className="w-full h-full bg-black/20"></div>
+        <div className="w-full h-full bg-black/20" />
       </section>
-{/* ✅ CATEGORIES */} 
-<section className="w-full mt-6 relative z-10 px-4 sm:px-10">
-  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-    {items.map((item) => (
-      <Link
-        key={item.label}
-        href="#"
-        className="group relative block overflow-hidden rounded-xl"
-      >
-        <div className="relative aspect-[2/1] w-full">
-          <img
-            src={item.image}
-            alt={item.label}
-            className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-          />
-        </div>
 
-        <div className="absolute inset-0 bg-black/30 group-hover:bg-black/40 transition" />
-      </Link>
-    ))}
+      {/* LISTINGS */}
+<section className="relative w-full pt-8 pb-12">
+          <div className="max-w-[110rem]  mx-auto">
+		
+          {loading && <div className="py-6 text-neutral-600">Chargement...</div>}
+          {fetchError && <div className="py-6 text-red-600">{fetchError}</div>}
+
+          <ListingsCarousel listings={last20Listings} />
+        </div>
+</section>
+
+     {/* CATEGORIES */}
+<section className="w-full px-4 sm:px-6 -mt-6">
+  <div className="max-w-[110rem] mx-auto">
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
+      {CATEGORY_ITEMS.map((item) => {
+        const categoryId = findCategoryIdByName(categories, item.label);
+
+        return (
+          <Link
+            key={item.label}
+            href={
+              categoryId
+                ? `/search/results?category_id=${categoryId}`
+                : "#"
+            }
+            onClick={(e) => {
+              if (!categoryId) e.preventDefault();
+            }}
+            className={`group relative block overflow-hidden rounded-xl ${
+              categoriesLoading ? "opacity-70 pointer-events-none" : ""
+            }`}
+          >
+            {/* Image */}
+            <div className="relative aspect-[5/3] w-full">
+              <img
+                src={item.image}
+                alt={item.label}
+                className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+              />
+            </div>
+
+            {/* Overlay */}
+            <div className="absolute inset-0 bg-black/30 group-hover:bg-black/40 transition" />
+          </Link>
+        );
+      })}
+    </div>
   </div>
 </section>
 
-
-
-
-      {/* ✅ LISTINGS */}
-<section className="w-full px-4 sm:px-8 pt-16 pb-12">
-  <div className="max-w-7xl mx-auto">
-
-          <div className="mb-6">
-            <h2 className="text-2xl font-bold text-neutral-900">
-              Derniers articles mis en ligne
-            </h2>
-            <p className="text-sm text-neutral-600 mt-1">
-              Choisis tes prochaines trouvailles parmi des milliers de vêtements et
-              accessoires.
-            </p>
-          </div>
-
-          {loading && <div className="py-6 text-neutral-600">Chargement...</div>}
-
-          {fetchError && <div className="py-6 text-red-600">{fetchError}</div>}
-<ListingsCarousel listings={last20Listings} />
-
-          {hasMore && !fetchError && (
-            <div className="flex justify-center mt-10">
-              <button
-                onClick={handleLoadMore}
-                disabled={loading}
-                className="
-        px-6 py-3 rounded-full
-        border border-neutral-900
-        text-neutral-900 font-medium
-        hover:bg-neutral-900 hover:text-white
-        transition
-        disabled:opacity-50
-      "
-              >
-                {loading ? "Chargement..." : "Voir plus"}
-              </button>
-            </div>
-          )}
-        </div>
-      </section>
-      <HomeFooter />
       {/* 🔎 DEBUG BREAKPOINT (DEV ONLY) */}
       <div className="fixed bottom-4 right-4 z-50 bg-black text-white text-xs px-3 py-1 rounded">
         <span className="block sm:hidden">base</span>
@@ -207,6 +148,7 @@ const items = [
         <span className="hidden lg:block xl:hidden">lg</span>
         <span className="hidden xl:block">xl</span>
       </div>
+      <HomeFooter />
     </main>
   );
 }

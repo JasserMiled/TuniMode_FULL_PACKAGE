@@ -200,7 +200,7 @@ CREATE TABLE IF NOT EXISTS orders (
             status IN (
                 'pending','confirmed','shipped','delivred',
                 'ready_for_pickup','picked_up','received',
-                'reception_refused','completed','cancelled'
+                'Returned','completed','cancelled'
             )
         ),
 

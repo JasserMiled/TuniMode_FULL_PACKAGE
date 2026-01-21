@@ -12,7 +12,7 @@ export const STATUS_LABELS: Record<string, string> = {
   ready_for_pickup: "Prête",
   picked_up: "Retirée",
   received: "Reçue",
-  reception_refused: "Refusée",
+  returned: "retourné",
   completed: "Terminée",
   cancelled: "Annulée",
 };
@@ -23,7 +23,7 @@ export const STATUS_COLORS: Record<string, string> = {
   shipped: "#9F5F80",           // mauve bordeaux
   delivered: "#7C1D2D",         // burgundy (livrée)
   completed: "#5A0F1B",         // bordeaux foncé (terminée)
-  reception_refused: "#F2A65A", // doré chaud (refusée)
+  returned: "#F2A65A", // doré chaud (refusée)
   cancelled: "#9D0208",         // rouge foncé (annulée)
 };
 
