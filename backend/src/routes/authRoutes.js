@@ -267,6 +267,7 @@ router.post("/login", validate(loginSchema), async (req, res) => {
           id: safeUser.id,
           email: safeUser.email,
           role: safeUser.role,
+          is_blocked: safeUser.is_blocked ?? false,
         };
         req.session.save((saveErr) => {
           if (saveErr) return reject(saveErr);

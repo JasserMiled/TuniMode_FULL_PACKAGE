@@ -2,7 +2,7 @@
 const express = require("express");
 const { z } = require("zod");
 const db = require("../db");
-const { authRequired, requireRole } = require("../middleware/auth");
+const { authRequired, requireRole, requireNotBlocked } = require("../middleware/auth");
 const { validate } = require("../middleware/validation");
 const { getCategoryWithChildren } = require("../services/categoryService");
 const { normalizeColorIds, getColorsByIds } = require("../services/colorService");
@@ -510,6 +510,7 @@ router.post(
   "/",
   authRequired,
   requireRole("seller"),
+  requireNotBlocked("seller"),
   validate(listingCreateSchema),
   async (req, res) => {
     try {

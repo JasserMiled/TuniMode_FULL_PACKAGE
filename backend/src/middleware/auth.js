@@ -1,4 +1,6 @@
 // src/middleware/auth.js
+const userModel = require("../models/userModel");
+
 function authRequired(req, res, next) {
   if (!req.session || !req.session.user) {
     return res.status(401).json({ message: "Authentification requise" });
@@ -24,4 +26,28 @@ function requireRole(...roles) {
   };
 }
 
-module.exports = { authRequired, requireRole };
+function requireNotBlocked(...roles) {
+  return async (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({ message: "Authentification requise" });
+    }
+
+    if (roles.length && !roles.includes(req.user.role)) {
+      return next();
+    }
+
+    try {
+      const user = await userModel.getUserById(req.user.id);
+      if (user?.is_blocked) {
+        return res.status(403).json({ message: "Compte bloqué" });
+      }
+      req.user.is_blocked = user?.is_blocked ?? false;
+      return next();
+    } catch (err) {
+      console.error("Blocked check failed", err);
+      return res.status(500).json({ message: "Erreur serveur" });
+    }
+  };
+}
+
+module.exports = { authRequired, requireRole, requireNotBlocked };
