@@ -43,11 +43,12 @@ const TERMINAL_STATUSES = new Set([
  */
 const TRANSITIONS = {
   buyer: {
+    pending: ["cancelled"],
     shipped: ["received"],
     delivred: ["received", "returned"],
   },
   seller: {
-    pending: ["confirmed", "cancelled", "refused"],
+    pending: ["confirmed", "refused"],
     confirmed: ["cancelled", "ready_for_pickup", "shipped"],
     ready_for_pickup: ["cancelled", "picked_up"],
     picked_up: ["completed"],
