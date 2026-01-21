@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { FaHeart } from "react-icons/fa";
 import AppHeader from "@/src/components/AppHeader";
@@ -31,13 +32,18 @@ const matchesCategoryId = (value: number | string, targetId: number) => {
   return Number.isFinite(parsed) && parsed === targetId;
 };
 
+type CategoryCrumb = {
+  id: number | null;
+  name: string;
+};
+
 const findCategoryPath = (
   tree: Category[],
   targetId: number,
-  trail: string[] = []
-): string[] | null => {
+  trail: CategoryCrumb[] = []
+): CategoryCrumb[] | null => {
   for (const category of tree) {
-    const nextTrail = [...trail, category.name];
+    const nextTrail = [...trail, { id: category.id, name: category.name }];
     if (matchesCategoryId(category.id, targetId)) return nextTrail;
     const childPath = findCategoryPath(category.children ?? [], targetId, nextTrail);
     if (childPath) return childPath;
@@ -70,7 +76,7 @@ export default function ListingDetailPage() {
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [popupImage, setPopupImage] = useState<string | null>(null);
   const [showFullDescription, setShowFullDescription] = useState(false);
-  const [categoryTrail, setCategoryTrail] = useState<string[]>([]);
+  const [categoryTrail, setCategoryTrail] = useState<CategoryCrumb[]>([]);
 
   const variantSelection = useVariantSelection(listing);
 
@@ -158,7 +164,9 @@ export default function ListingDetailPage() {
     let ignore = false;
 
     if (listing?.categoryId == null) {
-      setCategoryTrail(listing?.categoryName ? [listing.categoryName] : []);
+      setCategoryTrail(
+        listing?.categoryName ? [{ id: null, name: listing.categoryName }] : []
+      );
       return () => {};
     }
 
@@ -172,13 +180,15 @@ export default function ListingDetailPage() {
         if (path?.length) {
           setCategoryTrail(path);
         } else if (listing.categoryName) {
-          setCategoryTrail([listing.categoryName]);
+          setCategoryTrail([{ id: null, name: listing.categoryName }]);
         } else {
           setCategoryTrail([]);
         }
       } catch {
         if (ignore) return;
-        setCategoryTrail(listing.categoryName ? [listing.categoryName] : []);
+        setCategoryTrail(
+          listing.categoryName ? [{ id: null, name: listing.categoryName }] : []
+        );
       }
     };
 
@@ -288,8 +298,17 @@ export default function ListingDetailPage() {
     className="relative top-16 mb-4 text-sm text-neutral-500 flex flex-wrap gap-1"
   >
     {categoryTrail.map((segment, index) => (
-      <span key={`${segment}-${index}`} className="flex items-center gap-1">
-        <span>{segment}</span>
+      <span key={`${segment.name}-${index}`} className="flex items-center gap-1">
+        {segment.id !== null ? (
+          <Link
+            href={`/search/results?category_id=${segment.id}`}
+            className="hover:text-neutral-700 hover:underline"
+          >
+            {segment.name}
+          </Link>
+        ) : (
+          <span>{segment.name}</span>
+        )}
         {index < categoryTrail.length - 1 && (
           <span className="text-neutral-400">{"->"}</span>
         )}
