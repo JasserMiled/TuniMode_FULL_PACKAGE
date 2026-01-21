@@ -304,7 +304,18 @@ router.post("/logout", authRequired, (req, res) => {
 
 // GET /api/auth/me
 router.get("/me", authRequired, (req, res) => {
-  return res.json({ user: req.session.user });
+  return userModel
+    .getUserById(req.user.id, { role: req.user.role })
+    .then((user) => {
+      if (!user) {
+        return res.status(404).json({ message: "Utilisateur introuvable" });
+      }
+      return res.json({ user });
+    })
+    .catch((err) => {
+      console.error("Error during auth/me", err);
+      return res.status(500).json({ message: "Erreur serveur" });
+    });
 });
 
 // PUT /api/auth/me
