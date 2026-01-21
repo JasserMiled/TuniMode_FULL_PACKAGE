@@ -1,13 +1,14 @@
 "use client";
 
-import type { CityOption } from "@/src/services/listingsClient";
+import CityTreePicker from "@/src/components/CityTreePicker";
+import type { CityNode } from "@/src/services/listingsClient";
 
 type BasicInfoSectionProps = {
   title: string;
   price: string;
   condition: string;
   cityId: number | null;
-  cityOptions: CityOption[];
+  cityOptions: CityNode[];
   citiesLoading: boolean;
   citiesError: string | null;
   onTitleChange: (value: string) => void;
@@ -72,22 +73,13 @@ export default function BasicInfoSection({
 
       <div className="space-y-2">
         <label className="text-sm font-medium text-neutral-700">Ville</label>
-        <select
-          className="w-full border border-neutral-200 rounded-lg px-3 py-2 bg-white"
-          value={cityId ?? ""}
-          onChange={(e) => {
-            const value = e.target.value;
-            onCityChange(value ? Number(value) : null);
-          }}
+        <CityTreePicker
+          value={cityId}
+          onChange={onCityChange}
+          options={cityOptions}
+          placeholder="Sélectionner une ville"
           disabled={citiesLoading}
-        >
-          <option value="">Sélectionner une ville</option>
-          {cityOptions.map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.name}
-            </option>
-          ))}
-        </select>
+        />
         {citiesLoading && (
           <p className="text-xs text-neutral-500">Chargement des villes...</p>
         )}

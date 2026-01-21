@@ -102,9 +102,10 @@ const resolveCityName = async ({ cityId, city }, executor = db) => {
       throw err;
     }
 
-    const result = await executor.query("SELECT name FROM cities WHERE id = $1", [
-      parsedId,
-    ]);
+    const result = await executor.query(
+      "SELECT name FROM cities WHERE id = $1",
+      [parsedId]
+    );
     const cityName = result.rows[0]?.name;
     if (!cityName) {
       const err = new Error("Ville introuvable.");
@@ -118,7 +119,7 @@ const resolveCityName = async ({ cityId, city }, executor = db) => {
     const normalizedCity = String(city).trim();
     if (!normalizedCity) return null;
     const result = await executor.query(
-      "SELECT name FROM cities WHERE LOWER(name) = LOWER($1)",
+      "SELECT name FROM cities WHERE LOWER(name) = LOWER($1) ORDER BY parent_id NULLS LAST LIMIT 1",
       [normalizedCity]
     );
     const cityName = result.rows[0]?.name;
@@ -131,6 +132,70 @@ const resolveCityName = async ({ cityId, city }, executor = db) => {
   }
 
   return null;
+};
+
+const resolveCityFilterNames = async ({ cityId, city }, executor = db) => {
+  if (cityId === null || city === null) return [];
+
+  if (cityId !== undefined) {
+    const parsedId = Number(cityId);
+    if (!Number.isFinite(parsedId) || parsedId <= 0) {
+      const err = new Error("Ville invalide.");
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const result = await executor.query(
+      "SELECT id, name, parent_id FROM cities WHERE id = $1",
+      [parsedId]
+    );
+    const cityRow = result.rows[0];
+    if (!cityRow) {
+      const err = new Error("Ville introuvable.");
+      err.statusCode = 400;
+      throw err;
+    }
+
+    if (cityRow.parent_id) {
+      return [cityRow.name];
+    }
+
+    const children = await executor.query(
+      "SELECT name FROM cities WHERE parent_id = $1 ORDER BY name ASC",
+      [cityRow.id]
+    );
+
+    return [cityRow.name, ...children.rows.map((row) => row.name)];
+  }
+
+  if (city !== undefined) {
+    const normalizedCity = String(city).trim();
+    if (!normalizedCity) return [];
+
+    const result = await executor.query(
+      "SELECT id, name, parent_id FROM cities WHERE LOWER(name) = LOWER($1) ORDER BY parent_id NULLS LAST LIMIT 1",
+      [normalizedCity]
+    );
+    const cityRow = result.rows[0];
+    if (!cityRow) {
+      const err = new Error("Ville introuvable.");
+      err.statusCode = 400;
+      throw err;
+    }
+
+    if (cityRow.parent_id) {
+      return [cityRow.name];
+    }
+
+    const children = await executor.query(
+      "SELECT name FROM cities WHERE parent_id = $1 ORDER BY name ASC",
+      [cityRow.id]
+    );
+
+    return [cityRow.name, ...children.rows.map((row) => row.name)];
+  }
+
+  return [];
 };
 
 const generateSku = (listingId, size, color) => {
@@ -301,13 +366,13 @@ router.get("/", async (req, res) => {
     }
 
     if (city_id !== undefined || city !== undefined) {
-      const resolvedCity = await resolveCityName({
+      const resolvedCities = await resolveCityFilterNames({
         cityId: city_id !== undefined ? city_id : undefined,
         city,
       });
-      if (resolvedCity) {
-        conditions.push(`LOWER(l.city) = $${idx}`);
-        params.push(resolvedCity.toLowerCase());
+      if (resolvedCities.length) {
+        conditions.push(`LOWER(l.city) = ANY($${idx})`);
+        params.push(resolvedCities.map((entry) => entry.toLowerCase()));
         idx++;
       }
     }

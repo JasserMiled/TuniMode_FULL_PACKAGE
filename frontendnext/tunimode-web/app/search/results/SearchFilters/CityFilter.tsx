@@ -1,17 +1,17 @@
 "use client";
 
 import { memo } from "react";
-import CityDropdown from "./CityDropdown";
-import type { CityOption } from "@/src/services/listingsClient";
+import CityTreePicker from "./CityTreePicker";
+import type { CityNode } from "@/src/services/listingsClient";
 
 type CityFilterProps = {
   value: number | null;
-  options: CityOption[];
+  options: CityNode[];
   onChange: (value: number | null) => void;
 };
 
 const CityFilter = ({ value, options, onChange }: CityFilterProps) => {
-  return <CityDropdown options={options} value={value} onChange={onChange} />;
+  return <CityTreePicker options={options} value={value} onChange={onChange} />;
 };
 
 export default memo(CityFilter);

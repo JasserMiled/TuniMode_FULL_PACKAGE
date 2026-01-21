@@ -3,8 +3,9 @@
 import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { SearchFilters } from "@/src/context/SearchContext";
-import { listingsClient, type CityOption } from "@/src/services/listingsClient";
+import { listingsClient, type CityNode } from "@/src/services/listingsClient";
 import type { Color } from "@/src/models/Color";
+import { flattenCityTree } from "@/src/utils/cityTree";
 import { normalizeFilters } from "../domain/filters";
 
 const areFiltersEqual = (left: SearchFilters, right: SearchFilters) =>
@@ -21,7 +22,7 @@ export const useSearchOptions = ({ filters, onNormalize }: UseSearchOptionsParam
     queryFn: () => listingsClient.fetchColors(),
   });
 
-  const citiesQuery = useQuery<CityOption[]>({
+  const citiesQuery = useQuery<CityNode[]>({
     queryKey: ["search", "cities"],
     queryFn: () => listingsClient.fetchCities(),
   });
@@ -34,6 +35,7 @@ export const useSearchOptions = ({ filters, onNormalize }: UseSearchOptionsParam
 
   const colorOptions = colorsQuery.data ?? [];
   const cityOptions = citiesQuery.data ?? [];
+  const flattenedCities = useMemo(() => flattenCityTree(cityOptions), [cityOptions]);
   const sizeOptions = filters.categoryId ? sizesQuery.data ?? [] : [];
 
   const normalizedFilters = useMemo(() => {
@@ -44,14 +46,14 @@ export const useSearchOptions = ({ filters, onNormalize }: UseSearchOptionsParam
       availableSizes:
         filters.categoryId && sizesQuery.isSuccess ? sizeOptions : undefined,
       availableCityIds: citiesQuery.isSuccess
-        ? cityOptions.map((option) => option.id)
+        ? flattenedCities.map((option) => option.id)
         : undefined,
     });
   }, [
     filters,
     colorOptions,
     sizeOptions,
-    cityOptions,
+    flattenedCities,
     colorsQuery.isSuccess,
     sizesQuery.isSuccess,
     citiesQuery.isSuccess,

@@ -2,15 +2,16 @@
 
 import { useEffect, useState } from "react";
 
-import type { CityOption } from "@/src/services/listingsClient";
+import type { CityNode } from "@/src/services/listingsClient";
 import { listingsClient } from "@/src/services/listingsClient";
+import { flattenCityTree } from "@/src/utils/cityTree";
 
-const cityCache: { data: CityOption[] | null; promise: Promise<CityOption[]> | null } = {
+const cityCache: { data: CityNode[] | null; promise: Promise<CityNode[]> | null } = {
   data: null,
   promise: null,
 };
 
-const loadCities = async (): Promise<CityOption[]> => {
+const loadCities = async (): Promise<CityNode[]> => {
   if (cityCache.data) return cityCache.data;
   if (cityCache.promise) return cityCache.promise;
 
@@ -56,7 +57,8 @@ export const useCityLabel = (cityId?: number | null): CityLabelState => {
       try {
         const cities = await loadCities();
         if (ignore) return;
-        const found = cities.find((city) => city.id === cityId);
+        const flattenedCities = flattenCityTree(cities);
+        const found = flattenedCities.find((city) => city.id === cityId);
         setValue(found?.name ?? `Ville #${cityId}`);
       } catch (e: any) {
         if (ignore) return;

@@ -10,7 +10,13 @@ import {
   handleResponse,
 } from "@/src/services/httpClient";
 import { ListingLike, UserLike, normalizeListing, normalizeUser } from "@/src/services/normalizers";
-export type CityOption = { id: number; name: string };
+export type CityNode = {
+  id: number;
+  name: string;
+  slug?: string | null;
+  parent_id?: number | null;
+  children?: CityNode[];
+};
 
 export const listingsClient = {
   async fetchListings(params: {
@@ -215,19 +221,9 @@ export const listingsClient = {
       .filter((item) => item.name.trim().length > 0);
   },
 
-  async fetchCities(): Promise<CityOption[]> {
-    const res = await apiFetch(`${API_BASE_URL}/api/cities`);
-    const data = await handleResponse<Array<{ id?: number; name?: string }>>(
-      res,
-      "Impossible de charger les villes"
-    );
-
-    return data
-      .map((item, idx) => ({
-        id: item.id ?? idx,
-        name: item.name?.toString() ?? "",
-      }))
-      .filter((item) => item.name.trim().length > 0);
+  async fetchCities(): Promise<CityNode[]> {
+    const res = await apiFetch(`${API_BASE_URL}/api/cities/tree`);
+    return handleResponse<CityNode[]>(res, "Impossible de charger les villes");
   },
 
   async fetchFavorites(params?: { limit?: number; offset?: number }): Promise<FavoriteCollections> {

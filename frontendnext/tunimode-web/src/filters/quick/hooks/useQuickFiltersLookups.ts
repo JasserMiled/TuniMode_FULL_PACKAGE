@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { listingsClient, type CityOption } from "@/src/services/listingsClient";
+import { listingsClient, type CityNode } from "@/src/services/listingsClient";
 import type { Color } from "@/src/models/Color";
 
 type UseQuickFiltersLookupsArgs = {
@@ -22,7 +22,7 @@ export const useQuickFiltersLookups = ({
   onColorsChange,
   onSizesChange,
 }: UseQuickFiltersLookupsArgs) => {
-  const [cityOptions, setCityOptions] = useState<CityOption[]>([]);
+  const [cityOptions, setCityOptions] = useState<CityNode[]>([]);
   const [colorOptions, setColorOptions] = useState<Color[]>([]);
   const [sizeOptions, setSizeOptions] = useState<string[]>([]);
 
