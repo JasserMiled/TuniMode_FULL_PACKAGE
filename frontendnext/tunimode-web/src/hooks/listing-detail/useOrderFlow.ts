@@ -129,6 +129,8 @@ export const useOrderFlow = ({
       return;
     }
 
+    const deliveryMode = formState.deliveryMode as "livraison" | "retrait";
+
     const selectedColorName =
       listing.colors?.find((color) => color.id === Number(selectedColor))?.name ??
       null;
@@ -137,14 +139,14 @@ export const useOrderFlow = ({
       listingId: listing.id,
       variantId: selectedVariantId,
       quantity: formState.orderQuantity,
-      deliveryMode: formState.deliveryMode,
+      deliveryMode,
       paymentMode: paymentInPerson ? "main_propre" : "en_ligne",
       paymentInPerson,
       paymentOnline,
       deliveryAddress:
-        formState.deliveryMode === "livraison" ? formState.deliveryAddress : "",
+        deliveryMode === "livraison" ? formState.deliveryAddress : "",
       deliveryPhone:
-        formState.deliveryMode === "livraison" ? formState.deliveryPhone : "",
+        deliveryMode === "livraison" ? formState.deliveryPhone : "",
       selectedSize,
       selectedColorId: selectedColor,
       selectedColorName,

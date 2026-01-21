@@ -27,11 +27,11 @@ export const listingFixture: Listing = {
 
   price: 120,
 
-  imageUrl: "",
+  imageUrl: null,
   imageUrls: [],
 
   sizes: ["M", "L"],
-  colors: ["Bleu"],
+  colors: [{ id: 1, name: "Bleu", hex_code: "#0000ff" }],
 
   city: "Tunis",
   condition: "neuf",

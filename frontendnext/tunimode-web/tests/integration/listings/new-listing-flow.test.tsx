@@ -1,7 +1,7 @@
 import userEvent from "@testing-library/user-event";
 import { render, screen, waitFor } from "@testing-library/react";
 
-import NewListingModal from "@/src/components/NewListingModal";
+import NewListingModal from "@/src/components/listings/new/NewListingModal";
 import { useAuth } from "@/src/context/AuthContext";
 import { listingsClient } from "@/src/services/listingsClient";
 import { sellerUser } from "@/tests/fixtures";
@@ -27,10 +27,10 @@ describe("Listing creation flow", () => {
     });
 
     mockListingsClient.fetchCategoryTree.mockResolvedValue([
-      { id: 1, name: "Vêtements" },
+      { id: 1, name: "Vêtements", slug: "vetements", children: [] },
     ]);
     mockListingsClient.fetchColors.mockResolvedValue([
-      { id: 1, name: "Rouge", hex: "#ff0000" },
+      { id: 1, name: "Rouge", hex_code: "#ff0000" },
     ]);
     mockListingsClient.fetchSizesForCategory.mockResolvedValue(["M"]);
     mockListingsClient.createListing.mockResolvedValue(true);

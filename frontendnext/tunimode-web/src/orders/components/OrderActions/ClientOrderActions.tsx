@@ -4,12 +4,12 @@ import { memo, useCallback, type MouseEvent, type SyntheticEvent } from "react";
 import Button from "@/src/components/Button";
 import type { Order } from "@/src/models/Order";
 import useOrderActions from "@/src/hooks/useOrderActions";
-import { getVisibleActions } from "../domain/orderWorkflow";
+import { getVisibleActions, type ActionVariant } from "../domain/orderWorkflow";
 
 type ButtonVariant = "primary" | "secondary" | "success" | "warning" | "error";
 
-const resolveButtonVariant = (variant: "primary" | "danger" | "secondary") =>
-  (variant === "danger" ? "error" : variant) as ButtonVariant;
+const resolveButtonVariant = (variant: ActionVariant): ButtonVariant =>
+  variant === "danger" ? "error" : variant;
 
 type Props = {
   order: Order;

@@ -16,11 +16,18 @@ type OfferMetaProps = {
 function OfferMeta({ createdAt, receptionMode, quantity, color }: OfferMetaProps) {
   const orderDateLabel = `Date de l'offre : ${formatOrderDate(createdAt)}`;
   const quantityLabel = `Quantité : ${quantity}`;
+  const modeLabel =
+    receptionMode === "livraison"
+      ? "Livraison"
+      : receptionMode === "retrait"
+        ? "Retrait"
+        : "Mode : —";
 
   return (
     <div className="space-y-1">
       <TransactionMeta
         orderDateLabel={orderDateLabel}
+        modeLabel={modeLabel}
         quantityLabel={quantityLabel}
       />
       {color && <ColorBadge color={color} size="sm" />}

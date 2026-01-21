@@ -157,7 +157,7 @@ export const normalizeUser = (user: UserLike): User => ({
 /* Listing                                                             */
 /* ------------------------------------------------------------------ */
 
-export type ListingLike = Partial<Listing> & {
+export type ListingLike = Omit<Partial<Listing>, "variants"> & {
   image_urls?: string[];
   images?: ImageLike[];
   image?: string | null;
@@ -167,6 +167,8 @@ export type ListingLike = Partial<Listing> & {
   delivery_available?: boolean;
   pickup_on_site?: boolean;
   accept_offers?: boolean;
+  shipping_price?: number | null;
+  free_shipping_threshold?: number | null;
   category_name?: string | null;
   seller_name?: string | null;
   seller_id?: number;
@@ -208,13 +210,13 @@ const extractImageUrls = (listing: ListingLike): string[] => {
   }
 
   if (Array.isArray(listing.variants) && listing.variants.length) {
-    return listing.variants.flatMap((variant) =>
-      (variant.images ?? variant.variant_images ?? [])
-        .map((img) =>
-          typeof img === "string" ? img : img?.url ?? null
-        )
-        .filter(Boolean)
-    ) as string[];
+    const variants = listing.variants as ListingVariantLike[];
+    return variants.flatMap((variant) => {
+      const images = (variant.images ?? variant.variant_images ?? []) as ImageLike[];
+      return images
+        .map((img) => (typeof img === "string" ? img : img?.url ?? null))
+        .filter(Boolean);
+    }) as string[];
   }
 
   return [];
@@ -359,7 +361,7 @@ export const normalizeListing = (listing: ListingLike): Listing => {
 /* Order                                                               */
 /* ------------------------------------------------------------------ */
 
-export type OrderLike = Partial<Order> & {
+export type OrderLike = Omit<Partial<Order>, "items"> & {
   listing_id?: number;
   listing_title?: string | null;
   listing_reference_code?: string | null;
@@ -509,6 +511,8 @@ export type OfferLike = Partial<Offer> & {
   product_id?: number;
   buyer_id?: number;
   seller_id?: number;
+  last_price?: number;
+  last_sender_id?: number | null;
   product?: ListingLike;
   color?: Color | string | null;
 };

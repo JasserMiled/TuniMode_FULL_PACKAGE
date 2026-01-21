@@ -157,16 +157,18 @@ export default function ListingDetailPage() {
   useEffect(() => {
     let ignore = false;
 
-    if (!listing?.categoryId) {
+    if (listing?.categoryId == null) {
       setCategoryTrail(listing?.categoryName ? [listing.categoryName] : []);
       return () => {};
     }
 
     const loadTrail = async () => {
       try {
+        const categoryId = listing.categoryId;
+        if (categoryId == null) return;
         const categories = await listingsClient.fetchCategoryTree();
         if (ignore) return;
-        const path = findCategoryPath(categories, listing.categoryId);
+        const path = findCategoryPath(categories, categoryId);
         if (path?.length) {
           setCategoryTrail(path);
         } else if (listing.categoryName) {

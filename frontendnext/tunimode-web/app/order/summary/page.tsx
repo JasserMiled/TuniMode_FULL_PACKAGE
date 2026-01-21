@@ -194,7 +194,10 @@ export default function OrderSummaryPage() {
                         onChange={() =>
                           setDraft((prev) => {
                             if (!prev) return prev;
-                            const updated = { ...prev, paymentMode: "main_propre" };
+                            const updated: OrderDraft = {
+                              ...prev,
+                              paymentMode: "main_propre",
+                            };
                             saveOrderDraft(updated);
                             return updated;
                           })
@@ -214,7 +217,10 @@ export default function OrderSummaryPage() {
                         onChange={() =>
                           setDraft((prev) => {
                             if (!prev) return prev;
-                            const updated = { ...prev, paymentMode: "en_ligne" };
+                            const updated: OrderDraft = {
+                              ...prev,
+                              paymentMode: "en_ligne",
+                            };
                             saveOrderDraft(updated);
                             return updated;
                           })

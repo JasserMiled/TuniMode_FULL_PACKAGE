@@ -6,16 +6,13 @@ import CategoryTreePicker from "./CategoryTreePicker";
 type CategoryFilterProps = {
   value: number | null;
   onChange: (value: number | null) => void;
-  autoOpen?: boolean;
 };
 
-const CategoryFilter = ({ value, onChange, autoOpen }: CategoryFilterProps) => {
+const CategoryFilter = ({ value, onChange }: CategoryFilterProps) => {
   return (
     <CategoryTreePicker
       value={value}
       onChange={onChange}
-      placeholder="Toutes les catégories"
-      autoOpen={autoOpen}
     />
   );
 };

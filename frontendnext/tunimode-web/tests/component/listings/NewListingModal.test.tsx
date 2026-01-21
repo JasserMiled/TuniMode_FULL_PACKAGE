@@ -1,7 +1,7 @@
 import userEvent from "@testing-library/user-event";
 import { render, screen, waitFor } from "@testing-library/react";
 
-import NewListingModal from "@/src/components/NewListingModal";
+import NewListingModal from "@/src/components/listings/new/NewListingModal";
 import { useAuth } from "@/src/context/AuthContext";
 import { listingsClient } from "@/src/services/listingsClient";
 import { uploadImage } from "@/src/services/uploadService";
@@ -28,10 +28,10 @@ describe("NewListingModal", () => {
     });
 
     mockListingsClient.fetchCategoryTree.mockResolvedValue([
-      { id: 1, name: "Vêtements" },
+      { id: 1, name: "Vêtements", slug: "vetements", children: [] },
     ]);
     mockListingsClient.fetchColors.mockResolvedValue([
-      { id: 1, name: "Bleu", hex: "#0000ff" },
+      { id: 1, name: "Bleu", hex_code: "#0000ff" },
     ]);
     mockListingsClient.fetchSizesForCategory.mockResolvedValue(["M", "L"]);
     mockListingsClient.createListing.mockResolvedValue(true);
@@ -94,7 +94,7 @@ describe("NewListingModal", () => {
         title: "Robe test",
         price: 150,
         categoryId: 1,
-        colors: ["Bleu"],
+        colors: [1],
         sizes: ["M"],
         pickupOnSite: true,
       })
