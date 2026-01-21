@@ -37,6 +37,8 @@ export default function ListingInfoPanel({
 }: ListingInfoPanelProps) {
   const resolvedShippingPrice =
     shippingPrice !== null && shippingPrice !== undefined ? shippingPrice : 0;
+  const showFreeShippingThreshold =
+    resolvedShippingPrice !== 0 && Boolean(freeShippingThreshold);
 
   return (
     <>
@@ -78,13 +80,12 @@ export default function ListingInfoPanel({
                   : `${resolvedShippingPrice} DT`}
               </span>
             </p>
-            {freeShippingThreshold !== null &&
-              freeShippingThreshold !== undefined && (
-                <p className="flex justify-between text-xs text-neutral-500">
-                  <span>Livraison gratuite dès</span>
-                  <span>{freeShippingThreshold} DT</span>
-                </p>
-              )}
+            {showFreeShippingThreshold && (
+              <p className="flex justify-between text-xs text-neutral-500">
+                <span>Livraison gratuite dès</span>
+                <span>{freeShippingThreshold} DT</span>
+              </p>
+            )}
           </>
         )}
       </div>
