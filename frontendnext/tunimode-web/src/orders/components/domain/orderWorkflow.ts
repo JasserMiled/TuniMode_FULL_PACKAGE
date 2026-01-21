@@ -51,6 +51,16 @@ export function getVisibleActions(order: Order, role: OrderRole): Action[] {
   // ─────────────── CLIENT ───────────────
   if (role === "client") {
     switch (status) {
+      case "pending":
+        return [
+          {
+            id: "cancel",
+            label: "Annuler la commande",
+            variant: "danger",
+            nextStatus: "cancelled",
+          },
+        ];
+
       case "shipped":
         return [
           {
@@ -103,12 +113,6 @@ export function getVisibleActions(order: Order, role: OrderRole): Action[] {
           label: "Refuser",
           variant: "secondary",
           nextStatus: "refused",
-        },
-        {
-          id: "cancel",
-          label: "Annuler la commande",
-          variant: "danger",
-          nextStatus: "cancelled",
         },
       ];
 
