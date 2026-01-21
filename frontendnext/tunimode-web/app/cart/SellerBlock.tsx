@@ -1,15 +1,14 @@
 "use client";
 
 import { memo, useMemo } from "react";
-import CartItem from "./CartItem/CartItem";
-import DeliveryContactSection from "./DeliveryContactSection";
-import SellerTotals from "./SellerTotals";
-import { CartItem as CartItemModel } from "@/src/models/CartItem";
-import {
+import CartItem, {
   CartItemDelivery,
   CartItemSelection,
   CartItemOffers,
-} from "./CartItem";
+} from "./CartItem/CartItem";
+import DeliveryContactSection from "./DeliveryContactSection";
+import SellerTotals from "./SellerTotals";
+import { CartItem as CartItemModel } from "@/src/models/CartItem";
 
 type SellerBlockProps = {
   sellerId: number;
