@@ -197,6 +197,12 @@ export function getVisibleActions(order: Order, role: OrderRole): Action[] {
           variant: "success",
           nextStatus: "completed",
         },
+        {
+          id: "returned",
+          label: "Retourner la commande",
+          variant: "danger",
+          nextStatus: "returned",
+        },
       ];
 
     case "delivered":

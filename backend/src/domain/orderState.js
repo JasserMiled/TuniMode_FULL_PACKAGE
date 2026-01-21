@@ -53,6 +53,7 @@ const ORDER_TRANSITIONS = Object.freeze({
   },
   [OrderState.RECEIVED]: {
     complete: { nextState: OrderState.COMPLETED, actors: ["seller"] },
+    returned: { nextState: OrderState.RETURNED, actors: ["seller"] },
   },
 });
 
