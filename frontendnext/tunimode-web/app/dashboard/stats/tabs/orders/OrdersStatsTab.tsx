@@ -84,25 +84,25 @@ export default function OrdersStatsTab({ buckets, period }: Props) {
               tick={{ fontSize: 12 }}
             />
             <Tooltip
-              formatter={(value: number, name: string) => [
-                value,
-                formatStatus(name),
+              formatter={(value, name) => [
+                typeof value === "number" ? value : Number(value) || 0,
+                formatStatus(String(name)),
               ]}
               labelClassName="text-sm font-semibold"
             />
-{allStatusKeys.map((status) => {
-  const normalizedStatus = status.toLowerCase();
+            {allStatusKeys.map((status) => {
+              const normalizedStatus = status.toLowerCase();
 
-  return (
-    <Bar
-      key={status}
-      dataKey={status}
-      stackId="orders"
-      fill={STATUS_COLORS[normalizedStatus] ?? "#9ca3af"}
-      radius={[4, 4, 0, 0]}
-    />
-  );
-})}
+              return (
+                <Bar
+                  key={status}
+                  dataKey={status}
+                  stackId="orders"
+                  fill={STATUS_COLORS[normalizedStatus] ?? "#9ca3af"}
+                  radius={[4, 4, 0, 0]}
+                />
+              );
+            })}
           </BarChart>
         </ResponsiveContainer>
       </div>
