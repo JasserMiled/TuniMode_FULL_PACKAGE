@@ -230,7 +230,7 @@ async function updateUser(userId, role, {
     }
     if (free_shipping_threshold !== undefined) {
       roleUpdates.push(`free_shipping_threshold = $${idx++}`);
-      roleValues.push(free_shipping_threshold);
+      roleValues.push(free_shipping_threshold ?? 0);
     }
     if (delivery_available !== undefined) {
       roleUpdates.push(`delivery_available = $${idx++}`);
