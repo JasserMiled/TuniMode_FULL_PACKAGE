@@ -9,7 +9,9 @@ export type ActiveFilterKey =
   | "sizes"
   | "colors"
   | "delivery"
-  | "gender";
+  | "gender"
+  | "condition"
+  | "sort";
 
 export type ActiveFilterItem = {
   key: ActiveFilterKey;
@@ -29,6 +31,8 @@ export type FilterLabels = {
   sizes: string;
   colors: string;
   gender: string;
+  condition: string;
+  sort: string;
 };
 
 const matchesCategoryId = (value: number | string, targetId: number) => {
@@ -103,6 +107,14 @@ export const buildFilterList = (
 
   if (filters.gender) {
     list.push({ key: "gender", label: "Genre", value: labels.gender });
+  }
+
+  if (filters.condition) {
+    list.push({ key: "condition", label: "État", value: labels.condition });
+  }
+
+  if (filters.sort) {
+    list.push({ key: "sort", label: "Tri", value: labels.sort });
   }
 
   return list;

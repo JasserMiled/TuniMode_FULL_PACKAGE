@@ -18,6 +18,8 @@ export type SearchFilters = {
   sizes?: string[];
   colors?: number[];
   deliveryAvailable?: boolean;
+  condition?: string;
+  sort?: "price_asc" | "price_desc";
 };
 
 type SearchState = {

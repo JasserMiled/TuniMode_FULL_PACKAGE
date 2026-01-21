@@ -41,6 +41,8 @@ const filtersFromParams = (
   const deliveryParam = params.get("delivery_available") ?? params.get("delivery");
   const deliveryAvailable =
     deliveryParam === null ? fallback.deliveryAvailable : deliveryParam === "true";
+  const condition = params.get("condition") ?? fallback.condition;
+  const sort = params.get("sort") ?? fallback.sort;
 
   return {
     query: queryParam ?? "",
@@ -51,6 +53,8 @@ const filtersFromParams = (
     sizes,
     colors,
     deliveryAvailable,
+    condition,
+    sort: sort === "price_asc" || sort === "price_desc" ? sort : fallback.sort,
   };
 };
 

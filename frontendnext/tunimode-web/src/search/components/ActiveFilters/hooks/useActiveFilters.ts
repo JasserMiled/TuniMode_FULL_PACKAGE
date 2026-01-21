@@ -46,6 +46,22 @@ export const useActiveFilters = (
     [filters.gender, formatText]
   );
 
+  const formattedCondition = useMemo(() => {
+    if (!filters.condition) return "";
+    const labels: Record<string, string> = {
+      neuf: "Neuf",
+      "comme neuf": "Comme neuf",
+      "bon etat": "Bon état",
+      usage: "Usagé",
+    };
+    return labels[filters.condition] ?? formatText(filters.condition);
+  }, [filters.condition, formatText]);
+
+  const formattedSort = useMemo(() => {
+    if (!filters.sort) return "";
+    return filters.sort === "price_asc" ? "Prix croissant" : "Prix décroissant";
+  }, [filters.sort]);
+
   return useMemo(() => {
     const list = buildFilterList(filters, {
       category: categoryLabel,
@@ -53,6 +69,8 @@ export const useActiveFilters = (
       sizes: formattedSizes,
       colors: formattedColors,
       gender: formattedGender,
+      condition: formattedCondition,
+      sort: formattedSort,
     });
 
     return list.map((item) => ({
@@ -64,8 +82,10 @@ export const useActiveFilters = (
     cityLabel,
     filters,
     formattedColors,
+    formattedCondition,
     formattedGender,
     formattedSizes,
+    formattedSort,
     sanitizeValue,
   ]);
 };

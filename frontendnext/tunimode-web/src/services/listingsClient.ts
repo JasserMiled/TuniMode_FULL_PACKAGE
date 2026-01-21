@@ -23,6 +23,8 @@ export const listingsClient = {
     sizes?: string[];
     colors?: number[];
     deliveryAvailable?: boolean;
+    condition?: string;
+    sort?: "price_asc" | "price_desc";
     limit?: number;
     offset?: number;
   } = {}): Promise<Listing[]> {
@@ -35,6 +37,8 @@ export const listingsClient = {
     if (params.categoryId !== undefined) queryParams.set("category_id", String(params.categoryId));
     if (params.sizes?.length) queryParams.set("sizes", params.sizes.join(","));
     if (params.colors?.length) queryParams.set("colors", params.colors.join(","));
+    if (params.condition) queryParams.set("condition", params.condition);
+    if (params.sort) queryParams.set("sort", params.sort);
     if (params.limit !== undefined) queryParams.set("limit", String(params.limit));
     if (params.offset !== undefined) queryParams.set("offset", String(params.offset));
 

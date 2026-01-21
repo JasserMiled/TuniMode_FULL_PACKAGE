@@ -34,6 +34,8 @@ export const buildResultsUrl = (filters: SearchFilters) => {
   if (filters.colors?.length) params.set("colors", filters.colors.join(","));
   if (filters.deliveryAvailable !== undefined)
     params.set("delivery_available", String(filters.deliveryAvailable));
+  if (filters.condition) params.set("condition", filters.condition);
+  if (filters.sort) params.set("sort", filters.sort);
 
   const qs = params.toString();
   return qs ? `/search/results?${qs}` : "/search/results";
@@ -53,6 +55,8 @@ export const filtersFromParams = (
   const deliveryParam = params.get("delivery_available") ?? params.get("delivery");
   const deliveryAvailable =
     deliveryParam === null ? fallback.deliveryAvailable : deliveryParam === "true";
+  const condition = params.get("condition") ?? fallback.condition;
+  const sort = params.get("sort") ?? fallback.sort;
 
   return {
     query: queryParam ?? "",
@@ -63,6 +67,8 @@ export const filtersFromParams = (
     sizes,
     colors,
     deliveryAvailable,
+    condition,
+    sort: sort === "price_asc" || sort === "price_desc" ? sort : fallback.sort,
   };
 };
 
@@ -75,4 +81,6 @@ export const toApiFilterParams = (filters: SearchFilters) => ({
   sizes: filters.sizes?.length ? filters.sizes : undefined,
   colors: filters.colors?.length ? filters.colors : undefined,
   deliveryAvailable: filters.deliveryAvailable ?? undefined,
+  condition: filters.condition ?? undefined,
+  sort: filters.sort ?? undefined,
 });
