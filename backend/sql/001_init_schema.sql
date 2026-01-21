@@ -89,10 +89,46 @@ CREATE TABLE IF NOT EXISTS colors (
 
 CREATE TABLE IF NOT EXISTS cities (
     id SERIAL PRIMARY KEY,
-    name VARCHAR(100) NOT NULL UNIQUE
+    name VARCHAR(100) NOT NULL,
+    slug VARCHAR(255) NOT NULL,
+    parent_id INTEGER REFERENCES cities(id) ON DELETE SET NULL
 );
 
+CREATE INDEX IF NOT EXISTS idx_cities_parent_id ON cities (parent_id);
+CREATE INDEX IF NOT EXISTS idx_cities_name ON cities (name);
+CREATE INDEX IF NOT EXISTS idx_cities_slug ON cities (slug);
 CREATE INDEX IF NOT EXISTS idx_cities_name_lower ON cities ((LOWER(name)));
+CREATE UNIQUE INDEX IF NOT EXISTS cities_parent_name_unique
+    ON cities (parent_id, LOWER(name))
+    WHERE parent_id IS NOT NULL;
+
+CREATE OR REPLACE FUNCTION enforce_city_hierarchy()
+RETURNS TRIGGER AS $$
+DECLARE
+    parent_parent_id INTEGER;
+BEGIN
+    IF NEW.parent_id IS NULL THEN
+        RETURN NEW;
+    END IF;
+
+    IF NEW.parent_id = NEW.id THEN
+        RAISE EXCEPTION 'Une ville ne peut pas être son propre parent.';
+    END IF;
+
+    SELECT parent_id INTO parent_parent_id FROM cities WHERE id = NEW.parent_id;
+
+    IF parent_parent_id IS NULL THEN
+        RETURN NEW;
+    END IF;
+
+    RAISE EXCEPTION 'Les villes ne peuvent avoir que deux niveaux.';
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER cities_hierarchy_guard
+BEFORE INSERT OR UPDATE OF parent_id ON cities
+FOR EACH ROW
+EXECUTE FUNCTION enforce_city_hierarchy();
 
 CREATE TABLE IF NOT EXISTS sizes (
     id SERIAL PRIMARY KEY,

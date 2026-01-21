@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { listingsClient, type CityOption } from "@/src/services/listingsClient";
+import { listingsClient, type CityNode } from "@/src/services/listingsClient";
 import type { Color } from "@/src/models/Color";
+import { flattenCityTree } from "@/src/utils/cityTree";
 
 const normalizeSelection = (selected: string[], options: string[]) =>
   selected.filter((value) => options.includes(value));
@@ -33,7 +34,7 @@ export const useListingLookups = ({
   onSizesChange,
   onCityIdChange,
 }: UseListingLookupsArgs) => {
-  const [cityOptions, setCityOptions] = useState<CityOption[]>([]);
+  const [cityOptions, setCityOptions] = useState<CityNode[]>([]);
   const [colorOptions, setColorOptions] = useState<Color[]>([]);
   const [sizeOptions, setSizeOptions] = useState<string[]>([]);
 
@@ -129,7 +130,8 @@ export const useListingLookups = ({
 
   const setCityFromListing = useCallback(() => {
     if (!listingCityName || cityId) return;
-    const matched = cityOptions.find(
+    const flattenedCities = flattenCityTree(cityOptions);
+    const matched = flattenedCities.find(
       (option) => option.name.toLowerCase() === listingCityName.toLowerCase()
     );
     if (matched) {

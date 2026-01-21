@@ -5,7 +5,7 @@ import ActiveFiltersSummary, {
   type ActiveFilterKey,
 } from "@/src/search/components/ActiveFilters/ActiveFiltersSummary";
 import type { SearchFilters } from "@/src/context/SearchContext";
-import type { CityOption } from "@/src/services/listingsClient";
+import type { CityNode } from "@/src/services/listingsClient";
 import type { Color } from "@/src/models/Color";
 import FilterPills from "./FilterPills";
 import CategoryFilter from "./CategoryFilter";
@@ -24,7 +24,7 @@ type SearchFiltersPanelProps = {
   pills: FilterPill[];
   colorOptions: Color[];
   sizeOptions: string[];
-  cityOptions: CityOption[];
+  cityOptions: CityNode[];
   colorsLoading: boolean;
   colorsError: string | null;
   sizesLoading: boolean;
