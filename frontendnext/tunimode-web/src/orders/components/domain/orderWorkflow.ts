@@ -5,6 +5,7 @@ export type OrderRole = "client" | "seller";
 export type OrderStatus =
   | "pending"
   | "confirmed"
+  | "refused"
   | "shipped"
   | "delivered"
   | "received"
@@ -26,6 +27,7 @@ export type Action = {
 const KNOWN_STATUSES: OrderStatus[] = [
   "pending",
   "confirmed",
+  "refused",
   "shipped",
   "delivered",
   "received",
@@ -49,16 +51,6 @@ export function getVisibleActions(order: Order, role: OrderRole): Action[] {
   // ─────────────── CLIENT ───────────────
   if (role === "client") {
     switch (status) {
-      case "pending":
-        return [
-          {
-            id: "cancel",
-            label: "Annuler la commande",
-            variant: "danger",
-            nextStatus: "cancelled",
-          },
-        ];
-
       case "shipped":
         return [
           {
@@ -66,6 +58,12 @@ export function getVisibleActions(order: Order, role: OrderRole): Action[] {
             label: "Confirmer la réception",
             variant: "success",
             nextStatus: "received",
+          },
+          {
+            id: "returned",
+            label: "Retourner la commande",
+            variant: "danger",
+            nextStatus: "returned",
           },
         ];
 
@@ -99,6 +97,12 @@ export function getVisibleActions(order: Order, role: OrderRole): Action[] {
           label: "Confirmer",
           variant: "primary",
           nextStatus: "confirmed",
+        },
+        {
+          id: "refuse_order",
+          label: "Refuser",
+          variant: "secondary",
+          nextStatus: "refused",
         },
         {
           id: "cancel",
@@ -148,12 +152,6 @@ export function getVisibleActions(order: Order, role: OrderRole): Action[] {
           nextStatus: "picked_up",
         },
         {
-          id: "ship",
-          label: "Expédier",
-          variant: "secondary",
-          nextStatus: "shipped",
-        },
-        {
           id: "cancel",
           label: "Annuler la commande",
           variant: "danger",
@@ -180,10 +178,10 @@ export function getVisibleActions(order: Order, role: OrderRole): Action[] {
           nextStatus: "delivered",
         },
         {
-          id: "cancel",
-          label: "Annuler la commande",
+          id: "returned",
+          label: "Retourner la commande",
           variant: "danger",
-          nextStatus: "cancelled",
+          nextStatus: "returned",
         },
       ];
 
@@ -195,16 +193,16 @@ export function getVisibleActions(order: Order, role: OrderRole): Action[] {
           variant: "success",
           nextStatus: "completed",
         },
-        {
-          id: "returned",
-          label: "Retourner la commande",
-          variant: "danger",
-          nextStatus: "returned",
-        },
       ];
 
     case "delivered":
       return [
+        {
+          id: "complete",
+          label: "Terminer",
+          variant: "success",
+          nextStatus: "completed",
+        },
         {
           id: "returned",
           label: "Retourner la commande",
