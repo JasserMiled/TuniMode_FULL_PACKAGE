@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import AppHeader from "@/src/components/AppHeader";
 import { ordersClient } from "@/src/services/ordersClient";
+import { queryKeys } from "@/src/services/queryKeys";
 import { formatAmount } from "@/src/utils/formatters";
 import {
   clearOrderDraft,
@@ -14,6 +16,7 @@ import {
 
 export default function OrderSummaryPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [draft, setDraft] = useState<OrderDraft | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -89,6 +92,12 @@ export default function OrderSummaryPage() {
         shippingAddress:
           draft.deliveryMode === "livraison" ? draft.deliveryAddress : undefined,
         phone: draft.deliveryMode === "livraison" ? draft.deliveryPhone : undefined,
+      });
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.orders.client(),
+      });
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.orders.seller(),
       });
       clearOrderDraft();
       router.push("/orders");
