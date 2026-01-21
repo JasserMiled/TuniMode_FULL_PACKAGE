@@ -8,12 +8,14 @@ const OrderState = Object.freeze({
   RECEIVED: "received",
   COMPLETED: "completed",
   CANCELLED: "cancelled",
+  REFUSED: "refused",
   RETURNED: "returned",
 });
 
 const TERMINAL_STATES = new Set([
   OrderState.COMPLETED,
   OrderState.CANCELLED,
+  OrderState.REFUSED,
   OrderState.RETURNED,
 ]);
 
@@ -24,7 +26,8 @@ const TERMINAL_STATES = new Set([
 const ORDER_TRANSITIONS = Object.freeze({
   [OrderState.PENDING]: {
     confirm: { nextState: OrderState.CONFIRMED, actors: ["seller"] },
-    cancel: { nextState: OrderState.CANCELLED, actors: ["seller", "buyer"] },
+    refuse: { nextState: OrderState.REFUSED, actors: ["seller"] },
+    cancel: { nextState: OrderState.CANCELLED, actors: ["seller"] },
   },
   [OrderState.CONFIRMED]: {
     ship: { nextState: OrderState.SHIPPED, actors: ["seller"] },
@@ -34,7 +37,6 @@ const ORDER_TRANSITIONS = Object.freeze({
   [OrderState.READY_FOR_PICKUP]: {
     mark_picked_up: { nextState: OrderState.PICKED_UP, actors: ["seller"] },
     cancel: { nextState: OrderState.CANCELLED, actors: ["seller"] },
-    ship: { nextState: OrderState.SHIPPED, actors: ["seller"] },
   },
   [OrderState.PICKED_UP]: {
     complete: { nextState: OrderState.COMPLETED, actors: ["seller"] },
@@ -42,15 +44,15 @@ const ORDER_TRANSITIONS = Object.freeze({
   [OrderState.SHIPPED]: {
     mark_delivered: { nextState: OrderState.DELIVERED, actors: ["seller"] },
     mark_received: { nextState: OrderState.RECEIVED, actors: ["buyer"] },
-    cancel: { nextState: OrderState.CANCELLED, actors: ["seller"] },
+    returned: { nextState: OrderState.RETURNED, actors: ["seller", "buyer"] },
   },
   [OrderState.DELIVERED]: {
     mark_received: { nextState: OrderState.RECEIVED, actors: ["buyer"] },
     returned: { nextState: OrderState.RETURNED, actors: ["seller", "buyer"] },
+    complete: { nextState: OrderState.COMPLETED, actors: ["seller"] },
   },
   [OrderState.RECEIVED]: {
     complete: { nextState: OrderState.COMPLETED, actors: ["seller"] },
-    returned: { nextState: OrderState.RETURNED, actors: ["seller"] },
   },
 });
 
