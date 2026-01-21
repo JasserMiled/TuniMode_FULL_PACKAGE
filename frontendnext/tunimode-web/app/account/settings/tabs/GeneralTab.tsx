@@ -14,7 +14,7 @@ interface GeneralTabProps {
   avatarError: boolean;
   isSaving: boolean;
   isSeller: boolean;
-  fileInputRef: RefObject<HTMLInputElement>;
+  fileInputRef: RefObject<HTMLInputElement | null>;
   hasGeneralChanges: boolean;
   onNameChange: (value: string) => void;
   onAddressChange: (value: string) => void;
