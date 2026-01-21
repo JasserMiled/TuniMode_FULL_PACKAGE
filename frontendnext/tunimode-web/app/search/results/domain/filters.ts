@@ -8,9 +8,11 @@ export type FilterKey =
   | "sizes"
   | "colors"
   | "delivery"
-  | "gender";
+  | "gender"
+  | "condition"
+  | "sort";
 
-export type FilterPillKey = FilterKey | "condition" | "sort";
+export type FilterPillKey = FilterKey;
 
 export type SearchApiParams = {
   query?: string;
@@ -22,6 +24,8 @@ export type SearchApiParams = {
   sizes?: string[];
   colors?: number[];
   deliveryAvailable?: boolean;
+  condition?: string;
+  sort?: "price_asc" | "price_desc";
 };
 
 export type NormalizeFilterOptions = {
@@ -91,6 +95,12 @@ export const removeFilter = (filters: SearchFilters, key: FilterKey): SearchFilt
     case "gender":
       next.gender = undefined;
       break;
+    case "condition":
+      next.condition = undefined;
+      break;
+    case "sort":
+      next.sort = undefined;
+      break;
     default:
       break;
   }
@@ -108,6 +118,8 @@ export const buildApiParams = (filters: SearchFilters): SearchApiParams => ({
   sizes: filters.sizes?.length ? filters.sizes : undefined,
   colors: filters.colors?.length ? filters.colors : undefined,
   deliveryAvailable: filters.deliveryAvailable ?? undefined,
+  condition: filters.condition ?? undefined,
+  sort: filters.sort ?? undefined,
 });
 
 export const buildResultsUrl = (filters: SearchFilters) => {
@@ -123,6 +135,8 @@ export const buildResultsUrl = (filters: SearchFilters) => {
   if (filters.colors?.length) params.set("colors", filters.colors.join(","));
   if (filters.deliveryAvailable !== undefined)
     params.set("delivery_available", String(filters.deliveryAvailable));
+  if (filters.condition) params.set("condition", filters.condition);
+  if (filters.sort) params.set("sort", filters.sort);
 
   const qs = params.toString();
   return qs ? `/search/results?${qs}` : "/search/results";

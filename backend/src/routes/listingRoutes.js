@@ -251,6 +251,8 @@ router.get("/", async (req, res) => {
       sizes,
       colors,
       delivery_available,
+      condition,
+      sort,
     } = req.query;
     const { page, limit, offset } = parsePaginationParams(req.query);
   const allowedFields = [
@@ -350,8 +352,21 @@ router.get("/", async (req, res) => {
       idx++;
     }
 
+    if (condition) {
+      conditions.push(`LOWER(l.condition) = $${idx}`);
+      params.push(condition.toLowerCase());
+      idx++;
+    }
+
     const limitParamIdx = idx;
     params.push(limit, offset);
+
+    const orderBy =
+      sort === "price_asc"
+        ? "l.price ASC, l.created_at DESC"
+        : sort === "price_desc"
+          ? "l.price DESC, l.created_at DESC"
+          : "l.created_at DESC";
 
     const countRes = await db.query(
       `SELECT COUNT(*)::INT AS count FROM listings l WHERE ${conditions.join(" AND ")}`,
@@ -363,7 +378,7 @@ router.get("/", async (req, res) => {
         l.*
       FROM listings l
       WHERE ${conditions.join(" AND ")}
-      ORDER BY l.created_at DESC
+      ORDER BY ${orderBy}
       LIMIT $${limitParamIdx} OFFSET $${limitParamIdx + 1}
     `;
 
