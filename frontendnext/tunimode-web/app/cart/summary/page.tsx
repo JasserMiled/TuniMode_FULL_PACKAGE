@@ -263,7 +263,10 @@ export default function CartSummaryPage() {
                           "main_propre"
                         }
                         onChange={() => {
-                          const next = {
+                          const next: Record<
+                            number,
+                            "main_propre" | "en_ligne"
+                          > = {
                             ...resolvedPaymentModes,
                             [seller.sellerId]: "main_propre",
                           };
@@ -293,7 +296,10 @@ export default function CartSummaryPage() {
                           "en_ligne"
                         }
                         onChange={() => {
-                          const next = {
+                          const next: Record<
+                            number,
+                            "main_propre" | "en_ligne"
+                          > = {
                             ...resolvedPaymentModes,
                             [seller.sellerId]: "en_ligne",
                           };
