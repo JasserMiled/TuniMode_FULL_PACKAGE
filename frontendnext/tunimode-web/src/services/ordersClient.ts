@@ -203,6 +203,10 @@ export const ordersClient = {
     const rawRevenues = (data.revenues ?? {}) as {
       period?: string;
       total?: number | string;
+      confirmed_gross?: number | string;
+      confirmed_net?: number | string;
+      confirmedGross?: number | string;
+      confirmedNet?: number | string;
       buckets?: Array<{ label?: string; total?: number | string }>;
       by_listing?: Array<{
         listing_id?: number | null;
@@ -252,6 +256,10 @@ export const ordersClient = {
       revenues: {
         period: normalizedRevenuePeriod,
         total: Number(rawRevenues.total) || 0,
+        confirmedGross:
+          Number(rawRevenues.confirmed_gross ?? rawRevenues.confirmedGross) || 0,
+        confirmedNet:
+          Number(rawRevenues.confirmed_net ?? rawRevenues.confirmedNet) || 0,
         buckets: revenueBuckets,
         byListing: revenueByListing,
       },

@@ -196,6 +196,26 @@ router.get("/me/stats", authRequired, requireRole("seller"), async (req, res) =>
       [sellerId]
     );
 
+    const confirmedRevenuePromise = db.query(
+      `
+      SELECT
+        COALESCE(SUM(so.total_amount), 0)::FLOAT AS gross,
+        COALESCE(
+          SUM(
+            CASE
+              WHEN so.reception_mode = 'livraison' THEN so.shipping_price
+              ELSE 0
+            END
+          ),
+          0
+        )::FLOAT AS shipping_total
+      FROM seller_orders so
+      WHERE so.seller_user_id = $1
+        AND so.status = 'completed'
+      `,
+      [sellerId]
+    );
+
     const revenueByListingPromise = db.query(
       `
       SELECT
@@ -241,6 +261,7 @@ router.get("/me/stats", authRequired, requireRole("seller"), async (req, res) =>
       clientsRes,
       revenueBucketsRes,
       totalRevenueRes,
+      confirmedRevenueRes,
       revenueByListingRes,
     ] = await Promise.all([
       totalListingsPromise,
@@ -249,6 +270,7 @@ router.get("/me/stats", authRequired, requireRole("seller"), async (req, res) =>
       clientsPromise,
       revenueBucketsPromise,
       totalRevenuePromise,
+      confirmedRevenuePromise,
       revenueByListingPromise,
     ]);
 
@@ -262,6 +284,10 @@ router.get("/me/stats", authRequired, requireRole("seller"), async (req, res) =>
 
     const totalListings = Number(totalListingsRes.rows[0]?.count) || 0;
     const totalRevenue = Number(totalRevenueRes.rows[0]?.total) || 0;
+    const confirmedGross = Number(confirmedRevenueRes.rows[0]?.gross) || 0;
+    const confirmedShippingTotal =
+      Number(confirmedRevenueRes.rows[0]?.shipping_total) || 0;
+    const confirmedNet = confirmedGross - confirmedShippingTotal;
     const listingsWithColors = await Promise.all(
       listingsRes.rows.map(async (listing) => ({
         ...listing,
@@ -288,6 +314,8 @@ router.get("/me/stats", authRequired, requireRole("seller"), async (req, res) =>
       revenues: {
         period,
         total: totalRevenue,
+        confirmed_gross: confirmedGross,
+        confirmed_net: confirmedNet,
         buckets: revenueBucketsRes.rows.map((row) => ({
           label: row.label,
           total: Number(row.total) || 0,
