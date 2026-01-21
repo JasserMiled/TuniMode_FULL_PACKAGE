@@ -1,6 +1,8 @@
 "use client";
 
 import { memo, useMemo } from "react";
+import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import CartItem, {
   CartItemDelivery,
   CartItemSelection,
@@ -9,6 +11,7 @@ import CartItem, {
 import DeliveryContactSection from "./DeliveryContactSection";
 import SellerTotals from "./SellerTotals";
 import { CartItem as CartItemModel } from "@/src/models/CartItem";
+import { userProfileQueryOptions } from "@/src/services/queries";
 
 type SellerBlockProps = {
   sellerId: number;
@@ -27,6 +30,18 @@ type SellerBlockProps = {
   onUpdateQuantity: (variantId: number, quantity: number) => void;
 };
 
+const getInitials = (name?: string | null) => {
+  if (!name) return "?";
+
+  const parts = name
+    .split(" ")
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+  const initials = parts.map((part) => part[0]?.toUpperCase() ?? "").join("");
+  return initials.slice(0, 2) || "?";
+};
+
 const SellerBlock = ({
   sellerId,
   sellerName,
@@ -43,9 +58,15 @@ const SellerBlock = ({
   onRemove,
   onUpdateQuantity,
 }: SellerBlockProps) => {
+  const { data: sellerProfile } = useQuery(userProfileQueryOptions(sellerId));
   const deliveryState = delivery.get(sellerId);
 
   const hasDelivery = deliveryState.mode === "livraison";
+
+  const displayName =
+    sellerName ?? sellerProfile?.name ?? `Vendeur #${sellerId}`;
+  const avatarUrl = sellerProfile?.avatarUrl ?? null;
+  const initials = getInitials(displayName);
 
   const subtotal = useMemo(
     () =>
@@ -68,9 +89,27 @@ const SellerBlock = ({
       {/* =====================
           TITRE VENDEUR
       ===================== */}
-      <h2 className="text-lg font-semibold text-gray-800">
-        🏪 {sellerName ?? `Vendeur #${sellerId}`}
-      </h2>
+      <div className="flex items-center gap-3">
+        <Link
+          href={`/profile/${sellerId}`}
+          className="flex items-center gap-3 group"
+        >
+          <div className="h-10 w-10 rounded-full border border-gray-200 bg-white overflow-hidden flex items-center justify-center text-sm font-semibold text-gray-600">
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={`Avatar de ${displayName}`}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span>{initials}</span>
+            )}
+          </div>
+          <h2 className="text-lg font-semibold text-gray-800 group-hover:underline">
+            {displayName}
+          </h2>
+        </Link>
+      </div>
 
       {/* =====================
           ARTICLES
