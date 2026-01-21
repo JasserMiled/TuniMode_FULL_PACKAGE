@@ -54,7 +54,7 @@ const TRANSITIONS = {
     picked_up: ["completed"],
     shipped: ["delivred", "returned"],
     delivred: ["completed", "returned"],
-    received: ["completed"],
+    received: ["completed", "returned"],
   },
 };
 
