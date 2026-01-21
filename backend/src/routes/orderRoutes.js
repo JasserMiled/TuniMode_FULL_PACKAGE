@@ -1,7 +1,7 @@
 const express = require("express");
 const { z } = require("zod");
 const { validate } = require("../middleware/validation");
-const { authRequired, requireRole } = require("../middleware/auth");
+const { authRequired, requireRole, requireNotBlocked } = require("../middleware/auth");
 const db = require("../db");
 const { parsePaginationParams } = require("../utils/pagination");
 const { updateOrderStatus } = require("../services/orderService");
@@ -156,6 +156,7 @@ router.post(
   "/",
   authRequired,
   requireRole("client"),
+  requireNotBlocked("client"),
   validate(createOrderSchema),
   async (req, res) => {
     try {
@@ -303,6 +304,7 @@ router.patch(
   "/:id/status",
   authRequired,
   requireRole("client", "seller"),
+  requireNotBlocked("seller"),
   validate(statusUpdateSchema),
   async (req, res) => {
     try {

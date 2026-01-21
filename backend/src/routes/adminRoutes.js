@@ -15,6 +15,7 @@ const accountCte = `
       u.avatar_url,
       u.address,
       u.role,
+      u.is_blocked,
       s.shop_name AS business_name,
       NULL::TEXT AS business_id,
       s.description,
@@ -38,6 +39,7 @@ router.get("/users", async (req, res) => {
        a.email,
        a.phone,
        a.role,
+       a.is_blocked,
         a.business_name,
         a.business_id,
         a.description,
@@ -48,6 +50,37 @@ router.get("/users", async (req, res) => {
        LIMIT 100`
     );
     res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Erreur serveur" });
+  }
+});
+
+router.patch("/users/:id/blocked", async (req, res) => {
+  try {
+    const userId = Number(req.params.id);
+    if (!Number.isInteger(userId) || userId <= 0) {
+      return res.status(400).json({ message: "Identifiant utilisateur invalide" });
+    }
+
+    const { is_blocked: isBlocked } = req.body;
+    if (typeof isBlocked !== "boolean") {
+      return res.status(400).json({ message: "Valeur de blocage invalide" });
+    }
+
+    const result = await db.query(
+      `UPDATE users
+       SET is_blocked = $1, updated_at = NOW()
+       WHERE id = $2
+       RETURNING id, is_blocked`,
+      [isBlocked, userId]
+    );
+
+    if (!result.rows[0]) {
+      return res.status(404).json({ message: "Utilisateur introuvable" });
+    }
+
+    res.json(result.rows[0]);
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Erreur serveur" });

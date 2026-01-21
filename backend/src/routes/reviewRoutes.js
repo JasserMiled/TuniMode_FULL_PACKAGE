@@ -1,5 +1,5 @@
 const express = require("express");
-const { authRequired } = require("../middleware/auth");
+const { authRequired, requireNotBlocked } = require("../middleware/auth");
 const {
   createReview,
   getSellerOrderIfParticipant,
@@ -20,7 +20,7 @@ const router = express.Router();
 /* =========================
    POST review
 ========================= */
-router.post("/", authRequired, async (req, res) => {
+router.post("/", authRequired, requireNotBlocked("client"), async (req, res) => {
   try {
     const { sellerOrderId, rating, comment } = req.body;
 
