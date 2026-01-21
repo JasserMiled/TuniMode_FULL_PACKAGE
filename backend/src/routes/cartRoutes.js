@@ -16,6 +16,7 @@ const {
   removeFromCart,
   syncCart,
 } = require("../services/cartService");
+const { sendOrderCreationNotifications } = require("../services/orderNotificationService");
 
 const router = express.Router();
 
@@ -109,6 +110,15 @@ router.post("/checkout/classic", validate(checkoutClassicSchema), async (req, re
       deliveryPhones: req.body.delivery_phones,
       paymentModes: req.body.payment_modes,
     });
+    try {
+      await sendOrderCreationNotifications({
+        buyerId: req.user.id,
+        buyerEmail: req.user.email,
+        sellerOrders: result.orders,
+      });
+    } catch (notifyError) {
+      console.error("Order creation email failed", notifyError);
+    }
     res.status(201).json({
       orders: result.orders,
       items: result.remaining,

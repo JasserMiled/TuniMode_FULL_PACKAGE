@@ -58,6 +58,20 @@ function orderSummaryHtml(order, listingTitle) {
   `;
 }
 
+function resolveListingTitle(items) {
+  const safeItems = Array.isArray(items) ? items : [];
+  if (safeItems.length === 0) return "Commande";
+  const firstItem = safeItems[0];
+  const baseTitle =
+    firstItem?.listingTitle ||
+    firstItem?.listing_title ||
+    firstItem?.title ||
+    "Commande";
+  if (safeItems.length === 1) return baseTitle;
+  const suffix = safeItems.length > 2 ? "s" : "";
+  return `${baseTitle} (+${safeItems.length - 1} article${suffix})`;
+}
+
 async function notifyBuyer(order, listingTitle, buyerEmail) {
   await sendMail({
     to: buyerEmail,
@@ -74,7 +88,26 @@ async function notifySeller(order, listingTitle, sellerEmail) {
   });
 }
 
+async function notifyBuyerStatusUpdate(order, listingTitle, buyerEmail) {
+  await sendMail({
+    to: buyerEmail,
+    subject: `Mise à jour de commande - ${listingTitle}`,
+    html: orderSummaryHtml(order, listingTitle),
+  });
+}
+
+async function notifySellerStatusUpdate(order, listingTitle, sellerEmail) {
+  await sendMail({
+    to: sellerEmail,
+    subject: `Statut de commande mis à jour - ${listingTitle}`,
+    html: orderSummaryHtml(order, listingTitle),
+  });
+}
+
 module.exports = {
   notifyBuyer,
   notifySeller,
+  notifyBuyerStatusUpdate,
+  notifySellerStatusUpdate,
+  resolveListingTitle,
 };

@@ -1,4 +1,9 @@
 const db = require("../db");
+const {
+  notifyBuyerStatusUpdate,
+  notifySellerStatusUpdate,
+  resolveListingTitle,
+} = require("./emailService");
 
 /**
  * Normalisation des statuts (gestion des accents et variantes)
@@ -200,6 +205,8 @@ const updateOrderStatus = async ({ orderId, nextStatus, role, userId }) => {
            so.shipping_address,
            so.phone,
            o.created_at,
+           seller_user.email AS seller_email,
+           client_user.email AS buyer_email,
            json_agg(
              json_build_object(
                'variant_id', oi.variant_id,
@@ -227,14 +234,47 @@ const updateOrderStatus = async ({ orderId, nextStatus, role, userId }) => {
     JOIN order_items oi ON oi.seller_order_id = so.id
     JOIN listing_variants lv ON lv.id = oi.variant_id
     JOIN listings l ON l.id = lv.listing_id
+    LEFT JOIN users seller_user ON seller_user.id = so.seller_user_id
+    LEFT JOIN users client_user ON client_user.id = o.client_user_id
     LEFT JOIN colors c ON c.id = lv.color_id
     WHERE so.id = $1
-    GROUP BY so.id, o.id
+    GROUP BY so.id, o.id, seller_user.email, client_user.email
     `,
     [orderId]
   );
 
-  return detailedOrderRows[0];
+  const updatedOrder = detailedOrderRows[0];
+  if (updatedOrder) {
+    const listingTitle = resolveListingTitle(updatedOrder.items);
+    const notifications = [];
+    if (updatedOrder.buyer_email) {
+      notifications.push(
+        notifyBuyerStatusUpdate(
+          updatedOrder,
+          listingTitle,
+          updatedOrder.buyer_email
+        )
+      );
+    }
+    if (updatedOrder.seller_email) {
+      notifications.push(
+        notifySellerStatusUpdate(
+          updatedOrder,
+          listingTitle,
+          updatedOrder.seller_email
+        )
+      );
+    }
+    if (notifications.length) {
+      try {
+        await Promise.all(notifications);
+      } catch (notifyError) {
+        console.error("Order status email failed", notifyError);
+      }
+    }
+  }
+
+  return updatedOrder;
 };
 
 module.exports = {
