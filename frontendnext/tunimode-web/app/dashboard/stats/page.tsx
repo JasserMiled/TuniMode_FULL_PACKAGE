@@ -153,6 +153,8 @@ export default function Page() {
 
                   <RevenueStatsTab
                     total={stats.revenues?.total ?? 0}
+                    confirmedGross={stats.revenues?.confirmedGross ?? 0}
+                    confirmedNet={stats.revenues?.confirmedNet ?? 0}
                     buckets={stats.revenues?.buckets ?? []}
                     byListing={stats.revenues?.byListing ?? []}
                     period={stats.revenues?.period ?? period}

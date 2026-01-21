@@ -42,6 +42,8 @@ export type SellerStats = {
   revenues: {
     period: "day" | "month" | "year" | "all";
     total: number;
+    confirmedGross: number;
+    confirmedNet: number;
     buckets: RevenueBucket[];
     byListing: RevenueByListing[];
   };

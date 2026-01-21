@@ -28,6 +28,8 @@ type RevenueByListing = {
 
 type Props = {
   total: number;
+  confirmedGross: number;
+  confirmedNet: number;
   buckets: RevenueBucket[];
   byListing: RevenueByListing[];
   period: "day" | "month" | "year" | "all";
@@ -47,6 +49,8 @@ const COLORS = [
 
 export default function RevenueStatsTab({
   total,
+  confirmedGross,
+  confirmedNet,
   buckets,
   byListing,
   period,
@@ -65,14 +69,37 @@ export default function RevenueStatsTab({
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-sm space-y-2">
-        <p className="text-sm text-neutral-500">Revenus totaux</p>
-        <p className="text-2xl font-semibold text-neutral-800">
-          {formatCurrency(total)}
-        </p>
-        <p className="text-sm text-neutral-500">
-          Somme totale de toutes vos commandes.
-        </p>
+      <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-sm space-y-4">
+        <div>
+          <p className="text-sm text-neutral-500">Revenus totaux</p>
+          <p className="text-2xl font-semibold text-neutral-800">
+            {formatCurrency(total)}
+          </p>
+          <p className="text-sm text-neutral-500">
+            Somme totale de toutes vos commandes.
+          </p>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3">
+            <p className="text-sm text-neutral-500">Revenu confirmé brut</p>
+            <p className="text-lg font-semibold text-neutral-800">
+              {formatCurrency(confirmedGross)}
+            </p>
+            <p className="text-xs text-neutral-500">
+              Total des commandes terminées.
+            </p>
+          </div>
+          <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3">
+            <p className="text-sm text-neutral-500">Revenu confirmé net</p>
+            <p className="text-lg font-semibold text-neutral-800">
+              {formatCurrency(confirmedNet)}
+            </p>
+            <p className="text-xs text-neutral-500">
+              Commandes terminées moins les frais de livraison.
+            </p>
+          </div>
+        </div>
       </div>
 
       <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-sm space-y-4">
