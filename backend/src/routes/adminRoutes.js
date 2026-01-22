@@ -77,6 +77,7 @@ router.get("/dashboard", async (req, res) => {
       listingsTotalsRes,
       listingsBucketsRes,
       ordersTotalsRes,
+      ordersFulfillmentRes,
       ordersByStatusRes,
       ordersBucketsRes,
       revenueTotalRes,
@@ -112,6 +113,16 @@ router.get("/dashboard", async (req, res) => {
       db.query(
         `
         SELECT COUNT(*)::INT AS total
+        FROM seller_orders so
+        WHERE 1=1
+        ${ordersDateFilter}
+        `
+      ),
+      db.query(
+        `
+        SELECT
+          COUNT(*) FILTER (WHERE so.reception_mode = 'livraison')::INT AS delivery,
+          COUNT(*) FILTER (WHERE so.reception_mode = 'retrait')::INT AS pickup
         FROM seller_orders so
         WHERE 1=1
         ${ordersDateFilter}
@@ -267,6 +278,8 @@ router.get("/dashboard", async (req, res) => {
       },
       orders: {
         total: Number(ordersTotalsRes.rows[0]?.total) || 0,
+        delivery: Number(ordersFulfillmentRes.rows[0]?.delivery) || 0,
+        pickup: Number(ordersFulfillmentRes.rows[0]?.pickup) || 0,
         byStatus: ordersByStatus,
         buckets: Array.from(ordersBucketsMap.values()),
         period,

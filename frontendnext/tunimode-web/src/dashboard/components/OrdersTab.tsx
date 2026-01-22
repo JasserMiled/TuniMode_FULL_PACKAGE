@@ -70,14 +70,28 @@ export default function OrdersTab({
       </div>
 
       <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-sm space-y-4">
-        <div>
-          <p className="text-sm text-neutral-500">Total des commandes</p>
-          <p className="text-2xl font-semibold text-neutral-800">
-            {formatNumber(data.total)}
-          </p>
-          <p className="text-sm text-neutral-500">
-            Toutes les commandes enregistrées sur la période.
-          </p>
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+          <div>
+            <p className="text-sm text-neutral-500">Total des commandes</p>
+            <p className="text-2xl font-semibold text-neutral-800">
+              {formatNumber(data.total)}
+            </p>
+            <p className="text-sm text-neutral-500">
+              Toutes les commandes enregistrées sur la période.
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <StatCard
+              label="Commandes en livraison"
+              value={formatNumber(data.delivery)}
+              description="Livraison"
+            />
+            <StatCard
+              label="Commandes en retrait"
+              value={formatNumber(data.pickup)}
+              description="Retrait sur place"
+            />
+          </div>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
