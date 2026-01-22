@@ -334,4 +334,40 @@ router.get("/me/stats", authRequired, requireRole("seller"), async (req, res) =>
   }
 });
 
+router.patch(
+  "/:sellerId/commission-paid",
+  authRequired,
+  requireRole("admin", "support"),
+  async (req, res) => {
+    try {
+      const sellerId = Number(req.params.sellerId);
+      if (!Number.isInteger(sellerId) || sellerId <= 0) {
+        return res.status(400).json({ message: "Identifiant vendeur invalide" });
+      }
+
+      const { commission_paid: commissionPaid } = req.body;
+      if (typeof commissionPaid !== "boolean") {
+        return res.status(400).json({ message: "Valeur commission invalide" });
+      }
+
+      const result = await db.query(
+        `UPDATE sellers
+         SET commission_paid = $1, updated_at = NOW()
+         WHERE user_id = $2
+         RETURNING user_id, commission_paid`,
+        [commissionPaid, sellerId]
+      );
+
+      if (!result.rows[0]) {
+        return res.status(404).json({ message: "Vendeur introuvable" });
+      }
+
+      return res.json(result.rows[0]);
+    } catch (err) {
+      console.error(err);
+      return res.status(500).json({ message: "Erreur serveur" });
+    }
+  }
+);
+
 module.exports = router;

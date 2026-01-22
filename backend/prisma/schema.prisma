@@ -25,6 +25,7 @@ model Seller {
   deliveryAvailable     Boolean? @map("delivery_available")
   pickupOnSite          Boolean? @map("pickup_on_site")
   totalRevenue          Decimal  @default(0) @map("total_revenue")
+  commissionPaid        Boolean  @default(false) @map("commission_paid")
   user                  User     @relation("SellerUser", fields: [userId], references: [id])
 
   @@map("sellers")
