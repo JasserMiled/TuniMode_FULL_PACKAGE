@@ -14,7 +14,9 @@ export const useHeaderPermissions = () => {
     const isSeller = role === "seller";
     const isAdmin = role === "admin";
     const isSupport = role === "support";
-    const isAdminSupport = isAdmin || isSupport;
+    const isSuperAdmin = role === "superadmin";
+    const isAdminSupport = isAdmin || isSupport || isSuperAdmin;
+    const canAccessSupportPanel = isAdminSupport;
 
     return {
       user,
@@ -23,6 +25,7 @@ export const useHeaderPermissions = () => {
       isClient,
       isSeller,
       isAdminSupport,
+      canAccessSupportPanel,
       canCreateListing: isSeller,
     };
   }, [user, logout]);

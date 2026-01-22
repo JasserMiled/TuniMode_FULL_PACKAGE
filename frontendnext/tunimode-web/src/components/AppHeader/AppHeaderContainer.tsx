@@ -46,6 +46,7 @@ export default function AppHeaderContainer() {
     isAuthenticated,
     isClient,
     isAdminSupport,
+    canAccessSupportPanel,
     canCreateListing,
   } = useHeaderPermissions();
 
@@ -101,6 +102,7 @@ export default function AppHeaderContainer() {
           user={user}
           canCreateListing={canCreateListing}
           canAccessAdminDashboard={isAdminSupport}
+          canAccessSupportPanel={canAccessSupportPanel}
           onLogout={handleLogout}
         />
       )}

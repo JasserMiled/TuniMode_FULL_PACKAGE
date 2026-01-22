@@ -6,7 +6,7 @@ function authRequired(req, res, next) {
     return res.status(401).json({ message: "Authentification requise" });
   }
 
-  const allowedRoles = ["seller", "client", "admin", "support"];
+  const allowedRoles = ["seller", "client", "admin", "support", "superadmin", "finance", "readonly"];
   if (!allowedRoles.includes(req.session.user.role)) {
     return res.status(403).json({ message: "Accès refusé" });
   }

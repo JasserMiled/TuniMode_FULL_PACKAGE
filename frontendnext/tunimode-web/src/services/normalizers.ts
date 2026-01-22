@@ -118,7 +118,10 @@ const normalizeRole = (role: unknown): User["role"] => {
     normalized === "seller" ||
     normalized === "client" ||
     normalized === "admin" ||
-    normalized === "support"
+    normalized === "support" ||
+    normalized === "superadmin" ||
+    normalized === "finance" ||
+    normalized === "readonly"
   ) {
     return normalized;
   }
