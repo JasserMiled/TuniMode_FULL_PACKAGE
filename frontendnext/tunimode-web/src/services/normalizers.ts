@@ -111,11 +111,25 @@ export type UserLike = Partial<User> & {
   payment_online?: boolean | null;
 };
 
+const normalizeRole = (role: unknown): User["role"] => {
+  if (typeof role !== "string") return "client";
+  const normalized = role.toLowerCase();
+  if (
+    normalized === "seller" ||
+    normalized === "client" ||
+    normalized === "admin" ||
+    normalized === "support"
+  ) {
+    return normalized;
+  }
+  return "client";
+};
+
 export const normalizeUser = (user: UserLike): User => ({
   id: user.id ?? 0,
   name: user.name ?? "",
   email: user.email ?? "",
-  role: user.role ?? "client",
+  role: normalizeRole(user.role),
   sellerId: user.sellerId ?? user.seller_id ?? null,
   clientId: user.clientId ?? user.client_id ?? null,
   phone: user.phone ?? null,

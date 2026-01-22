@@ -12,6 +12,9 @@ export const useHeaderPermissions = () => {
     const isAuthenticated = Boolean(user);
     const isClient = role === "client";
     const isSeller = role === "seller";
+    const isAdmin = role === "admin";
+    const isSupport = role === "support";
+    const isAdminSupport = isAdmin || isSupport;
 
     return {
       user,
@@ -19,6 +22,7 @@ export const useHeaderPermissions = () => {
       isAuthenticated,
       isClient,
       isSeller,
+      isAdminSupport,
       canCreateListing: isSeller,
     };
   }, [user, logout]);

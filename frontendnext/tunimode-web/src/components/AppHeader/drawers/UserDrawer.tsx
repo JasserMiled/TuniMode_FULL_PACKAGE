@@ -8,6 +8,7 @@ import Drawer from "@/src/components/Drawer";
 import type { User } from "@/src/models/User";
 import {
   MdBarChart,
+  MdDashboard,
   MdFavorite,
   MdListAlt,
   MdLogout,
@@ -22,6 +23,7 @@ type UserDrawerProps = {
   onLogout: () => void | Promise<void>;
   user: User;
   canCreateListing: boolean;
+  canAccessAdminDashboard: boolean;
 };
 
 function UserDrawer({
@@ -30,6 +32,7 @@ function UserDrawer({
   onLogout,
   user,
   canCreateListing,
+  canAccessAdminDashboard,
 }: UserDrawerProps) {
   if (!user) return null;
 
@@ -58,6 +61,19 @@ function UserDrawer({
               Mes favoris
             </Link>
           </li>
+
+          {canAccessAdminDashboard && (
+            <li>
+              <Link
+                href="/dashboard/admin"
+                onClick={onClose}
+                className="flex items-center gap-3 px-4 py-3 hover:bg-neutral-100"
+              >
+                <MdDashboard className="text-xl" />
+                Tableau de bord
+              </Link>
+            </li>
+          )}
 
           {canCreateListing && (
             <>

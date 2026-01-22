@@ -1,0 +1,84 @@
+export type DashboardPeriod = "day" | "month" | "year" | "all";
+
+export type DashboardListingsBucket = {
+  label: string;
+  total: number;
+  active: number;
+  deleted: number;
+};
+
+export type DashboardOrdersBucket = {
+  label: string;
+  total: number;
+  counts: Record<string, number>;
+};
+
+export type DashboardRevenueBucket = {
+  label: string;
+  total: number;
+};
+
+export type DashboardAccountsBucket = {
+  label: string;
+  total: number;
+  sellers: number;
+  buyers: number;
+};
+
+export type DashboardStats = {
+  listings: {
+    total: number;
+    active: number;
+    deleted: number;
+    buckets: DashboardListingsBucket[];
+    period: DashboardPeriod;
+  };
+  orders: {
+    total: number;
+    byStatus: Record<string, number>;
+    buckets: DashboardOrdersBucket[];
+    period: DashboardPeriod;
+  };
+  revenue: {
+    total: number;
+    buckets: DashboardRevenueBucket[];
+    period: DashboardPeriod;
+  };
+  accounts: {
+    total: number;
+    sellers: number;
+    buyers: number;
+    buckets: DashboardAccountsBucket[];
+    period: DashboardPeriod;
+  };
+};
+
+export const createEmptyDashboardStats = (
+  period: DashboardPeriod
+): DashboardStats => ({
+  listings: {
+    total: 0,
+    active: 0,
+    deleted: 0,
+    buckets: [],
+    period,
+  },
+  orders: {
+    total: 0,
+    byStatus: {},
+    buckets: [],
+    period,
+  },
+  revenue: {
+    total: 0,
+    buckets: [],
+    period,
+  },
+  accounts: {
+    total: 0,
+    sellers: 0,
+    buyers: 0,
+    buckets: [],
+    period,
+  },
+});
