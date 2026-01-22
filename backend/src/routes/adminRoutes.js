@@ -174,7 +174,9 @@ router.get("/dashboard", async (req, res) => {
             SUM(CASE WHEN so.reception_mode = 'livraison' THEN so.shipping_price ELSE 0 END),
             0
           )::FLOAT AS delivery_total,
-          COALESCE(SUM(so.seller_protection_fee + so.platform_fee), 0)::FLOAT AS total_commission
+          COALESCE(SUM(so.seller_protection_fee + so.platform_fee), 0)::FLOAT AS total_commission,
+          COALESCE(SUM(so.seller_protection_fee), 0)::FLOAT AS seller_protection_fee_total,
+          COALESCE(SUM(so.platform_fee), 0)::FLOAT AS platform_fee_total
         FROM seller_orders so
         WHERE 1=1
         ${ordersDateFilter}
@@ -313,6 +315,9 @@ router.get("/dashboard", async (req, res) => {
         returnedTotal: Number(revenueBreakdown.returned_total) || 0,
         deliveryPaidTotal: Number(revenueBreakdown.delivery_total) || 0,
         totalCommission: Number(revenueBreakdown.total_commission) || 0,
+        sellerProtectionFeeTotal:
+          Number(revenueBreakdown.seller_protection_fee_total) || 0,
+        platformFeeTotal: Number(revenueBreakdown.platform_fee_total) || 0,
         buckets: revenueBuckets,
         period,
       },
