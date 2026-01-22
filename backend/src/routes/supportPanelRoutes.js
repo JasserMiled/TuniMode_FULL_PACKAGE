@@ -18,6 +18,14 @@ const getAllowedTablesForRole = (role) => {
 };
 
 const getTableConfig = (table) => supportPanelConfig.tables[table] ?? null;
+const normalizeEditableColumns = (tableConfig, filteredColumns) => {
+  const allowedColumns = new Set(filteredColumns.map((column) => column.name));
+  const editable = (tableConfig.editableColumns ?? []).filter((column) =>
+    allowedColumns.has(column)
+  );
+
+  return editable;
+};
 
 const fetchTableColumns = async (table) => {
   const result = await db.query(
@@ -107,6 +115,50 @@ const buildSortClause = (sortBy, sortDir, tableConfig, filteredColumns) => {
   return `ORDER BY ${quoteIdentifier(column)} ${direction}`;
 };
 
+const parseColumnValue = (value, columnMeta) => {
+  const dataType = String(columnMeta?.dataType ?? "").toLowerCase();
+  const isNullable = Boolean(columnMeta?.isNullable);
+  const normalizedValue =
+    value === "" || value === undefined ? null : value === null ? null : value;
+
+  if (normalizedValue === null) {
+    if (!isNullable) {
+      return { error: "Cette colonne ne peut pas être vide." };
+    }
+    return { value: null };
+  }
+
+  if (dataType === "boolean") {
+    if (typeof normalizedValue === "boolean") {
+      return { value: normalizedValue };
+    }
+    if (typeof normalizedValue === "string") {
+      const lowered = normalizedValue.toLowerCase();
+      if (lowered === "true") return { value: true };
+      if (lowered === "false") return { value: false };
+    }
+    return { error: "Valeur booléenne invalide." };
+  }
+
+  if (["integer", "bigint", "smallint"].includes(dataType)) {
+    const numeric = Number(normalizedValue);
+    if (!Number.isFinite(numeric) || !Number.isInteger(numeric)) {
+      return { error: "Valeur entière invalide." };
+    }
+    return { value: numeric };
+  }
+
+  if (["numeric", "decimal", "real", "double precision"].includes(dataType)) {
+    const numeric = Number(normalizedValue);
+    if (!Number.isFinite(numeric)) {
+      return { error: "Valeur numérique invalide." };
+    }
+    return { value: numeric };
+  }
+
+  return { value: String(normalizedValue) };
+};
+
 router.use(authRequired, requireRole("admin", "support", "superadmin", "finance", "readonly"));
 
 router.get("/metadata", async (req, res) => {
@@ -126,8 +178,10 @@ router.get("/metadata", async (req, res) => {
       tables.push({
         name: table,
         label: tableConfig.label ?? table,
+        primaryKey: tableConfig.primaryKey ?? "id",
         columns: filteredColumns,
         defaultColumns: normalizeColumnSelection([], tableConfig, filteredColumns),
+        editableColumns: normalizeEditableColumns(tableConfig, filteredColumns),
       });
     }
 
@@ -230,6 +284,83 @@ router.get("/data", async (req, res) => {
     });
   } catch (err) {
     console.error("Support panel data error", err);
+    return res.status(500).json({ message: "Erreur serveur" });
+  }
+});
+
+router.patch("/update", async (req, res) => {
+  try {
+    const role = normalizeRole(req.user?.role);
+    if (!["admin", "support", "superadmin"].includes(role)) {
+      return res.status(403).json({ message: "Accès refusé à cette action" });
+    }
+
+    const table = String(req.body.table || "").trim();
+    const column = String(req.body.column || "").trim();
+    const id = req.body.id;
+
+    if (!table || !identifierPattern.test(table)) {
+      return res.status(400).json({ message: "Table invalide" });
+    }
+    if (!column || !identifierPattern.test(column)) {
+      return res.status(400).json({ message: "Colonne invalide" });
+    }
+    if (id === undefined || id === null || id === "") {
+      return res.status(400).json({ message: "Identifiant invalide" });
+    }
+
+    const allowedTables = getAllowedTablesForRole(req.user?.role);
+    if (!allowedTables.includes(table)) {
+      return res.status(403).json({ message: "Accès refusé à cette table" });
+    }
+
+    const tableConfig = getTableConfig(table);
+    if (!tableConfig) {
+      return res.status(404).json({ message: "Table non autorisée" });
+    }
+
+    const primaryKey = tableConfig.primaryKey ?? "id";
+    if (!identifierPattern.test(primaryKey)) {
+      return res.status(400).json({ message: "Clé primaire invalide" });
+    }
+
+    const availableColumns = await fetchTableColumns(table);
+    const filteredColumns = filterColumns(tableConfig, availableColumns);
+    const editableColumns = normalizeEditableColumns(tableConfig, filteredColumns);
+    if (!editableColumns.includes(column)) {
+      return res.status(403).json({ message: "Colonne non modifiable" });
+    }
+
+    const columnMeta = filteredColumns.find((meta) => meta.name === column);
+    if (!columnMeta) {
+      return res.status(404).json({ message: "Colonne inconnue" });
+    }
+
+    const parsed = parseColumnValue(req.body.value, columnMeta);
+    if (parsed.error) {
+      return res.status(400).json({ message: parsed.error });
+    }
+
+    const updateQuery = `
+      UPDATE ${quoteIdentifier(table)}
+      SET ${quoteIdentifier(column)} = $1
+      WHERE ${quoteIdentifier(primaryKey)} = $2
+      RETURNING ${quoteIdentifier(primaryKey)} AS id
+    `;
+
+    const result = await db.query(updateQuery, [parsed.value, id]);
+    if (!result.rowCount) {
+      return res.status(404).json({ message: "Ligne introuvable" });
+    }
+
+    return res.json({
+      table,
+      column,
+      value: parsed.value,
+      id: result.rows[0]?.id ?? id,
+    });
+  } catch (err) {
+    console.error("Support panel update error", err);
     return res.status(500).json({ message: "Erreur serveur" });
   }
 });

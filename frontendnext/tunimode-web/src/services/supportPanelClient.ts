@@ -11,8 +11,10 @@ export type SupportPanelColumn = {
 export type SupportPanelTable = {
   name: string;
   label: string;
+  primaryKey: string;
   columns: SupportPanelColumn[];
   defaultColumns: string[];
+  editableColumns: string[];
 };
 
 export type SupportPanelMetadata = {
@@ -38,6 +40,13 @@ export type SupportPanelQuery = {
   columns?: string[];
 };
 
+export type SupportPanelUpdatePayload = {
+  table: string;
+  id: string | number;
+  column: string;
+  value: unknown;
+};
+
 export const supportPanelClient = {
   async fetchMetadata(): Promise<SupportPanelMetadata> {
     const res = await apiFetch(`${API_BASE_URL}/api/admin/support/metadata`);
@@ -59,5 +68,17 @@ export const supportPanelClient = {
       `${API_BASE_URL}/api/admin/support/data?${params.toString()}`
     );
     return handleResponse(res, "Impossible de charger les données");
+  },
+  async updateCell(payload: SupportPanelUpdatePayload): Promise<{
+    table: string;
+    column: string;
+    value: unknown;
+    id: string | number;
+  }> {
+    const res = await apiFetch(`${API_BASE_URL}/api/admin/support/update`, {
+      method: "PATCH",
+      json: payload,
+    });
+    return handleResponse(res, "Impossible de mettre à jour la valeur");
   },
 };

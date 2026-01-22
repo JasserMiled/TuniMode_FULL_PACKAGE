@@ -37,11 +37,34 @@ export default function SupportPanel() {
   const [data, setData] = useState<SupportPanelData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [editingValues, setEditingValues] = useState<
+    Record<string, string | number | boolean | null>
+  >({});
+  const [savingCells, setSavingCells] = useState<Record<string, boolean>>({});
 
   const activeTable = useMemo(
     () => tables.find((table) => table.name === selectedTable) ?? null,
     [tables, selectedTable]
   );
+  const primaryKey = activeTable?.primaryKey ?? "id";
+  const editableColumns = useMemo(
+    () => new Set(activeTable?.editableColumns ?? []),
+    [activeTable]
+  );
+  const columnMetaByName = useMemo(() => {
+    const map = new Map<string, SupportPanelTable["columns"][number]>();
+    activeTable?.columns.forEach((column) => {
+      map.set(column.name, column);
+    });
+    return map;
+  }, [activeTable]);
+  const queryColumns = useMemo(() => {
+    const columns = [...visibleColumns];
+    if (primaryKey && !columns.includes(primaryKey)) {
+      columns.push(primaryKey);
+    }
+    return columns;
+  }, [visibleColumns, primaryKey]);
 
   useEffect(() => {
     let isMounted = true;
@@ -94,7 +117,7 @@ export default function SupportPanel() {
           search: searchTerm,
           sortBy,
           sortDir,
-          columns: visibleColumns,
+          columns: queryColumns,
         });
         if (!isMounted) return;
         setData(payload);
@@ -110,7 +133,16 @@ export default function SupportPanel() {
     return () => {
       isMounted = false;
     };
-  }, [selectedTable, page, pageSize, searchTerm, sortBy, sortDir, visibleColumns]);
+  }, [
+    selectedTable,
+    page,
+    pageSize,
+    searchTerm,
+    sortBy,
+    sortDir,
+    visibleColumns,
+    queryColumns,
+  ]);
 
   if (!canAccessGestion(user?.role)) {
     return (
@@ -147,6 +179,109 @@ export default function SupportPanel() {
 
   const total = data?.total ?? 0;
   const totalPages = Math.max(Math.ceil(total / pageSize), 1);
+  const getCellKey = (rowId: string | number, column: string) =>
+    `${rowId}:${column}`;
+  const isIntegerType = (dataType?: string) =>
+    ["integer", "bigint", "smallint"].includes((dataType ?? "").toLowerCase());
+  const isNumericType = (dataType?: string) =>
+    ["numeric", "decimal", "real", "double precision"].includes(
+      (dataType ?? "").toLowerCase()
+    );
+  const isBooleanType = (dataType?: string) =>
+    (dataType ?? "").toLowerCase() === "boolean";
+
+  const normalizeInputValue = (
+    rawValue: string | number | boolean | null,
+    columnMeta?: SupportPanelTable["columns"][number]
+  ) => {
+    if (rawValue === null || rawValue === undefined || rawValue === "") {
+      return null;
+    }
+    if (isBooleanType(columnMeta?.dataType)) {
+      return Boolean(rawValue);
+    }
+    if (isIntegerType(columnMeta?.dataType)) {
+      return Number(rawValue);
+    }
+    if (isNumericType(columnMeta?.dataType)) {
+      return Number(rawValue);
+    }
+    return String(rawValue);
+  };
+
+  const handleCommitCell = async (
+    rowId: string | number,
+    column: string,
+    rawValue: string | number | boolean | null
+  ) => {
+    if (!selectedTable) return;
+    const columnMeta = columnMetaByName.get(column);
+    const normalized = normalizeInputValue(rawValue, columnMeta);
+    const cellKey = getCellKey(rowId, column);
+
+    if (isIntegerType(columnMeta?.dataType) && rawValue !== null && rawValue !== "") {
+      const numericValue = String(rawValue).trim();
+      if (numericValue && !/^-?\d+$/.test(numericValue)) {
+        setError("La valeur doit être un entier.");
+        return;
+      }
+    }
+
+    if (isNumericType(columnMeta?.dataType) && rawValue !== null && rawValue !== "") {
+      const numericValue = Number(rawValue);
+      if (!Number.isFinite(numericValue)) {
+        setError("La valeur doit être un nombre.");
+        return;
+      }
+    }
+
+    const currentRow = data?.rows?.find(
+      (row) => String(row[primaryKey]) === String(rowId)
+    );
+    const currentValue = currentRow?.[column] ?? null;
+    if (String(currentValue ?? "") === String(normalized ?? "")) {
+      setEditingValues((prev) => {
+        const next = { ...prev };
+        delete next[cellKey];
+        return next;
+      });
+      return;
+    }
+
+    setSavingCells((prev) => ({ ...prev, [cellKey]: true }));
+    try {
+      await supportPanelClient.updateCell({
+        table: selectedTable,
+        id: rowId,
+        column,
+        value: normalized,
+      });
+      setData((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          rows: prev.rows.map((row) =>
+            String(row[primaryKey]) === String(rowId)
+              ? { ...row, [column]: normalized }
+              : row
+          ),
+        };
+      });
+      setEditingValues((prev) => {
+        const next = { ...prev };
+        delete next[cellKey];
+        return next;
+      });
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setSavingCells((prev) => {
+        const next = { ...prev };
+        delete next[cellKey];
+        return next;
+      });
+    }
+  };
 
   return (
     <section className="max-w-7xl mx-auto py-8 px-4">
@@ -281,14 +416,97 @@ export default function SupportPanel() {
                 {!error &&
                   data?.rows?.map((row, rowIndex) => (
                     <tr
-                      key={`${rowIndex}-${selectedTable}`}
+                      key={`${row[primaryKey] ?? rowIndex}-${selectedTable}`}
                       className={rowIndex % 2 ? "bg-neutral-50" : ""}
                     >
-                      {visibleColumns.map((column) => (
-                        <td key={column} className="px-4 py-3">
-                          {formatCellValue(row[column])}
-                        </td>
-                      ))}
+                      {visibleColumns.map((column) => {
+                        const columnMeta = columnMetaByName.get(column);
+                        const rowId = (row[primaryKey] ?? rowIndex) as
+                          | string
+                          | number;
+                        const cellKey = getCellKey(rowId, column);
+                        const isEditable = editableColumns.has(column);
+                        const isSaving = savingCells[cellKey];
+                        const pendingValue = editingValues[cellKey];
+                        const currentValue = pendingValue ?? row[column];
+
+                        if (isEditable) {
+                          if (isBooleanType(columnMeta?.dataType)) {
+                            return (
+                              <td key={column} className="px-4 py-3">
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(currentValue)}
+                                  disabled={isSaving}
+                                  onChange={(event) => {
+                                    setEditingValues((prev) => ({
+                                      ...prev,
+                                      [cellKey]: event.target.checked,
+                                    }));
+                                    void handleCommitCell(
+                                      rowId,
+                                      column,
+                                      event.target.checked
+                                    );
+                                  }}
+                                />
+                              </td>
+                            );
+                          }
+
+                          const inputType =
+                            isIntegerType(columnMeta?.dataType) ||
+                            isNumericType(columnMeta?.dataType)
+                              ? "number"
+                              : "text";
+                          const step = isIntegerType(columnMeta?.dataType)
+                            ? "1"
+                            : isNumericType(columnMeta?.dataType)
+                            ? "any"
+                            : undefined;
+
+                          return (
+                            <td key={column} className="px-4 py-3">
+                              <input
+                                type={inputType}
+                                step={step}
+                                value={currentValue ?? ""}
+                                disabled={isSaving}
+                                inputMode={
+                                  isIntegerType(columnMeta?.dataType)
+                                    ? "numeric"
+                                    : undefined
+                                }
+                                onChange={(event) =>
+                                  setEditingValues((prev) => ({
+                                    ...prev,
+                                    [cellKey]: event.target.value,
+                                  }))
+                                }
+                                onBlur={() =>
+                                  void handleCommitCell(
+                                    rowId,
+                                    column,
+                                    currentValue ?? ""
+                                  )
+                                }
+                                onKeyDown={(event) => {
+                                  if (event.key === "Enter") {
+                                    (event.target as HTMLInputElement).blur();
+                                  }
+                                }}
+                                className="w-full rounded border border-neutral-200 bg-white px-2 py-1 text-sm text-neutral-800"
+                              />
+                            </td>
+                          );
+                        }
+
+                        return (
+                          <td key={column} className="px-4 py-3">
+                            {formatCellValue(row[column])}
+                          </td>
+                        );
+                      })}
                     </tr>
                   ))}
               </tbody>
