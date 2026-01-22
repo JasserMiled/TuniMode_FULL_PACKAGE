@@ -13,7 +13,7 @@ const formatMonthLabel = (value: string) =>
   new Intl.DateTimeFormat("fr-FR", {
     month: "long",
     year: "numeric",
-  }).format(new Date(`${value}T00:00:00Z`));
+  }).format(new Date(value));
 
 const statusLabels: Record<string, string> = {
   paid: "Payée",
