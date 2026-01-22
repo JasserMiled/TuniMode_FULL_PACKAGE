@@ -1,8 +1,10 @@
+export type UserRole = "seller" | "client" | "admin" | "support";
+
 export interface User {
   id: number;
   name: string;
   email: string;
-  role: "seller" | "client";
+  role: UserRole;
   sellerId?: number | null;
   clientId?: number | null;
   phone?: string | null;

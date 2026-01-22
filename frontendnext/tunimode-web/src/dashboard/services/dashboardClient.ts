@@ -1,0 +1,58 @@
+import { API_BASE_URL, apiFetch, handleResponse } from "@/src/services/httpClient";
+
+import {
+  createEmptyDashboardStats,
+  DashboardPeriod,
+  DashboardStats,
+} from "./dashboardTypes";
+
+const normalizeStats = (
+  payload: Partial<DashboardStats> | null | undefined,
+  period: DashboardPeriod
+): DashboardStats => {
+  const fallback = createEmptyDashboardStats(period);
+
+  if (!payload) return fallback;
+
+  return {
+    listings: {
+      total: payload.listings?.total ?? fallback.listings.total,
+      active: payload.listings?.active ?? fallback.listings.active,
+      deleted: payload.listings?.deleted ?? fallback.listings.deleted,
+      buckets: payload.listings?.buckets ?? fallback.listings.buckets,
+      period: payload.listings?.period ?? fallback.listings.period,
+    },
+    orders: {
+      total: payload.orders?.total ?? fallback.orders.total,
+      byStatus: payload.orders?.byStatus ?? fallback.orders.byStatus,
+      buckets: payload.orders?.buckets ?? fallback.orders.buckets,
+      period: payload.orders?.period ?? fallback.orders.period,
+    },
+    revenue: {
+      total: payload.revenue?.total ?? fallback.revenue.total,
+      buckets: payload.revenue?.buckets ?? fallback.revenue.buckets,
+      period: payload.revenue?.period ?? fallback.revenue.period,
+    },
+    accounts: {
+      total: payload.accounts?.total ?? fallback.accounts.total,
+      sellers: payload.accounts?.sellers ?? fallback.accounts.sellers,
+      buyers: payload.accounts?.buyers ?? fallback.accounts.buyers,
+      buckets: payload.accounts?.buckets ?? fallback.accounts.buckets,
+      period: payload.accounts?.period ?? fallback.accounts.period,
+    },
+  };
+};
+
+export const dashboardClient = {
+  async fetchDashboardStats(period: DashboardPeriod): Promise<DashboardStats> {
+    const res = await apiFetch(
+      `${API_BASE_URL}/api/admin/dashboard?period=${period}`
+    );
+    const data = await handleResponse<Partial<DashboardStats>>(
+      res,
+      "Impossible de charger le tableau de bord."
+    );
+
+    return normalizeStats(data, period);
+  },
+};

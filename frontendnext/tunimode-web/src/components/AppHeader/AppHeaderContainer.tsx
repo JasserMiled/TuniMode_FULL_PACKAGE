@@ -45,6 +45,7 @@ export default function AppHeaderContainer() {
     logout,
     isAuthenticated,
     isClient,
+    isAdminSupport,
     canCreateListing,
   } = useHeaderPermissions();
 
@@ -99,6 +100,7 @@ export default function AppHeaderContainer() {
           onClose={closeUserDrawer}
           user={user}
           canCreateListing={canCreateListing}
+          canAccessAdminDashboard={isAdminSupport}
           onLogout={handleLogout}
         />
       )}
