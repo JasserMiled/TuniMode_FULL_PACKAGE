@@ -2,6 +2,7 @@ import { queryKeys } from "@/src/services/queryKeys";
 import { authClient } from "@/src/services/authClient";
 import { listingsClient } from "@/src/services/listingsClient";
 import { ordersClient } from "@/src/services/ordersClient";
+import { commissionsClient } from "@/src/services/commissionsClient";
 import { offersClient } from "@/src/services/offersClient";
 import { reviewsClient } from "@/src/services/reviewsClient";
 
@@ -53,6 +54,11 @@ export const sellerStatsQueryOptions = (
   queryKey: queryKeys.sellerStats(period),
   queryFn: () => ordersClient.fetchSellerStats(period),
 });
+
+export const sellerCommissionsQueryOptions = {
+  queryKey: queryKeys.sellerCommissions(),
+  queryFn: () => commissionsClient.fetchSellerCommissions(),
+};
 
 export const userProfileQueryOptions = (userId: number | null | undefined) => ({
   queryKey: queryKeys.userProfile(userId),

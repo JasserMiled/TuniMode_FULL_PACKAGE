@@ -11,6 +11,7 @@ import AccountsTab from "./components/AccountsTab";
 import ListingsTab from "./components/ListingsTab";
 import OrdersTab from "./components/OrdersTab";
 import RevenueTab from "./components/RevenueTab";
+import CommissionsTab from "./components/CommissionsTab";
 import { useDashboardFilters } from "./hooks/useDashboardFilters";
 import { dashboardQueryOptions } from "./services/dashboardQueries";
 import { createEmptyDashboardStats } from "./services/dashboardTypes";
@@ -67,6 +68,7 @@ export default function Dash() {
                   { key: "listings", label: "Annonces" },
                   { key: "orders", label: "Commandes" },
                   { key: "revenue", label: "Revenus" },
+                  { key: "commissions", label: "Commissions" },
                   { key: "accounts", label: "Comptes" },
                 ]}
               />
@@ -118,6 +120,8 @@ export default function Dash() {
                   onPeriodChange={setPeriod}
                 />
               )}
+
+              {!loading && activeTab === "commissions" && <CommissionsTab />}
             </>
           )}
         </div>

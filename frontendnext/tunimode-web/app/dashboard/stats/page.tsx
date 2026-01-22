@@ -12,11 +12,15 @@ import ListingsContainer from "./tabs/listings/ListingsContainer";
 import OrdersStatsTab from "./tabs/orders/OrdersStatsTab";
 import ClientsStatsTab from "./tabs/clients/ClientsStatsTab";
 import RevenueStatsTab from "./tabs/revenue/RevenueStatsTab";
+import CommissionsStatsTab from "./tabs/commissions/CommissionsStatsTab";
 
 import { queryKeys } from "@/src/services/queryKeys";
-import { sellerStatsQueryOptions } from "@/src/services/queries";
+import {
+  sellerCommissionsQueryOptions,
+  sellerStatsQueryOptions,
+} from "@/src/services/queries";
 
-type TabKey = "listings" | "orders" | "clients" | "revenue";
+type TabKey = "listings" | "orders" | "clients" | "revenue" | "commissions";
 type PeriodKey = "day" | "month" | "year" | "all";
 
 export default function Page() {
@@ -38,11 +42,21 @@ export default function Page() {
     queryKey: queryKeys.sellerStats(period),
     enabled: isSeller,
   });
+  const commissionsQuery = useQuery({
+    ...sellerCommissionsQueryOptions,
+    enabled: isSeller,
+  });
 
   const stats = statsQuery.data ?? null;
+  const commissionsData = commissionsQuery.data ?? null;
   const loading = statsQuery.isLoading;
+  const commissionsLoading = commissionsQuery.isLoading;
   const error =
     statsQuery.error instanceof Error ? statsQuery.error.message : null;
+  const commissionsError =
+    commissionsQuery.error instanceof Error
+      ? commissionsQuery.error.message
+      : null;
 
   return (
     <Protected>
@@ -81,12 +95,18 @@ export default function Page() {
                   { key: "orders", label: "Commandes" },
                   { key: "revenue", label: "Revenus" },
                   { key: "clients", label: "Clients" },
+                  { key: "commissions", label: "Commissions" },
                 ]}
               />
 
               {error && (
                 <div className="p-4 rounded-lg bg-red-50 border border-red-200 text-red-700">
                   {error}
+                </div>
+              )}
+              {commissionsError && (
+                <div className="p-4 rounded-lg bg-red-50 border border-red-200 text-red-700">
+                  {commissionsError}
                 </div>
               )}
 
@@ -174,6 +194,21 @@ export default function Page() {
                   <ClientsStatsTab clients={stats.clients} />
                 </section>
               )}
+
+              {!loading &&
+                activeTab === "commissions" &&
+                (commissionsLoading ? (
+                  <div className="p-4 bg-white rounded-xl border shadow-sm">
+                    Chargement des commissions…
+                  </div>
+                ) : (
+                  commissionsData && (
+                    <CommissionsStatsTab
+                      summary={commissionsData.summary}
+                      commissions={commissionsData.commissions}
+                    />
+                  )
+                ))}
             </>
           )}
         </div>
