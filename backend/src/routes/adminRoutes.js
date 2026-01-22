@@ -81,6 +81,7 @@ router.get("/dashboard", async (req, res) => {
       ordersByStatusRes,
       ordersBucketsRes,
       revenueTotalRes,
+      revenueBreakdownRes,
       revenueBucketsRes,
       accountsTotalsRes,
       accountsBucketsRes,
@@ -161,6 +162,26 @@ router.get("/dashboard", async (req, res) => {
       db.query(
         `
         SELECT
+          COALESCE(
+            SUM(CASE WHEN so.status = 'completed' THEN so.total_amount ELSE 0 END),
+            0
+          )::FLOAT AS completed_total,
+          COALESCE(
+            SUM(CASE WHEN so.status = 'returned' THEN so.total_amount ELSE 0 END),
+            0
+          )::FLOAT AS returned_total,
+          COALESCE(
+            SUM(CASE WHEN so.reception_mode = 'livraison' THEN so.shipping_price ELSE 0 END),
+            0
+          )::FLOAT AS delivery_total
+        FROM seller_orders so
+        WHERE 1=1
+        ${ordersDateFilter}
+        `
+      ),
+      db.query(
+        `
+        SELECT
           ${labelExpr.replace("created_at", "so.created_at")} AS label,
           COALESCE(SUM(so.total_amount), 0)::FLOAT AS total
         FROM seller_orders so
@@ -229,6 +250,7 @@ router.get("/dashboard", async (req, res) => {
     }
 
     const revenueTotal = Number(revenueTotalRes.rows[0]?.total) || 0;
+    const revenueBreakdown = revenueBreakdownRes.rows[0] || {};
     const revenueBuckets = revenueBucketsRes.rows.map((row) => ({
       label: row.label,
       total: Number(row.total) || 0,
@@ -286,6 +308,9 @@ router.get("/dashboard", async (req, res) => {
       },
       revenue: {
         total: revenueTotal,
+        completedTotal: Number(revenueBreakdown.completed_total) || 0,
+        returnedTotal: Number(revenueBreakdown.returned_total) || 0,
+        deliveryPaidTotal: Number(revenueBreakdown.delivery_total) || 0,
         buckets: revenueBuckets,
         period,
       },
