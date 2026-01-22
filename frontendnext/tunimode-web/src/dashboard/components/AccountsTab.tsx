@@ -34,6 +34,8 @@ export default function AccountsTab({
     total: bucket.total,
     sellers: bucket.sellers,
     buyers: bucket.buyers,
+    admins: bucket.admins,
+    support: bucket.support,
   }));
 
   return (
@@ -63,7 +65,7 @@ export default function AccountsTab({
           </p>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <StatCard
             label="Vendeurs"
             value={formatNumber(data.sellers)}
@@ -73,6 +75,16 @@ export default function AccountsTab({
             label="Acheteurs"
             value={formatNumber(data.buyers)}
             description="Comptes acheteurs"
+          />
+          <StatCard
+            label="Admins"
+            value={formatNumber(data.admins)}
+            description="Comptes administrateurs"
+          />
+          <StatCard
+            label="Support"
+            value={formatNumber(data.support)}
+            description="Comptes support"
           />
           <StatCard
             label="Total"
@@ -131,6 +143,20 @@ export default function AccountsTab({
                   type="monotone"
                   dataKey="buyers"
                   stroke="#f97316"
+                  strokeWidth={2}
+                  dot={{ r: 3 }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="admins"
+                  stroke="#8b5cf6"
+                  strokeWidth={2}
+                  dot={{ r: 3 }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="support"
+                  stroke="#14b8a6"
                   strokeWidth={2}
                   dot={{ r: 3 }}
                 />

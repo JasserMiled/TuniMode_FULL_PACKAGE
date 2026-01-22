@@ -23,6 +23,8 @@ export type DashboardAccountsBucket = {
   total: number;
   sellers: number;
   buyers: number;
+  admins: number;
+  support: number;
 };
 
 export type DashboardStats = {
@@ -48,6 +50,8 @@ export type DashboardStats = {
     total: number;
     sellers: number;
     buyers: number;
+    admins: number;
+    support: number;
     buckets: DashboardAccountsBucket[];
     period: DashboardPeriod;
   };
@@ -78,6 +82,8 @@ export const createEmptyDashboardStats = (
     total: 0,
     sellers: 0,
     buyers: 0,
+    admins: 0,
+    support: 0,
     buckets: [],
     period,
   },

@@ -37,6 +37,8 @@ const normalizeStats = (
       total: payload.accounts?.total ?? fallback.accounts.total,
       sellers: payload.accounts?.sellers ?? fallback.accounts.sellers,
       buyers: payload.accounts?.buyers ?? fallback.accounts.buyers,
+      admins: payload.accounts?.admins ?? fallback.accounts.admins,
+      support: payload.accounts?.support ?? fallback.accounts.support,
       buckets: payload.accounts?.buckets ?? fallback.accounts.buckets,
       period: payload.accounts?.period ?? fallback.accounts.period,
     },
