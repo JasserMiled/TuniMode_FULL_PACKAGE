@@ -164,7 +164,9 @@ router.get("/dashboard", async (req, res) => {
         SELECT
           COUNT(*)::INT AS total,
           COUNT(*) FILTER (WHERE u.role = 'seller')::INT AS sellers,
-          COUNT(*) FILTER (WHERE u.role = 'client')::INT AS buyers
+          COUNT(*) FILTER (WHERE u.role = 'client')::INT AS buyers,
+          COUNT(*) FILTER (WHERE u.role = 'admin')::INT AS admins,
+          COUNT(*) FILTER (WHERE u.role = 'support')::INT AS support
         FROM users u
         WHERE 1=1
         ${accountsDateFilter}
@@ -225,6 +227,8 @@ router.get("/dashboard", async (req, res) => {
       total: 0,
       sellers: 0,
       buyers: 0,
+      admins: 0,
+      support: 0,
     };
 
     const accountsBucketsMap = new Map();
@@ -235,6 +239,8 @@ router.get("/dashboard", async (req, res) => {
           total: 0,
           sellers: 0,
           buyers: 0,
+          admins: 0,
+          support: 0,
         });
       }
       const bucket = accountsBucketsMap.get(row.label);
@@ -243,6 +249,10 @@ router.get("/dashboard", async (req, res) => {
         bucket.sellers += count;
       } else if (row.role === "client") {
         bucket.buyers += count;
+      } else if (row.role === "admin") {
+        bucket.admins += count;
+      } else if (row.role === "support") {
+        bucket.support += count;
       }
       bucket.total += count;
     }
@@ -270,6 +280,8 @@ router.get("/dashboard", async (req, res) => {
         total: Number(accountsTotals.total) || 0,
         sellers: Number(accountsTotals.sellers) || 0,
         buyers: Number(accountsTotals.buyers) || 0,
+        admins: Number(accountsTotals.admins) || 0,
+        support: Number(accountsTotals.support) || 0,
         buckets: Array.from(accountsBucketsMap.values()),
         period,
       },
