@@ -6,7 +6,9 @@ import Link from "next/link";
 
 import {
   MdAddBox,
+  MdDashboard,
   MdFavorite,
+  MdManageAccounts,
   MdShoppingBag,
   MdShoppingCart,
 } from "react-icons/md";
@@ -24,6 +26,7 @@ type MobileActionsProps = {
   isAuthenticated: boolean;
   isClient: boolean;
   canCreateListing: boolean;
+  isAdminSupport: boolean;
   cartCount: number;
   cartCountLabel: string;
   onOpenUserDrawer: () => void;
@@ -34,6 +37,7 @@ function MobileActions({
   isAuthenticated,
   isClient,
   canCreateListing,
+  isAdminSupport,
   cartCount,
   cartCountLabel,
   onOpenUserDrawer,
@@ -53,12 +57,31 @@ function MobileActions({
 
   return (
     <>
-      <Link
-        href="/favorites"
-        className="w-10 h-10 flex items-center justify-center rounded-md hover:bg-[#4A121A]"
-      >
-        <MdFavorite className="text-xl text-white" />
-      </Link>
+      {isAdminSupport ? (
+        <>
+          <Link
+            href="/dashboard/admin"
+            className="flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-white hover:bg-[#4A121A]"
+          >
+            <MdDashboard className="text-base" />
+            <span>Tableau de bord</span>
+          </Link>
+          <Link
+            href="/dashboard/gestion"
+            className="flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-white hover:bg-[#4A121A]"
+          >
+            <MdManageAccounts className="text-base" />
+            <span>Gestion</span>
+          </Link>
+        </>
+      ) : (
+        <Link
+          href="/favorites"
+          className="w-10 h-10 flex items-center justify-center rounded-md hover:bg-[#4A121A]"
+        >
+          <MdFavorite className="text-xl text-white" />
+        </Link>
+      )}
 
       {isClient && (
         <Link
@@ -74,12 +97,14 @@ function MobileActions({
         </Link>
       )}
 
-      <Link
-        href="/orders"
-        className="w-10 h-10 flex items-center justify-center rounded-md hover:bg-[#4A121A]"
-      >
-        <MdShoppingBag className="text-xl text-white" />
-      </Link>
+      {!isAdminSupport && (
+        <Link
+          href="/orders"
+          className="w-10 h-10 flex items-center justify-center rounded-md hover:bg-[#4A121A]"
+        >
+          <MdShoppingBag className="text-xl text-white" />
+        </Link>
+      )}
 
       {canCreateListing && (
         <button

@@ -26,6 +26,7 @@ type UserDrawerProps = {
   canCreateListing: boolean;
   canAccessAdminDashboard: boolean;
   canAccessSupportPanel: boolean;
+  isAdminSupport: boolean;
 };
 
 function UserDrawer({
@@ -36,6 +37,7 @@ function UserDrawer({
   canCreateListing,
   canAccessAdminDashboard,
   canAccessSupportPanel,
+  isAdminSupport,
 }: UserDrawerProps) {
   if (!user) return null;
 
@@ -54,16 +56,18 @@ function UserDrawer({
             </Link>
           </li>
 
-          <li>
-            <Link
-              href="/favorites"
-              onClick={onClose}
-              className="flex items-center gap-3 px-4 py-3 hover:bg-neutral-100"
-            >
-              <MdFavorite className="text-xl" />
-              Mes favoris
-            </Link>
-          </li>
+          {!isAdminSupport && (
+            <li>
+              <Link
+                href="/favorites"
+                onClick={onClose}
+                className="flex items-center gap-3 px-4 py-3 hover:bg-neutral-100"
+              >
+                <MdFavorite className="text-xl" />
+                Mes favoris
+              </Link>
+            </li>
+          )}
 
           {canAccessAdminDashboard && (
             <li>
@@ -117,16 +121,18 @@ function UserDrawer({
             </>
           )}
 
-          <li>
-            <Link
-              href="/orders"
-              onClick={onClose}
-              className="flex items-center gap-3 px-4 py-3 hover:bg-neutral-100"
-            >
-              <MdShoppingBag className="text-xl" />
-              Mes commandes
-            </Link>
-          </li>
+          {!isAdminSupport && (
+            <li>
+              <Link
+                href="/orders"
+                onClick={onClose}
+                className="flex items-center gap-3 px-4 py-3 hover:bg-neutral-100"
+              >
+                <MdShoppingBag className="text-xl" />
+                Mes commandes
+              </Link>
+            </li>
+          )}
 
           <li>
             <Link
