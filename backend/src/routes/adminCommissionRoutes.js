@@ -63,7 +63,7 @@ const buildCommissionFilters = ({ month, status, seller }) => {
   };
 };
 
-router.use(authRequired, requireRole("admin"));
+router.use(authRequired, requireRole("admin", "support"));
 
 router.get("/", async (req, res) => {
   try {
