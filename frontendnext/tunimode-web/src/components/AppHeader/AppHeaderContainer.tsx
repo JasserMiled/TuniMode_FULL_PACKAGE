@@ -66,6 +66,7 @@ export default function AppHeaderContainer() {
           isAuthenticated={isAuthenticated}
           isClient={isClient}
           canCreateListing={canCreateListing}
+          isAdminSupport={isAdminSupport}
           cartCount={cartCount}
           cartCountLabel={cartCountLabel}
           query={query}
@@ -81,6 +82,7 @@ export default function AppHeaderContainer() {
           isAuthenticated={isAuthenticated}
           isClient={isClient}
           canCreateListing={canCreateListing}
+          isAdminSupport={isAdminSupport}
           cartCount={cartCount}
           cartCountLabel={cartCountLabel}
           query={query}
@@ -103,6 +105,7 @@ export default function AppHeaderContainer() {
           canCreateListing={canCreateListing}
           canAccessAdminDashboard={isAdminSupport}
           canAccessSupportPanel={canAccessSupportPanel}
+          isAdminSupport={isAdminSupport}
           onLogout={handleLogout}
         />
       )}

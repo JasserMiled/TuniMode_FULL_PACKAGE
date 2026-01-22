@@ -4,11 +4,19 @@ import { memo } from "react";
 
 import Link from "next/link";
 
-import { MdAdd, MdFavorite, MdShoppingBag, MdShoppingCart } from "react-icons/md";
+import {
+  MdAdd,
+  MdDashboard,
+  MdFavorite,
+  MdManageAccounts,
+  MdShoppingBag,
+  MdShoppingCart,
+} from "react-icons/md";
 
 type DesktopActionsProps = {
   isClient: boolean;
   canCreateListing: boolean;
+  isAdminSupport: boolean;
   cartCount: number;
   cartCountLabel: string;
   onOpenListingModal: () => void;
@@ -17,21 +25,46 @@ type DesktopActionsProps = {
 function DesktopActions({
   isClient,
   canCreateListing,
+  isAdminSupport,
   cartCount,
   cartCountLabel,
   onOpenListingModal,
 }: DesktopActionsProps) {
   return (
     <div className="flex items-center rounded-md px-3">
-      <Link
-        href="/favorites"
-        className="h-[40px] px-4 flex items-center gap-1.5 text-md rounded-md !text-white hover:bg-[#4A121A] transition"
-      >
-        <MdFavorite className="text-lg" />
-        <span>Favoris</span>
-      </Link>
+      {isAdminSupport ? (
+        <>
+          <Link
+            href="/dashboard/admin"
+            className="h-[40px] px-4 flex items-center gap-1.5 text-md rounded-md !text-white hover:bg-[#4A121A] transition"
+          >
+            <MdDashboard className="text-lg" />
+            <span>Tableau de bord</span>
+          </Link>
 
-      <span className="mx-3 h-4 w-px bg-white" />
+          <span className="mx-3 h-4 w-px bg-white" />
+
+          <Link
+            href="/dashboard/gestion"
+            className="h-[40px] px-4 flex items-center gap-1.5 text-md rounded-md !text-white hover:bg-[#4A121A] transition"
+          >
+            <MdManageAccounts className="text-lg" />
+            <span>Gestion</span>
+          </Link>
+        </>
+      ) : (
+        <>
+          <Link
+            href="/favorites"
+            className="h-[40px] px-4 flex items-center gap-1.5 text-md rounded-md !text-white hover:bg-[#4A121A] transition"
+          >
+            <MdFavorite className="text-lg" />
+            <span>Favoris</span>
+          </Link>
+
+          <span className="mx-3 h-4 w-px bg-white" />
+        </>
+      )}
 
       {isClient && (
         <>
@@ -52,13 +85,15 @@ function DesktopActions({
         </>
       )}
 
-      <Link
-        href="/orders"
-        className="h-[40px] px-4 flex items-center gap-1.5 text-md !text-white rounded-md hover:bg-[#4A121A] transition"
-      >
-        <MdShoppingBag className="text-lg" />
-        <span>Commandes</span>
-      </Link>
+      {!isAdminSupport && (
+        <Link
+          href="/orders"
+          className="h-[40px] px-4 flex items-center gap-1.5 text-md !text-white rounded-md hover:bg-[#4A121A] transition"
+        >
+          <MdShoppingBag className="text-lg" />
+          <span>Commandes</span>
+        </Link>
+      )}
 
       {canCreateListing && (
         <button

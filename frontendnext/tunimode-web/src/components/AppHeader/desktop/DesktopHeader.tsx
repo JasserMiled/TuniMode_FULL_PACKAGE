@@ -14,6 +14,7 @@ type DesktopHeaderProps = {
   isAuthenticated: boolean;
   isClient: boolean;
   canCreateListing: boolean;
+  isAdminSupport: boolean;
   cartCount: number;
   cartCountLabel: string;
   query: string;
@@ -29,6 +30,7 @@ function DesktopHeader({
   isAuthenticated,
   isClient,
   canCreateListing,
+  isAdminSupport,
   cartCount,
   cartCountLabel,
   query,
@@ -71,6 +73,7 @@ function DesktopHeader({
           <DesktopActions
             isClient={isClient}
             canCreateListing={canCreateListing}
+            isAdminSupport={isAdminSupport}
             cartCount={cartCount}
             cartCountLabel={cartCountLabel}
             onOpenListingModal={onOpenListingModal}

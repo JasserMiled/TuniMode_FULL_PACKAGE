@@ -19,6 +19,7 @@ type MobileHeaderProps = {
   isAuthenticated: boolean;
   isClient: boolean;
   canCreateListing: boolean;
+  isAdminSupport: boolean;
   cartCount: number;
   cartCountLabel: string;
   query: string;
@@ -34,6 +35,7 @@ function MobileHeader({
   isAuthenticated,
   isClient,
   canCreateListing,
+  isAdminSupport,
   cartCount,
   cartCountLabel,
   query,
@@ -64,6 +66,7 @@ function MobileHeader({
             isAuthenticated={isAuthenticated}
             isClient={isClient}
             canCreateListing={canCreateListing}
+            isAdminSupport={isAdminSupport}
             cartCount={cartCount}
             cartCountLabel={cartCountLabel}
             onOpenUserDrawer={onOpenUserDrawer}
