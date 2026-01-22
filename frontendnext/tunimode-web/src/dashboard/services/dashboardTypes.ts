@@ -37,6 +37,8 @@ export type DashboardStats = {
   };
   orders: {
     total: number;
+    delivery: number;
+    pickup: number;
     byStatus: Record<string, number>;
     buckets: DashboardOrdersBucket[];
     period: DashboardPeriod;
@@ -69,6 +71,8 @@ export const createEmptyDashboardStats = (
   },
   orders: {
     total: 0,
+    delivery: 0,
+    pickup: 0,
     byStatus: {},
     buckets: [],
     period,
