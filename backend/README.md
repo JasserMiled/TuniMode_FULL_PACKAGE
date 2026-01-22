@@ -2,6 +2,11 @@
 
 Backend Node.js/Express + PostgreSQL pour la marketplace TuniMode.
 
+## Stack (support/admin panel)
+
+- Backend: Node.js + Express + PostgreSQL (pg)
+- Frontend: Next.js (React)
+
 ## Installation
 
 npm install
@@ -29,3 +34,13 @@ psql -d tunimode -f sql/create_reviews_table.sql
 npm run dev
 
 API sur http://localhost:8080 (configurable via PORT)
+
+## Support/Admin panel API (Gestion)
+
+Endpoints sécurisés pour l’exploration de tables (whitelist, colonnes sensibles cachées) :
+
+- `GET /api/admin/support/metadata` : retourne les tables/colonnes autorisées (issu de `information_schema`).
+- `GET /api/admin/support/data` : données paginées + tri + recherche (pas de `SELECT *`).
+
+Le contrôle d’accès repose sur les rôles définis dans `src/config/supportPanel.js` et les
+colonnes sensibles sont filtrées avant tout accès aux données.

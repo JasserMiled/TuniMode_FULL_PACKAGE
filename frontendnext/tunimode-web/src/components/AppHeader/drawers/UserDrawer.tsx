@@ -8,6 +8,7 @@ import Drawer from "@/src/components/Drawer";
 import type { User } from "@/src/models/User";
 import {
   MdBarChart,
+  MdManageAccounts,
   MdDashboard,
   MdFavorite,
   MdListAlt,
@@ -24,6 +25,7 @@ type UserDrawerProps = {
   user: User;
   canCreateListing: boolean;
   canAccessAdminDashboard: boolean;
+  canAccessSupportPanel: boolean;
 };
 
 function UserDrawer({
@@ -33,6 +35,7 @@ function UserDrawer({
   user,
   canCreateListing,
   canAccessAdminDashboard,
+  canAccessSupportPanel,
 }: UserDrawerProps) {
   if (!user) return null;
 
@@ -71,6 +74,19 @@ function UserDrawer({
               >
                 <MdDashboard className="text-xl" />
                 Tableau de bord
+              </Link>
+            </li>
+          )}
+
+          {canAccessSupportPanel && (
+            <li>
+              <Link
+                href="/dashboard/gestion"
+                onClick={onClose}
+                className="flex items-center gap-3 px-4 py-3 hover:bg-neutral-100"
+              >
+                <MdManageAccounts className="text-xl" />
+                Gestion
               </Link>
             </li>
           )}
