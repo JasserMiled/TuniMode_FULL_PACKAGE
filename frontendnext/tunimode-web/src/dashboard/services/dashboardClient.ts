@@ -24,6 +24,8 @@ const normalizeStats = (
     },
     orders: {
       total: payload.orders?.total ?? fallback.orders.total,
+      delivery: payload.orders?.delivery ?? fallback.orders.delivery,
+      pickup: payload.orders?.pickup ?? fallback.orders.pickup,
       byStatus: payload.orders?.byStatus ?? fallback.orders.byStatus,
       buckets: payload.orders?.buckets ?? fallback.orders.buckets,
       period: payload.orders?.period ?? fallback.orders.period,
