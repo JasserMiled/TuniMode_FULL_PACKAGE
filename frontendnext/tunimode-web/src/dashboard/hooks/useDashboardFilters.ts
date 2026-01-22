@@ -12,6 +12,7 @@ export const useDashboardFilters = () => {
       { key: "day" as const, label: "Par jour" },
       { key: "month" as const, label: "Par mois" },
       { key: "year" as const, label: "Par année" },
+      { key: "all" as const, label: "Toute la période" },
     ],
     []
   );
