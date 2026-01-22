@@ -77,6 +77,11 @@ export default function RevenueTab({
             description="Somme totale des commandes retournées"
           />
           <StatCard
+            label="Commissions totales"
+            value={formatCurrency(data.totalCommission)}
+            description="Total des frais de protection et plateforme"
+          />
+          <StatCard
             label="Livraison payée"
             value={formatCurrency(data.deliveryPaidTotal)}
             description="Total payé par les clients pour la livraison"

@@ -17,14 +17,15 @@ model User {
 }
 
 model Seller {
-  id                   Int      @id @default(autoincrement())
-  userId               Int      @unique @map("user_id")
-  shopName             String?  @map("shop_name")
-  shippingPrice        Decimal  @default(0) @map("shipping_price")
+  id                    Int      @id @default(autoincrement())
+  userId                Int      @unique @map("user_id")
+  shopName              String?  @map("shop_name")
+  shippingPrice         Decimal  @default(0) @map("shipping_price")
   freeShippingThreshold Decimal? @map("free_shipping_threshold")
-  deliveryAvailable    Boolean? @map("delivery_available")
+  deliveryAvailable     Boolean? @map("delivery_available")
   pickupOnSite          Boolean? @map("pickup_on_site")
-  user                 User     @relation("SellerUser", fields: [userId], references: [id])
+  totalRevenue          Decimal  @default(0) @map("total_revenue")
+  user                  User     @relation("SellerUser", fields: [userId], references: [id])
 
   @@map("sellers")
 }
@@ -85,25 +86,28 @@ model Order {
 }
 
 model SellerOrder {
-  id              Int         @id @default(autoincrement())
-  orderId         Int         @map("order_id")
-  sellerUserId    Int         @map("seller_user_id")
-  reference       String?
-  offerId         Int?        @map("offer_id")
-  orderType       String      @default("STANDARD_ORDER") @map("order_type")
-  shippingPrice   Decimal     @default(0) @map("shipping_price")
-  subtotalProducts Decimal    @map("subtotal_products")
-  totalAmount     Decimal     @map("total_amount")
-  status          String      @default("pending")
-  receptionMode   String      @default("retrait") @map("reception_mode")
-  shippingAddress String?     @map("shipping_address")
-  phone           String?
-  createdAt       DateTime    @default(now()) @map("created_at")
-  updatedAt       DateTime    @default(now()) @map("updated_at")
-  order           Order       @relation(fields: [orderId], references: [id])
-  seller          User        @relation("SellerOrderSeller", fields: [sellerUserId], references: [id])
-  offer           Offer?      @relation(fields: [offerId], references: [id])
-  items           OrderItem[]
+  id                   Int         @id @default(autoincrement())
+  orderId              Int         @map("order_id")
+  sellerUserId         Int         @map("seller_user_id")
+  reference            String?
+  offerId              Int?        @map("offer_id")
+  orderType            String      @default("STANDARD_ORDER") @map("order_type")
+  shippingPrice        Decimal     @default(0) @map("shipping_price")
+  subtotalProducts     Decimal     @map("subtotal_products")
+  totalAmount          Decimal     @map("total_amount")
+  sellerProtectionFee  Decimal     @default(0) @map("seller_protection_fee")
+  platformFee          Decimal     @default(0) @map("platform_fee")
+  sellerNetAmount      Decimal     @default(0) @map("seller_net_amount")
+  status               String      @default("pending")
+  receptionMode        String      @default("retrait") @map("reception_mode")
+  shippingAddress      String?     @map("shipping_address")
+  phone                String?
+  createdAt            DateTime    @default(now()) @map("created_at")
+  updatedAt            DateTime    @default(now()) @map("updated_at")
+  order                Order       @relation(fields: [orderId], references: [id])
+  seller               User        @relation("SellerOrderSeller", fields: [sellerUserId], references: [id])
+  offer                Offer?      @relation(fields: [offerId], references: [id])
+  items                OrderItem[]
 
   @@map("seller_orders")
 }

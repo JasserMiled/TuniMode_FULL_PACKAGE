@@ -37,6 +37,8 @@ const normalizeStats = (
       returnedTotal: payload.revenue?.returnedTotal ?? fallback.revenue.returnedTotal,
       deliveryPaidTotal:
         payload.revenue?.deliveryPaidTotal ?? fallback.revenue.deliveryPaidTotal,
+      totalCommission:
+        payload.revenue?.totalCommission ?? fallback.revenue.totalCommission,
       buckets: payload.revenue?.buckets ?? fallback.revenue.buckets,
       period: payload.revenue?.period ?? fallback.revenue.period,
     },
