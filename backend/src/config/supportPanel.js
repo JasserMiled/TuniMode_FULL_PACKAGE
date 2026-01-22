@@ -19,6 +19,7 @@ const supportPanelConfig = {
   tables: {
     users: {
       label: "Utilisateurs",
+      primaryKey: "id",
       columns: [
         "id",
         "email",
@@ -41,9 +42,11 @@ const supportPanelConfig = {
       searchableColumns: ["email", "first_name", "last_name", "phone"],
       sortableColumns: ["id", "email", "role", "created_at", "updated_at"],
       sensitiveColumns: ["password_hash", "address"],
+      editableColumns: ["email", "first_name", "last_name", "phone", "role", "is_blocked"],
     },
     listings: {
       label: "Annonces",
+      primaryKey: "id",
       columns: [
         "id",
         "seller_id",
@@ -61,9 +64,19 @@ const supportPanelConfig = {
       searchableColumns: ["title", "description", "city"],
       sortableColumns: ["id", "price", "status", "created_at", "updated_at"],
       sensitiveColumns: [],
+      editableColumns: [
+        "title",
+        "price",
+        "gender",
+        "condition",
+        "category_id",
+        "city",
+        "status",
+      ],
     },
     orders: {
       label: "Commandes",
+      primaryKey: "id",
       columns: [
         "id",
         "buyer_id",
@@ -89,6 +102,7 @@ const supportPanelConfig = {
       searchableColumns: ["listing_title", "reference"],
       sortableColumns: ["id", "total_amount", "status", "created_at", "updated_at"],
       sensitiveColumns: ["shipping_address", "phone"],
+      editableColumns: ["status", "total_amount", "order_type", "reception_mode"],
     },
   },
 };
