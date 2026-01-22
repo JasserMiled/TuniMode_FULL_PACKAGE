@@ -81,6 +81,7 @@ CREATE TABLE sellers (
     pickup_on_site BOOLEAN,
     payment_in_person BOOLEAN NOT NULL DEFAULT TRUE,
     payment_online BOOLEAN NOT NULL DEFAULT FALSE,
+    commission_paid BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );

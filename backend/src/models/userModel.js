@@ -26,6 +26,7 @@ const accountCte = `
       s.pickup_on_site,
       s.payment_in_person,
       s.payment_online,
+      s.commission_paid,
       c.id AS client_id,
       c.profile_name
     FROM users u
@@ -56,6 +57,7 @@ const baseUserFields = [
   "a.pickup_on_site",
   "a.payment_in_person",
   "a.payment_online",
+  "a.commission_paid",
   "a.profile_name",
 ].join(", ");
 
