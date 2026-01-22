@@ -5,6 +5,40 @@ const { authRequired, requireRole } = require("../middleware/auth");
 
 const router = express.Router();
 
+const getPeriodSettings = (period) => {
+  const normalized = ["day", "month", "year", "all"].includes(period) ? period : "month";
+
+  if (normalized === "day") {
+    return {
+      normalized,
+      labelExpr: "to_char(date_trunc('day', created_at), 'YYYY-MM-DD')",
+      interval: "INTERVAL '30 days'",
+    };
+  }
+
+  if (normalized === "year") {
+    return {
+      normalized,
+      labelExpr: "to_char(date_trunc('year', created_at), 'YYYY')",
+      interval: "INTERVAL '5 years'",
+    };
+  }
+
+  if (normalized === "all") {
+    return {
+      normalized,
+      labelExpr: "to_char(date_trunc('month', created_at), 'YYYY-MM')",
+      interval: null,
+    };
+  }
+
+  return {
+    normalized: "month",
+    labelExpr: "to_char(date_trunc('month', created_at), 'YYYY-MM')",
+    interval: "INTERVAL '12 months'",
+  };
+};
+
 const accountCte = `
   WITH accounts AS (
     SELECT
@@ -28,6 +62,223 @@ const accountCte = `
 `;
 
 router.use(authRequired, requireRole("admin"));
+
+router.get("/dashboard", async (req, res) => {
+  const { period: rawPeriod = "month" } = req.query;
+  const { normalized: period, labelExpr, interval } = getPeriodSettings(
+    String(rawPeriod).toLowerCase()
+  );
+  const listingDateFilter = interval ? `AND l.created_at >= NOW() - ${interval}` : "";
+  const ordersDateFilter = interval ? `AND so.created_at >= NOW() - ${interval}` : "";
+  const accountsDateFilter = interval ? `AND u.created_at >= NOW() - ${interval}` : "";
+
+  try {
+    const [
+      listingsTotalsRes,
+      listingsBucketsRes,
+      ordersTotalsRes,
+      ordersByStatusRes,
+      ordersBucketsRes,
+      revenueTotalRes,
+      revenueBucketsRes,
+      accountsTotalsRes,
+      accountsBucketsRes,
+    ] = await Promise.all([
+      db.query(
+        `
+        SELECT
+          COUNT(*)::INT AS total,
+          COUNT(*) FILTER (WHERE l.status = 'active')::INT AS active,
+          COUNT(*) FILTER (WHERE l.status = 'deleted')::INT AS deleted
+        FROM listings l
+        WHERE 1=1
+        ${listingDateFilter}
+        `
+      ),
+      db.query(
+        `
+        SELECT
+          ${labelExpr} AS label,
+          COUNT(*)::INT AS total,
+          COUNT(*) FILTER (WHERE l.status = 'active')::INT AS active,
+          COUNT(*) FILTER (WHERE l.status = 'deleted')::INT AS deleted
+        FROM listings l
+        WHERE 1=1
+        ${listingDateFilter}
+        GROUP BY label
+        ORDER BY label ASC
+        `
+      ),
+      db.query(
+        `
+        SELECT COUNT(*)::INT AS total
+        FROM seller_orders so
+        WHERE 1=1
+        ${ordersDateFilter}
+        `
+      ),
+      db.query(
+        `
+        SELECT so.status, COUNT(*)::INT AS count
+        FROM seller_orders so
+        WHERE 1=1
+        ${ordersDateFilter}
+        GROUP BY so.status
+        `
+      ),
+      db.query(
+        `
+        SELECT
+          ${labelExpr.replace("created_at", "so.created_at")} AS label,
+          so.status,
+          COUNT(*)::INT AS count
+        FROM seller_orders so
+        WHERE 1=1
+        ${ordersDateFilter}
+        GROUP BY label, so.status
+        ORDER BY label ASC
+        `
+      ),
+      db.query(
+        `
+        SELECT COALESCE(SUM(so.total_amount), 0)::FLOAT AS total
+        FROM seller_orders so
+        WHERE 1=1
+        ${ordersDateFilter}
+        `
+      ),
+      db.query(
+        `
+        SELECT
+          ${labelExpr.replace("created_at", "so.created_at")} AS label,
+          COALESCE(SUM(so.total_amount), 0)::FLOAT AS total
+        FROM seller_orders so
+        WHERE 1=1
+        ${ordersDateFilter}
+        GROUP BY label
+        ORDER BY label ASC
+        `
+      ),
+      db.query(
+        `
+        SELECT
+          COUNT(*)::INT AS total,
+          COUNT(*) FILTER (WHERE u.role = 'seller')::INT AS sellers,
+          COUNT(*) FILTER (WHERE u.role = 'client')::INT AS buyers
+        FROM users u
+        WHERE 1=1
+        ${accountsDateFilter}
+        `
+      ),
+      db.query(
+        `
+        SELECT
+          ${labelExpr.replace("created_at", "u.created_at")} AS label,
+          u.role,
+          COUNT(*)::INT AS count
+        FROM users u
+        WHERE 1=1
+        ${accountsDateFilter}
+        GROUP BY label, u.role
+        ORDER BY label ASC
+        `
+      ),
+    ]);
+
+    const listingsTotals = listingsTotalsRes.rows[0] || {
+      total: 0,
+      active: 0,
+      deleted: 0,
+    };
+
+    const listingsBuckets = listingsBucketsRes.rows.map((row) => ({
+      label: row.label,
+      total: Number(row.total) || 0,
+      active: Number(row.active) || 0,
+      deleted: Number(row.deleted) || 0,
+    }));
+
+    const ordersByStatus = ordersByStatusRes.rows.reduce((acc, row) => {
+      if (row.status) {
+        acc[row.status] = Number(row.count) || 0;
+      }
+      return acc;
+    }, {});
+
+    const ordersBucketsMap = new Map();
+    for (const row of ordersBucketsRes.rows) {
+      if (!ordersBucketsMap.has(row.label)) {
+        ordersBucketsMap.set(row.label, { label: row.label, total: 0, counts: {} });
+      }
+      const bucket = ordersBucketsMap.get(row.label);
+      bucket.counts[row.status] = Number(row.count) || 0;
+      bucket.total += Number(row.count) || 0;
+    }
+
+    const revenueTotal = Number(revenueTotalRes.rows[0]?.total) || 0;
+    const revenueBuckets = revenueBucketsRes.rows.map((row) => ({
+      label: row.label,
+      total: Number(row.total) || 0,
+    }));
+
+    const accountsTotals = accountsTotalsRes.rows[0] || {
+      total: 0,
+      sellers: 0,
+      buyers: 0,
+    };
+
+    const accountsBucketsMap = new Map();
+    for (const row of accountsBucketsRes.rows) {
+      if (!accountsBucketsMap.has(row.label)) {
+        accountsBucketsMap.set(row.label, {
+          label: row.label,
+          total: 0,
+          sellers: 0,
+          buyers: 0,
+        });
+      }
+      const bucket = accountsBucketsMap.get(row.label);
+      const count = Number(row.count) || 0;
+      if (row.role === "seller") {
+        bucket.sellers += count;
+      } else if (row.role === "client") {
+        bucket.buyers += count;
+      }
+      bucket.total += count;
+    }
+
+    res.json({
+      listings: {
+        total: Number(listingsTotals.total) || 0,
+        active: Number(listingsTotals.active) || 0,
+        deleted: Number(listingsTotals.deleted) || 0,
+        buckets: listingsBuckets,
+        period,
+      },
+      orders: {
+        total: Number(ordersTotalsRes.rows[0]?.total) || 0,
+        byStatus: ordersByStatus,
+        buckets: Array.from(ordersBucketsMap.values()),
+        period,
+      },
+      revenue: {
+        total: revenueTotal,
+        buckets: revenueBuckets,
+        period,
+      },
+      accounts: {
+        total: Number(accountsTotals.total) || 0,
+        sellers: Number(accountsTotals.sellers) || 0,
+        buyers: Number(accountsTotals.buyers) || 0,
+        buckets: Array.from(accountsBucketsMap.values()),
+        period,
+      },
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Erreur serveur" });
+  }
+});
 
 router.get("/users", async (req, res) => {
   try {
