@@ -45,6 +45,9 @@ export type DashboardStats = {
   };
   revenue: {
     total: number;
+    completedTotal: number;
+    returnedTotal: number;
+    deliveryPaidTotal: number;
     buckets: DashboardRevenueBucket[];
     period: DashboardPeriod;
   };
@@ -79,6 +82,9 @@ export const createEmptyDashboardStats = (
   },
   revenue: {
     total: 0,
+    completedTotal: 0,
+    returnedTotal: 0,
+    deliveryPaidTotal: 0,
     buckets: [],
     period,
   },

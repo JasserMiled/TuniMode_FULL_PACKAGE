@@ -60,11 +60,26 @@ export default function RevenueTab({
             Total des revenus enregistrés.
           </p>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <StatCard
             label="Revenu cumulé"
             value={formatCurrency(data.total)}
             description="Somme de toutes les commandes"
+          />
+          <StatCard
+            label="Commandes terminées"
+            value={formatCurrency(data.completedTotal)}
+            description="Somme totale des commandes complétées"
+          />
+          <StatCard
+            label="Commandes retournées"
+            value={formatCurrency(data.returnedTotal)}
+            description="Somme totale des commandes retournées"
+          />
+          <StatCard
+            label="Livraison payée"
+            value={formatCurrency(data.deliveryPaidTotal)}
+            description="Total payé par les clients pour la livraison"
           />
           <StatCard
             label="Période active"
