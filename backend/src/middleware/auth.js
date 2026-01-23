@@ -1,17 +1,21 @@
 // src/middleware/auth.js
 const userModel = require("../models/userModel");
 
+const normalizeRole = (role) => String(role || "").toLowerCase();
+
 function authRequired(req, res, next) {
   if (!req.session || !req.session.user) {
     return res.status(401).json({ message: "Authentification requise" });
   }
 
   const allowedRoles = ["seller", "client", "admin", "support", "superadmin", "finance", "readonly"];
-  if (!allowedRoles.includes(req.session.user.role)) {
+  const normalizedRole = normalizeRole(req.session.user.role);
+  if (!allowedRoles.includes(normalizedRole)) {
     return res.status(403).json({ message: "Accès refusé" });
   }
 
-  req.user = req.session.user;
+  req.user = { ...req.session.user, role: normalizedRole };
+  req.session.user.role = normalizedRole;
   next();
 }
 
@@ -19,9 +23,11 @@ function requireRole(...roles) {
   // Wrap authorization logic so individual routes can easily restrict access
   // to the roles they need without duplicating checks.
   return (req, res, next) => {
-    if (!req.user || !roles.includes(req.user.role)) {
+    const normalizedRole = normalizeRole(req.user?.role);
+    if (!req.user || !roles.includes(normalizedRole)) {
       return res.status(403).json({ message: "Accès refusé" });
     }
+    req.user.role = normalizedRole;
     next();
   };
 }
