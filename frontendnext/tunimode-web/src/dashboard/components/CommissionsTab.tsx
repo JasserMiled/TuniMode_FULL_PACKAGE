@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import DashboardEmptyState from "./DashboardEmptyState";
@@ -36,6 +36,8 @@ export default function CommissionsTab() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [sellerFilter, setSellerFilter] = useState("");
   const [selectedSeller, setSelectedSeller] = useState<number | null>(null);
+  const [selectedYear, setSelectedYear] = useState<number | null>(null);
+  const currentYear = new Date().getFullYear();
 
   const commissionsQuery = useQuery({
     queryKey: ["admin-commissions", monthFilter, statusFilter, sellerFilter],
@@ -88,6 +90,29 @@ export default function CommissionsTab() {
       .sort((a, b) => b[0] - a[0])
       .map(([year, total]) => ({ year, total }));
   }, [rows]);
+
+  useEffect(() => {
+    if (yearlyTotals.length === 0) {
+      setSelectedYear(null);
+      return;
+    }
+
+    setSelectedYear((previous) => {
+      if (previous && yearlyTotals.some((item) => item.year === previous)) {
+        return previous;
+      }
+
+      if (yearlyTotals.some((item) => item.year === currentYear)) {
+        return currentYear;
+      }
+
+      return yearlyTotals[0].year;
+    });
+  }, [currentYear, yearlyTotals]);
+
+  const selectedYearTotal = yearlyTotals.find(
+    (item) => item.year === selectedYear
+  );
 
   const detailRows = detailQuery.data?.commissions ?? [];
   const detailTotals = useMemo(() => {
@@ -168,24 +193,45 @@ export default function CommissionsTab() {
           />
         </div>
         <div className="border-t border-neutral-100 pt-4">
-          <h3 className="text-sm font-semibold text-neutral-700">
-            Commissions par année
-          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-sm font-semibold text-neutral-700">
+              Commissions par année
+            </h3>
+            {yearlyTotals.length > 0 && (
+              <label className="flex items-center gap-2 text-xs text-neutral-500">
+                Année
+                <select
+                  value={selectedYear ?? ""}
+                  onChange={(event) =>
+                    setSelectedYear(
+                      event.target.value ? Number(event.target.value) : null
+                    )
+                  }
+                  className="px-2 py-1 border rounded-md text-sm text-neutral-700"
+                >
+                  {yearlyTotals.map((item) => (
+                    <option key={item.year} value={item.year}>
+                      {item.year}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
           {yearlyTotals.length === 0 ? (
             <p className="text-sm text-neutral-500 mt-2">
               Aucune commission annuelle disponible.
             </p>
           ) : (
-            <div className="grid gap-3 mt-3 sm:grid-cols-2 lg:grid-cols-4">
-              {yearlyTotals.map((item) => (
+            selectedYearTotal && (
+              <div className="grid gap-3 mt-3 sm:grid-cols-2 lg:grid-cols-4">
                 <StatCard
-                  key={item.year}
-                  label={String(item.year)}
-                  value={formatCurrency(item.total)}
+                  label={String(selectedYearTotal.year)}
+                  value={formatCurrency(selectedYearTotal.total)}
                   description="Total annuel"
                 />
-              ))}
-            </div>
+              </div>
+            )
           )}
         </div>
       </div>
