@@ -61,7 +61,10 @@ const accountCte = `
   )
 `;
 
-router.use(authRequired, requireRole("admin"));
+router.use(
+  authRequired,
+  requireRole("admin", "support", "superadmin", "finance", "readonly")
+);
 
 router.get("/dashboard", async (req, res) => {
   const { period: rawPeriod = "month" } = req.query;
