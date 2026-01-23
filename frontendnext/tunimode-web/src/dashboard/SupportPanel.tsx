@@ -18,6 +18,20 @@ const formatCellValue = (value: unknown) => {
   return String(value);
 };
 
+const coerceEditableValue = (
+  value: unknown
+): string | number | boolean | null => {
+  if (value === null || value === undefined) return null;
+  if (
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean"
+  ) {
+    return value;
+  }
+  return JSON.stringify(value);
+};
+
 const canAccessGestion = (role?: string | null) => {
   const normalized = role?.toLowerCase();
   return normalized === "admin" || normalized === "support" || normalized === "superadmin";
@@ -428,7 +442,8 @@ export default function SupportPanel() {
                         const isEditable = editableColumns.has(column);
                         const isSaving = savingCells[cellKey];
                         const pendingValue = editingValues[cellKey];
-                        const currentValue = pendingValue ?? row[column];
+                        const currentValue =
+                          pendingValue ?? coerceEditableValue(row[column]);
 
                         if (isEditable) {
                           if (isBooleanType(columnMeta?.dataType)) {
@@ -470,7 +485,11 @@ export default function SupportPanel() {
                               <input
                                 type={inputType}
                                 step={step}
-                                value={currentValue ?? ""}
+                                value={
+                                  typeof currentValue === "boolean"
+                                    ? String(currentValue)
+                                    : currentValue ?? ""
+                                }
                                 disabled={isSaving}
                                 inputMode={
                                   isIntegerType(columnMeta?.dataType)

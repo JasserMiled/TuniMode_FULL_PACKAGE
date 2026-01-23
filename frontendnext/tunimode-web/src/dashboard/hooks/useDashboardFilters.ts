@@ -1,7 +1,12 @@
 import { useMemo, useState } from "react";
 import { DashboardPeriod } from "../services/dashboardTypes";
 
-export type DashboardTabKey = "listings" | "orders" | "revenue" | "accounts";
+export type DashboardTabKey =
+  | "listings"
+  | "orders"
+  | "revenue"
+  | "commissions"
+  | "accounts";
 
 export const useDashboardFilters = () => {
   const [activeTab, setActiveTab] = useState<DashboardTabKey>("listings");
