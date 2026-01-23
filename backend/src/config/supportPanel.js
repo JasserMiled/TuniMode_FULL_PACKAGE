@@ -43,6 +43,11 @@ const supportPanelConfig = {
       sortableColumns: ["id", "email", "role", "created_at", "updated_at"],
       sensitiveColumns: ["password_hash", "address"],
       editableColumns: ["email", "first_name", "last_name", "phone", "role", "is_blocked"],
+      editableColumnsByRole: {
+        admin: ["email", "first_name", "last_name", "phone", "role", "is_blocked"],
+        superadmin: ["email", "first_name", "last_name", "phone", "role", "is_blocked"],
+        support: ["email", "first_name", "last_name", "phone", "is_blocked"],
+      },
     },
     listings: {
       label: "Annonces",
