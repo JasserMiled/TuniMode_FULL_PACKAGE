@@ -9,11 +9,22 @@ const formatEuro = (value: number) =>
     currency: "EUR",
   }).format(value);
 
-const formatMonth = (value: string) =>
-  new Intl.DateTimeFormat("fr-FR", {
+const formatMonth = (value: string) => {
+  const [year, month] = value.split("-").map(Number);
+
+  if (!year || !month || month < 1 || month > 12) {
+    console.warn("Invalid commissionMonth:", value);
+    return value;
+  }
+
+  const date = new Date(Date.UTC(year, month - 1, 1));
+
+  return new Intl.DateTimeFormat("fr-FR", {
     month: "long",
     year: "numeric",
-  }).format(new Date(`${value}T00:00:00Z`));
+  }).format(date);
+};
+
 
 const statusStyles: Record<string, string> = {
   paid: "bg-emerald-100 text-emerald-700",
