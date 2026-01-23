@@ -18,11 +18,12 @@ const getAllowedTablesForRole = (role) => {
 };
 
 const getTableConfig = (table) => supportPanelConfig.tables[table] ?? null;
-const normalizeEditableColumns = (tableConfig, filteredColumns) => {
+const normalizeEditableColumns = (tableConfig, filteredColumns, role) => {
   const allowedColumns = new Set(filteredColumns.map((column) => column.name));
-  const editable = (tableConfig.editableColumns ?? []).filter((column) =>
-    allowedColumns.has(column)
-  );
+  const normalizedRole = normalizeRole(role);
+  const roleEditable =
+    tableConfig.editableColumnsByRole?.[normalizedRole] ?? tableConfig.editableColumns ?? [];
+  const editable = roleEditable.filter((column) => allowedColumns.has(column));
 
   return editable;
 };
@@ -181,7 +182,11 @@ router.get("/metadata", async (req, res) => {
         primaryKey: tableConfig.primaryKey ?? "id",
         columns: filteredColumns,
         defaultColumns: normalizeColumnSelection([], tableConfig, filteredColumns),
-        editableColumns: normalizeEditableColumns(tableConfig, filteredColumns),
+        editableColumns: normalizeEditableColumns(
+          tableConfig,
+          filteredColumns,
+          req.user?.role
+        ),
       });
     }
 
@@ -326,7 +331,7 @@ router.patch("/update", async (req, res) => {
 
     const availableColumns = await fetchTableColumns(table);
     const filteredColumns = filterColumns(tableConfig, availableColumns);
-    const editableColumns = normalizeEditableColumns(tableConfig, filteredColumns);
+    const editableColumns = normalizeEditableColumns(tableConfig, filteredColumns, role);
     if (!editableColumns.includes(column)) {
       return res.status(403).json({ message: "Colonne non modifiable" });
     }
