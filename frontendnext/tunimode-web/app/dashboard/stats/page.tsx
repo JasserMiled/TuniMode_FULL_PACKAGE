@@ -35,6 +35,7 @@ export default function Page() {
     { key: "day", label: "Par jour" },
     { key: "month", label: "Par mois" },
     { key: "year", label: "Par année" },
+    { key: "all", label: "Toute la période" },
   ];
 
   const statsQuery = useQuery({
