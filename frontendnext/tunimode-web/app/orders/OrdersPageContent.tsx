@@ -33,6 +33,7 @@ export default function OrdersPageContent() {
   const searchParams = useSearchParams();
 
   const tabParam = searchParams.get("tab");
+  const statusParam = searchParams.get("status");
   const [activeSection, setActiveSection] = useState<"orders" | "offers">(
     tabParam === "offers" ? "offers" : "orders"
   );
@@ -147,6 +148,15 @@ const [counterValues, setCounterValues] = useState<Record<number, string>>({});
   useEffect(() => {
     setActiveSection(tabParam === "offers" ? "offers" : "orders");
   }, [tabParam]);
+
+  useEffect(() => {
+    if (!statusParam) return;
+    if (isSellerView) {
+      setSellerStatusFilter(statusParam);
+    } else {
+      setClientStatusFilter(statusParam);
+    }
+  }, [statusParam, isSellerView, setSellerStatusFilter, setClientStatusFilter]);
 
   /* ---------------- UI ---------------- */
 

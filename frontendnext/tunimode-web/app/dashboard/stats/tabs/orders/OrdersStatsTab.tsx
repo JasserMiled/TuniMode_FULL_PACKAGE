@@ -1,6 +1,7 @@
 "use client";
 
 import EmptyState from "../../components/EmptyState";
+import { useRouter } from "next/navigation";
 import {
   STATUS_COLORS,
   formatStatus,
@@ -31,6 +32,7 @@ type Props = {
 };
 
 export default function OrdersStatsTab({ buckets, period }: Props) {
+  const router = useRouter();
   const normalizedBuckets = normalizeOrdersBuckets(buckets, period);
 
   if (normalizedBuckets.length === 0) {
@@ -55,6 +57,12 @@ export default function OrdersStatsTab({ buckets, period }: Props) {
     return formatStatus(name);
   };
 
+  const handleStatusClick = (status: string) => {
+    const params = new URLSearchParams();
+    params.set("status", status);
+    router.push(`/orders?${params.toString()}`);
+  };
+
   return (
     <div className="space-y-6">
       <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-sm space-y-4">
@@ -71,9 +79,11 @@ export default function OrdersStatsTab({ buckets, period }: Props) {
         {allStatusKeys.length > 0 && (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {allStatusKeys.map((status) => (
-              <div
+              <button
                 key={status}
-                className="rounded-lg border border-neutral-200 bg-neutral-50 p-3"
+                type="button"
+                onClick={() => handleStatusClick(status)}
+                className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-left transition hover:border-neutral-300 hover:bg-neutral-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 cursor-pointer"
               >
                 <div className="flex items-center gap-2 text-sm text-neutral-600">
                   <span
@@ -88,7 +98,7 @@ export default function OrdersStatsTab({ buckets, period }: Props) {
                 <p className="text-lg font-semibold text-neutral-800">
                   {totalsByStatus[status] ?? 0}
                 </p>
-              </div>
+              </button>
             ))}
           </div>
         )}
