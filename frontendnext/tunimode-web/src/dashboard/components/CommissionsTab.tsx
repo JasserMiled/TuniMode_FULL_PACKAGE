@@ -75,6 +75,20 @@ export default function CommissionsTab() {
   const summary = commissionsQuery.data?.summary;
   const rows = commissionsQuery.data?.commissions ?? [];
 
+  const yearlyTotals = useMemo(() => {
+    const totals = new Map<number, number>();
+    rows.forEach((row) => {
+      const year = Number(row.commissionMonth?.split("-")[0]);
+      if (!Number.isFinite(year)) {
+        return;
+      }
+      totals.set(year, (totals.get(year) ?? 0) + row.totalCommission);
+    });
+    return Array.from(totals.entries())
+      .sort((a, b) => b[0] - a[0])
+      .map(([year, total]) => ({ year, total }));
+  }, [rows]);
+
   const detailRows = detailQuery.data?.commissions ?? [];
   const detailTotals = useMemo(() => {
     return {
@@ -152,6 +166,27 @@ export default function CommissionsTab() {
             }
             description="Date la plus récente"
           />
+        </div>
+        <div className="border-t border-neutral-100 pt-4">
+          <h3 className="text-sm font-semibold text-neutral-700">
+            Commissions par année
+          </h3>
+          {yearlyTotals.length === 0 ? (
+            <p className="text-sm text-neutral-500 mt-2">
+              Aucune commission annuelle disponible.
+            </p>
+          ) : (
+            <div className="grid gap-3 mt-3 sm:grid-cols-2 lg:grid-cols-4">
+              {yearlyTotals.map((item) => (
+                <StatCard
+                  key={item.year}
+                  label={String(item.year)}
+                  value={formatCurrency(item.total)}
+                  description="Total annuel"
+                />
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
