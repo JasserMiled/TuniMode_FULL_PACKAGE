@@ -55,6 +55,12 @@ export default function RevenueStatsTab({
   byListing,
   period,
 }: Props) {
+  const periodLabel = {
+    day: "la journée",
+    month: "le mois",
+    year: "l'année",
+    all: "toute la période",
+  }[period];
   const totalByListing = byListing.reduce((acc, item) => acc + item.total, 0);
   const normalizedBuckets = normalizeRevenueBuckets(buckets, period);
   const revenueSeries = normalizedBuckets.map((bucket) => ({
@@ -106,7 +112,7 @@ export default function RevenueStatsTab({
         <div>
           <h3 className="text-lg font-semibold">Évolution des revenus</h3>
           <p className="text-sm text-neutral-500">
-            Suivi des revenus sur la période sélectionnée.
+            Suivi des revenus sur {periodLabel}.
           </p>
         </div>
 

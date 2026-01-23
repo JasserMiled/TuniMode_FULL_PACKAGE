@@ -34,6 +34,12 @@ type Props = {
 export default function OrdersStatsTab({ buckets, period }: Props) {
   const router = useRouter();
   const normalizedBuckets = normalizeOrdersBuckets(buckets, period);
+  const periodLabel = {
+    day: "la journée",
+    month: "le mois",
+    year: "l'année",
+    all: "toute la période",
+  }[period];
 
   if (normalizedBuckets.length === 0) {
     return (
@@ -110,7 +116,7 @@ export default function OrdersStatsTab({ buckets, period }: Props) {
             Évolution des commandes
           </p>
           <p className="text-sm text-neutral-500">
-            Suivi des commandes créées, terminées et retournées sur la période.
+            Suivi des commandes créées, terminées et retournées sur {periodLabel}.
           </p>
         </div>
 
