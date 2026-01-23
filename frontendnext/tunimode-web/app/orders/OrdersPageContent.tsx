@@ -34,6 +34,8 @@ export default function OrdersPageContent() {
 
   const tabParam = searchParams.get("tab");
   const statusParam = searchParams.get("status");
+  const listingIdParam = searchParams.get("listingId");
+  const listingIdFilter = listingIdParam ? Number(listingIdParam) : null;
   const [activeSection, setActiveSection] = useState<"orders" | "offers">(
     tabParam === "offers" ? "offers" : "orders"
   );
@@ -85,13 +87,21 @@ const [counterValues, setCounterValues] = useState<Record<number, string>>({});
         sellerOrders.filter(
           (o) =>
             (!sellerStatusFilter || o.status === sellerStatusFilter) &&
+            (!listingIdFilter || o.listingId === listingIdFilter) &&
             matchesSearchTerm(sellerReferenceFilter, [
               o.sellerOrderReference ?? o.orderReference,
               o.listingReferenceCode,
             ])
         )
       ),
-    [sellerOrders, sellerStatusFilter, sellerReferenceFilter, matchesSearchTerm, sortOrders]
+    [
+      sellerOrders,
+      sellerStatusFilter,
+      sellerReferenceFilter,
+      listingIdFilter,
+      matchesSearchTerm,
+      sortOrders,
+    ]
   );
 
   const clientFiltered = useMemo(
@@ -100,6 +110,7 @@ const [counterValues, setCounterValues] = useState<Record<number, string>>({});
         clientOrders.filter(
           (o) =>
             (!clientStatusFilter || o.status === clientStatusFilter) &&
+            (!listingIdFilter || o.listingId === listingIdFilter) &&
             matchesSearchTerm(clientReferenceFilter, [
               o.orderReference,
               o.listingReferenceCode,
@@ -116,6 +127,7 @@ const [counterValues, setCounterValues] = useState<Record<number, string>>({});
       clientStatusFilter,
       clientReferenceFilter,
       clientSearchFilter,
+      listingIdFilter,
       matchesSearchTerm,
       sortOrders,
     ]
