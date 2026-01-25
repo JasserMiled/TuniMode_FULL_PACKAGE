@@ -13,22 +13,28 @@ import {
 import DashboardEmptyState from "./DashboardEmptyState";
 import PeriodFilter from "./PeriodFilter";
 import StatCard from "./StatCard";
+import TimeCarouselControls from "./TimeCarouselControls";
 import { DashboardPeriod, DashboardStats } from "../services/dashboardTypes";
 import { formatNumber } from "../utils/formatters";
 
 type ListingsTabProps = {
   data: DashboardStats["listings"];
   period: DashboardPeriod;
+  referenceDate: Date;
   periodOptions: { key: DashboardPeriod; label: string }[];
   onPeriodChange: (period: DashboardPeriod) => void;
+  onNavigate: (direction: "previous" | "next") => void;
 };
 
 export default function ListingsTab({
   data,
   period,
+  referenceDate,
   periodOptions,
   onPeriodChange,
+  onNavigate,
 }: ListingsTabProps) {
+  const summary = data.allTime ?? data;
   const chartData = data.buckets.map((bucket) => ({
     label: bucket.label,
     total: bucket.total,
@@ -56,38 +62,45 @@ export default function ListingsTab({
         <div>
           <p className="text-sm text-neutral-500">Total des annonces</p>
           <p className="text-2xl font-semibold text-neutral-800">
-            {formatNumber(data.total)}
+            {formatNumber(summary.total)}
           </p>
           <p className="text-sm text-neutral-500">
-            Inventaire global des annonces.
+            Inventaire global des annonces depuis le lancement.
           </p>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
           <StatCard
             label="Actives"
-            value={formatNumber(data.active)}
+            value={formatNumber(summary.active)}
             description="Annonces visibles"
           />
           <StatCard
             label="Supprimées"
-            value={formatNumber(data.deleted)}
+            value={formatNumber(summary.deleted)}
             description="Annonces retirées"
           />
           <StatCard
             label="Total"
-            value={formatNumber(data.total)}
+            value={formatNumber(summary.total)}
             description="Annonces cumulées"
           />
         </div>
       </div>
 
       <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-sm space-y-4">
-        <div>
-          <h3 className="text-lg font-semibold">Évolution des annonces</h3>
-          <p className="text-sm text-neutral-500">
-            Variation des annonces dans le temps.
-          </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-semibold">Évolution des annonces</h3>
+            <p className="text-sm text-neutral-500">
+              Variation des annonces dans le temps.
+            </p>
+          </div>
+          <TimeCarouselControls
+            period={period}
+            referenceDate={referenceDate}
+            onNavigate={onNavigate}
+          />
         </div>
 
         {chartData.length === 0 ? (

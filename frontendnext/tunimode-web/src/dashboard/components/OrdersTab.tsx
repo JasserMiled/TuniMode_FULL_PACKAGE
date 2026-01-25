@@ -15,6 +15,7 @@ import {
 import DashboardEmptyState from "./DashboardEmptyState";
 import PeriodFilter from "./PeriodFilter";
 import StatCard from "./StatCard";
+import TimeCarouselControls from "./TimeCarouselControls";
 import { DashboardPeriod, DashboardStats } from "../services/dashboardTypes";
 import { formatNumber } from "../utils/formatters";
 
@@ -47,17 +48,22 @@ const getBucketCount = (
 type OrdersTabProps = {
   data: DashboardStats["orders"];
   period: DashboardPeriod;
+  referenceDate: Date;
   periodOptions: { key: DashboardPeriod; label: string }[];
   onPeriodChange: (period: DashboardPeriod) => void;
+  onNavigate: (direction: "previous" | "next") => void;
 };
 
 export default function OrdersTab({
   data,
   period,
+  referenceDate,
   periodOptions,
   onPeriodChange,
+  onNavigate,
 }: OrdersTabProps) {
-  const statusKeys = Object.keys(data.byStatus ?? {});
+  const summary = data.allTime ?? data;
+  const statusKeys = Object.keys(summary.byStatus ?? {});
 
   const chartData = data.buckets.map((bucket) => ({
     label: bucket.label,
@@ -99,21 +105,21 @@ export default function OrdersTab({
           <div>
             <p className="text-sm text-neutral-500">Total des commandes</p>
             <p className="text-2xl font-semibold text-neutral-800">
-              {formatNumber(data.total)}
+              {formatNumber(summary.total)}
             </p>
             <p className="text-sm text-neutral-500">
-              Toutes les commandes enregistrées sur la période.
+              Toutes les commandes enregistrées depuis le lancement.
             </p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <StatCard
               label="Commandes en livraison"
-              value={formatNumber(data.delivery)}
+              value={formatNumber(summary.delivery)}
               description="Livraison"
             />
             <StatCard
               label="Commandes en retrait"
-              value={formatNumber(data.pickup)}
+              value={formatNumber(summary.pickup)}
               description="Retrait sur place"
             />
           </div>
@@ -143,7 +149,7 @@ export default function OrdersTab({
                 <span>{formatStatusLabel(status)}</span>
               </div>
               <p className="text-lg font-semibold text-neutral-800">
-                {formatNumber(data.byStatus[status] ?? 0)}
+                {formatNumber(summary.byStatus?.[status] ?? 0)}
               </p>
             </div>
           ))}
@@ -151,6 +157,14 @@ export default function OrdersTab({
       </div>
 
       <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-sm space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-lg font-semibold">Répartition par statut</h3>
+          <TimeCarouselControls
+            period={period}
+            referenceDate={referenceDate}
+            onNavigate={onNavigate}
+          />
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
           <div className="flex flex-wrap gap-4">
             {statusKeys.map((status) => (
@@ -166,13 +180,13 @@ export default function OrdersTab({
                   {formatStatusLabel(status)}
                 </span>
                 <span className="text-neutral-500">
-                  ({formatNumber(data.byStatus[status] ?? 0)})
+                  ({formatNumber(summary.byStatus?.[status] ?? 0)})
                 </span>
               </div>
             ))}
           </div>
           <div className="px-3 py-1 rounded-md bg-blue-50 border border-blue-100 text-blue-700 font-semibold">
-            Total : {formatNumber(data.total)}
+            Total : {formatNumber(summary.total)}
           </div>
         </div>
 
@@ -215,11 +229,18 @@ export default function OrdersTab({
       </div>
 
       <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-sm space-y-4">
-        <div>
-          <h3 className="text-lg font-semibold">Évolution des commandes</h3>
-          <p className="text-sm text-neutral-500">
-            Suivi des commandes créées, terminées et retournées sur la période.
-          </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-semibold">Évolution des commandes</h3>
+            <p className="text-sm text-neutral-500">
+              Suivi des commandes créées, terminées et retournées sur la période.
+            </p>
+          </div>
+          <TimeCarouselControls
+            period={period}
+            referenceDate={referenceDate}
+            onNavigate={onNavigate}
+          />
         </div>
 
         {evolutionData.length === 0 ? (

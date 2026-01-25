@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DashboardPeriod } from "../services/dashboardTypes";
 
 export type DashboardTabKey =
@@ -11,6 +11,7 @@ export type DashboardTabKey =
 export const useDashboardFilters = () => {
   const [activeTab, setActiveTab] = useState<DashboardTabKey>("listings");
   const [period, setPeriod] = useState<DashboardPeriod>("day");
+  const [referenceDate, setReferenceDate] = useState<Date>(() => new Date());
 
   const periodOptions = useMemo(
     () => [
@@ -22,11 +23,17 @@ export const useDashboardFilters = () => {
     []
   );
 
+  useEffect(() => {
+    setReferenceDate(new Date());
+  }, [period]);
+
   return {
     activeTab,
     setActiveTab,
     period,
     setPeriod,
+    referenceDate,
+    setReferenceDate,
     periodOptions,
   };
 };

@@ -13,22 +13,28 @@ import {
 import DashboardEmptyState from "./DashboardEmptyState";
 import PeriodFilter from "./PeriodFilter";
 import StatCard from "./StatCard";
+import TimeCarouselControls from "./TimeCarouselControls";
 import { DashboardPeriod, DashboardStats } from "../services/dashboardTypes";
 import { formatCurrency } from "../utils/formatters";
 
 type RevenueTabProps = {
   data: DashboardStats["revenue"];
   period: DashboardPeriod;
+  referenceDate: Date;
   periodOptions: { key: DashboardPeriod; label: string }[];
   onPeriodChange: (period: DashboardPeriod) => void;
+  onNavigate: (direction: "previous" | "next") => void;
 };
 
 export default function RevenueTab({
   data,
   period,
+  referenceDate,
   periodOptions,
   onPeriodChange,
+  onNavigate,
 }: RevenueTabProps) {
+  const summary = data.allTime ?? data;
   const chartData = data.buckets.map((bucket) => ({
     label: bucket.label,
     total: bucket.total,
@@ -54,41 +60,41 @@ export default function RevenueTab({
         <div>
           <p className="text-sm text-neutral-500">Revenu total</p>
           <p className="text-2xl font-semibold text-neutral-800">
-            {formatCurrency(data.total)}
+            {formatCurrency(summary.total)}
           </p>
           <p className="text-sm text-neutral-500">
-            Total des revenus enregistrés.
+            Total des revenus enregistrés depuis le lancement.
           </p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <StatCard
             label="Revenu cumulé"
-            value={formatCurrency(data.total)}
+            value={formatCurrency(summary.total)}
             description="Somme de toutes les commandes"
           />
           <StatCard
             label="Commandes terminées"
-            value={formatCurrency(data.completedTotal)}
+            value={formatCurrency(summary.completedTotal)}
             description="Somme totale des commandes complétées"
           />
           <StatCard
             label="Commandes retournées"
-            value={formatCurrency(data.returnedTotal)}
+            value={formatCurrency(summary.returnedTotal)}
             description="Somme totale des commandes retournées"
           />
           <StatCard
             label="Protection vendeur"
-            value={formatCurrency(data.sellerProtectionFeeTotal)}
+            value={formatCurrency(summary.sellerProtectionFeeTotal)}
             description="Total des frais de protection vendeur"
           />
           <StatCard
             label="Frais plateforme"
-            value={formatCurrency(data.platformFeeTotal)}
+            value={formatCurrency(summary.platformFeeTotal)}
             description="Total des frais de plateforme"
           />
           <StatCard
             label="Livraison payée"
-            value={formatCurrency(data.deliveryPaidTotal)}
+            value={formatCurrency(summary.deliveryPaidTotal)}
             description="Total payé par les clients pour la livraison"
           />
           <StatCard
@@ -100,11 +106,18 @@ export default function RevenueTab({
       </div>
 
       <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-sm space-y-4">
-        <div>
-          <h3 className="text-lg font-semibold">Évolution des revenus</h3>
-          <p className="text-sm text-neutral-500">
-            Courbe des revenus sur la période.
-          </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-semibold">Évolution des revenus</h3>
+            <p className="text-sm text-neutral-500">
+              Courbe des revenus sur la période.
+            </p>
+          </div>
+          <TimeCarouselControls
+            period={period}
+            referenceDate={referenceDate}
+            onNavigate={onNavigate}
+          />
         </div>
 
         {chartData.length === 0 ? (

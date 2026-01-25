@@ -21,6 +21,7 @@ const normalizeStats = (
       deleted: payload.listings?.deleted ?? fallback.listings.deleted,
       buckets: payload.listings?.buckets ?? fallback.listings.buckets,
       period: payload.listings?.period ?? fallback.listings.period,
+      allTime: payload.listings?.allTime ?? fallback.listings.allTime,
     },
     orders: {
       total: payload.orders?.total ?? fallback.orders.total,
@@ -29,6 +30,7 @@ const normalizeStats = (
       byStatus: payload.orders?.byStatus ?? fallback.orders.byStatus,
       buckets: payload.orders?.buckets ?? fallback.orders.buckets,
       period: payload.orders?.period ?? fallback.orders.period,
+      allTime: payload.orders?.allTime ?? fallback.orders.allTime,
     },
     revenue: {
       total: payload.revenue?.total ?? fallback.revenue.total,
@@ -46,6 +48,7 @@ const normalizeStats = (
         payload.revenue?.platformFeeTotal ?? fallback.revenue.platformFeeTotal,
       buckets: payload.revenue?.buckets ?? fallback.revenue.buckets,
       period: payload.revenue?.period ?? fallback.revenue.period,
+      allTime: payload.revenue?.allTime ?? fallback.revenue.allTime,
     },
     accounts: {
       total: payload.accounts?.total ?? fallback.accounts.total,
@@ -55,14 +58,22 @@ const normalizeStats = (
       support: payload.accounts?.support ?? fallback.accounts.support,
       buckets: payload.accounts?.buckets ?? fallback.accounts.buckets,
       period: payload.accounts?.period ?? fallback.accounts.period,
+      allTime: payload.accounts?.allTime ?? fallback.accounts.allTime,
     },
   };
 };
 
 export const dashboardClient = {
-  async fetchDashboardStats(period: DashboardPeriod): Promise<DashboardStats> {
+  async fetchDashboardStats(
+    period: DashboardPeriod,
+    referenceDate?: Date
+  ): Promise<DashboardStats> {
+    const query = new URLSearchParams({ period });
+    if (referenceDate) {
+      query.set("referenceDate", referenceDate.toISOString());
+    }
     const res = await apiFetch(
-      `${API_BASE_URL}/api/admin/dashboard?period=${period}`
+      `${API_BASE_URL}/api/admin/dashboard?${query.toString()}`
     );
     const data = await handleResponse<Partial<DashboardStats>>(
       res,
