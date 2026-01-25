@@ -43,7 +43,7 @@ export default function Page() {
     queryKey: queryKeys.sellerStats(period),
     enabled: isSeller,
   });
-  const allOrdersStatsQuery = useQuery({
+  const allStatsQuery = useQuery({
     ...sellerStatsQueryOptions("all"),
     queryKey: queryKeys.sellerStats("all"),
     enabled: isSeller,
@@ -54,7 +54,7 @@ export default function Page() {
   });
 
   const stats = statsQuery.data ?? null;
-  const allOrdersStats = allOrdersStatsQuery.data ?? null;
+  const allStats = allStatsQuery.data ?? null;
   const commissionsData = commissionsQuery.data ?? null;
   const loading = statsQuery.isLoading;
   const commissionsLoading = commissionsQuery.isLoading;
@@ -151,7 +151,7 @@ export default function Page() {
 
                   <OrdersStatsTab
                     buckets={stats.orders?.buckets ?? []}
-                    allTimeBuckets={allOrdersStats?.orders?.buckets ?? []}
+                    allTimeBuckets={allStats?.orders?.buckets ?? []}
                     period={stats.orders?.period ?? period}
                   />
                 </section>
@@ -180,9 +180,9 @@ export default function Page() {
                   </div>
 
                   <RevenueStatsTab
-                    total={stats.revenues?.total ?? 0}
-                    confirmedGross={stats.revenues?.confirmedGross ?? 0}
-                    confirmedNet={stats.revenues?.confirmedNet ?? 0}
+                    total={allStats?.revenues?.total ?? 0}
+                    confirmedGross={allStats?.revenues?.confirmedGross ?? 0}
+                    confirmedNet={allStats?.revenues?.confirmedNet ?? 0}
                     buckets={stats.revenues?.buckets ?? []}
                     byListing={stats.revenues?.byListing ?? []}
                     period={stats.revenues?.period ?? period}
