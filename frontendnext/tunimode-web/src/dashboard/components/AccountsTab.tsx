@@ -13,22 +13,28 @@ import {
 import DashboardEmptyState from "./DashboardEmptyState";
 import PeriodFilter from "./PeriodFilter";
 import StatCard from "./StatCard";
+import TimeCarouselControls from "./TimeCarouselControls";
 import { DashboardPeriod, DashboardStats } from "../services/dashboardTypes";
 import { formatNumber } from "../utils/formatters";
 
 type AccountsTabProps = {
   data: DashboardStats["accounts"];
   period: DashboardPeriod;
+  referenceDate: Date;
   periodOptions: { key: DashboardPeriod; label: string }[];
   onPeriodChange: (period: DashboardPeriod) => void;
+  onNavigate: (direction: "previous" | "next") => void;
 };
 
 export default function AccountsTab({
   data,
   period,
+  referenceDate,
   periodOptions,
   onPeriodChange,
+  onNavigate,
 }: AccountsTabProps) {
+  const summary = data.allTime ?? data;
   const chartData = data.buckets.map((bucket) => ({
     label: bucket.label,
     total: bucket.total,
@@ -58,48 +64,55 @@ export default function AccountsTab({
         <div>
           <p className="text-sm text-neutral-500">Total des comptes</p>
           <p className="text-2xl font-semibold text-neutral-800">
-            {formatNumber(data.total)}
+            {formatNumber(summary.total)}
           </p>
           <p className="text-sm text-neutral-500">
-            Ensemble des comptes créés.
+            Ensemble des comptes créés depuis le lancement.
           </p>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <StatCard
             label="Vendeurs"
-            value={formatNumber(data.sellers)}
+            value={formatNumber(summary.sellers)}
             description="Comptes vendeurs"
           />
           <StatCard
             label="Acheteurs"
-            value={formatNumber(data.buyers)}
+            value={formatNumber(summary.buyers)}
             description="Comptes acheteurs"
           />
           <StatCard
             label="Admins"
-            value={formatNumber(data.admins)}
+            value={formatNumber(summary.admins)}
             description="Comptes administrateurs"
           />
           <StatCard
             label="Support"
-            value={formatNumber(data.support)}
+            value={formatNumber(summary.support)}
             description="Comptes support"
           />
           <StatCard
             label="Total"
-            value={formatNumber(data.total)}
+            value={formatNumber(summary.total)}
             description="Comptes cumulés"
           />
         </div>
       </div>
 
       <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-sm space-y-4">
-        <div>
-          <h3 className="text-lg font-semibold">Évolution des comptes</h3>
-          <p className="text-sm text-neutral-500">
-            Créations de comptes sur la période.
-          </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-semibold">Évolution des comptes</h3>
+            <p className="text-sm text-neutral-500">
+              Créations de comptes sur la période.
+            </p>
+          </div>
+          <TimeCarouselControls
+            period={period}
+            referenceDate={referenceDate}
+            onNavigate={onNavigate}
+          />
         </div>
 
         {chartData.length === 0 ? (

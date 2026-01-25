@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import AppHeader from "@/src/components/AppHeader";
@@ -21,13 +22,39 @@ export default function Dash() {
   const role = user?.role?.toLowerCase();
   const isAdminSupport = role === "admin" || role === "support";
 
-  const { activeTab, setActiveTab, period, setPeriod, periodOptions } =
-    useDashboardFilters();
+  const {
+    activeTab,
+    setActiveTab,
+    period,
+    setPeriod,
+    referenceDate,
+    setReferenceDate,
+    periodOptions,
+  } = useDashboardFilters();
 
   const dashboardQuery = useQuery({
-    ...dashboardQueryOptions(period),
+    ...dashboardQueryOptions(period, referenceDate),
     enabled: isAdminSupport,
   });
+
+  const handleNavigate = useCallback(
+    (direction: "previous" | "next") => {
+      if (period === "all") {
+        return;
+      }
+      setReferenceDate((previous) => {
+        const next = new Date(previous);
+        const delta = direction === "previous" ? -1 : 1;
+        if (period === "day") {
+          next.setMonth(next.getMonth() + delta);
+        } else {
+          next.setFullYear(next.getFullYear() + delta);
+        }
+        return next;
+      });
+    },
+    [period, setReferenceDate]
+  );
 
   const stats = dashboardQuery.data ?? createEmptyDashboardStats(period);
   const loading = dashboardQuery.isLoading;
@@ -89,8 +116,10 @@ export default function Dash() {
                 <ListingsTab
                   data={stats.listings}
                   period={period}
+                  referenceDate={referenceDate}
                   periodOptions={periodOptions}
                   onPeriodChange={setPeriod}
+                  onNavigate={handleNavigate}
                 />
               )}
 
@@ -98,8 +127,10 @@ export default function Dash() {
                 <OrdersTab
                   data={stats.orders}
                   period={period}
+                  referenceDate={referenceDate}
                   periodOptions={periodOptions}
                   onPeriodChange={setPeriod}
+                  onNavigate={handleNavigate}
                 />
               )}
 
@@ -107,8 +138,10 @@ export default function Dash() {
                 <RevenueTab
                   data={stats.revenue}
                   period={period}
+                  referenceDate={referenceDate}
                   periodOptions={periodOptions}
                   onPeriodChange={setPeriod}
+                  onNavigate={handleNavigate}
                 />
               )}
 
@@ -116,8 +149,10 @@ export default function Dash() {
                 <AccountsTab
                   data={stats.accounts}
                   period={period}
+                  referenceDate={referenceDate}
                   periodOptions={periodOptions}
                   onPeriodChange={setPeriod}
+                  onNavigate={handleNavigate}
                 />
               )}
 
