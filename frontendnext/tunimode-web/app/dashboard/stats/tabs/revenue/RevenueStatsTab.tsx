@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
+
 import EmptyState from "../../components/EmptyState";
 import { formatCurrency, normalizeRevenueBuckets } from "../../utils/utilsStats";
 import {
@@ -55,18 +57,92 @@ export default function RevenueStatsTab({
   byListing,
   period,
 }: Props) {
+  const [anchorDate, setAnchorDate] = useState(() => new Date());
   const periodLabel = {
     day: "la journée",
     month: "le mois",
     year: "l'année",
     all: "toute la période",
   }[period];
+  const isCarouselPeriod = period === "day" || period === "month" || period === "year";
   const totalByListing = byListing.reduce((acc, item) => acc + item.total, 0);
-  const normalizedBuckets = normalizeRevenueBuckets(buckets, period);
-  const revenueSeries = normalizedBuckets.map((bucket) => ({
-    label: bucket.label,
-    total: bucket.total,
-  }));
+
+  useEffect(() => {
+    setAnchorDate(new Date());
+  }, [period]);
+
+  const bucketMap = useMemo(
+    () => new Map(buckets.map((bucket) => [bucket.label, bucket.total])),
+    [buckets]
+  );
+
+  const { revenueSeries, rangeLabel } = useMemo(() => {
+    if (!isCarouselPeriod) {
+      const normalizedBuckets = normalizeRevenueBuckets(buckets, period);
+      return {
+        revenueSeries: normalizedBuckets.map((bucket) => ({
+          label: bucket.label,
+          total: bucket.total,
+        })),
+        rangeLabel: "toute la période",
+      };
+    }
+
+    const year = anchorDate.getUTCFullYear();
+    const month = anchorDate.getUTCMonth();
+
+    const formatLabel = (date: Date) => {
+      const y = date.getUTCFullYear();
+      const m = `${date.getUTCMonth() + 1}`.padStart(2, "0");
+      const d = `${date.getUTCDate()}`.padStart(2, "0");
+
+      if (period === "day") return `${y}-${m}-${d}`;
+      if (period === "month") return `${y}-${m}`;
+      return `${y}`;
+    };
+
+    const generateLabels = (start: Date, end: Date) => {
+      const labels: string[] = [];
+      const cursor = new Date(start.getTime());
+
+      while (cursor <= end) {
+        labels.push(formatLabel(cursor));
+
+        if (period === "day") cursor.setUTCDate(cursor.getUTCDate() + 1);
+        else if (period === "month") cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+        else cursor.setUTCFullYear(cursor.getUTCFullYear() + 1);
+      }
+
+      return labels;
+    };
+
+    let labels: string[] = [];
+    let label = "";
+
+    if (period === "day") {
+      const start = new Date(Date.UTC(year, month, 1));
+      const end = new Date(Date.UTC(year, month + 1, 0));
+      labels = generateLabels(start, end);
+      label = start.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+    } else if (period === "month") {
+      const start = new Date(Date.UTC(year, 0, 1));
+      const end = new Date(Date.UTC(year, 11, 1));
+      labels = generateLabels(start, end);
+      label = `${year}`;
+    } else {
+      labels = [formatLabel(new Date(Date.UTC(year, 0, 1)))];
+      label = `${year}`;
+    }
+
+    return {
+      revenueSeries: labels.map((labelValue) => ({
+        label: labelValue,
+        total: bucketMap.get(labelValue) ?? 0,
+      })),
+      rangeLabel: label,
+    };
+  }, [anchorDate, bucketMap, buckets, isCarouselPeriod, period]);
+
   const pieData = byListing.map((item) => ({
     name: item.title,
     total: item.total,
@@ -109,14 +185,47 @@ export default function RevenueStatsTab({
       </div>
 
       <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-sm space-y-4">
-        <div>
-          <h3 className="text-lg font-semibold">Évolution des revenus</h3>
-          <p className="text-sm text-neutral-500">
-            Suivi des revenus sur {periodLabel}.
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-semibold">Évolution des revenus</h3>
+            <p className="text-sm text-neutral-500">
+              Suivi des revenus sur {periodLabel}.
+            </p>
+          </div>
+          {isCarouselPeriod && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                className="inline-flex items-center justify-center rounded-md border border-neutral-200 bg-white px-3 py-1 text-sm text-neutral-700 hover:bg-neutral-50"
+                onClick={() => {
+                  const next = new Date(anchorDate.getTime());
+                  if (period === "day") next.setUTCMonth(next.getUTCMonth() - 1);
+                  else next.setUTCFullYear(next.getUTCFullYear() - 1);
+                  setAnchorDate(next);
+                }}
+              >
+                ◀
+              </button>
+              <span className="text-sm font-medium text-neutral-700 capitalize">
+                {rangeLabel}
+              </span>
+              <button
+                type="button"
+                className="inline-flex items-center justify-center rounded-md border border-neutral-200 bg-white px-3 py-1 text-sm text-neutral-700 hover:bg-neutral-50"
+                onClick={() => {
+                  const next = new Date(anchorDate.getTime());
+                  if (period === "day") next.setUTCMonth(next.getUTCMonth() + 1);
+                  else next.setUTCFullYear(next.getUTCFullYear() + 1);
+                  setAnchorDate(next);
+                }}
+              >
+                ▶
+              </button>
+            </div>
+          )}
         </div>
 
-        {normalizedBuckets.length === 0 ? (
+        {revenueSeries.length === 0 ? (
           <EmptyState message="Aucun revenu à afficher pour cette période." />
         ) : (
           <div className="space-y-3">
