@@ -1,6 +1,7 @@
 "use client";
 
 import EmptyState from "../../components/EmptyState";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   STATUS_COLORS,
@@ -33,23 +34,123 @@ type Props = {
 
 export default function OrdersStatsTab({ buckets, period }: Props) {
   const router = useRouter();
-  const normalizedBuckets = normalizeOrdersBuckets(buckets, period);
+  const getTodayUtc = () => {
+    const now = new Date();
+    return new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+    );
+  };
+  const [cursorDate, setCursorDate] = useState<Date>(getTodayUtc());
+
+  useEffect(() => {
+    setCursorDate(getTodayUtc());
+  }, [period]);
+
+  const statusKeys = useMemo(
+    () => Array.from(new Set(buckets.flatMap((b) => Object.keys(b.counts)))),
+    [buckets]
+  );
+
+  const formatLabel = (date: Date, mode: "day" | "month" | "year") => {
+    const y = date.getUTCFullYear();
+    const m = `${date.getUTCMonth() + 1}`.padStart(2, "0");
+    const d = `${date.getUTCDate()}`.padStart(2, "0");
+
+    if (mode === "day") return `${y}-${m}-${d}`;
+    if (mode === "month") return `${y}-${m}`;
+    return `${y}`;
+  };
+
+  const displayBuckets = useMemo(() => {
+    if (period === "all") {
+      return normalizeOrdersBuckets(buckets, period);
+    }
+
+    let labels: string[] = [];
+    if (period === "day") {
+      const year = cursorDate.getUTCFullYear();
+      const month = cursorDate.getUTCMonth();
+      const start = new Date(Date.UTC(year, month, 1));
+      const end = new Date(Date.UTC(year, month + 1, 0));
+      const cursor = new Date(start.getTime());
+      while (cursor <= end) {
+        labels.push(formatLabel(cursor, "day"));
+        cursor.setUTCDate(cursor.getUTCDate() + 1);
+      }
+    } else if (period === "month") {
+      const year = cursorDate.getUTCFullYear();
+      labels = Array.from({ length: 12 }, (_, index) =>
+        formatLabel(new Date(Date.UTC(year, index, 1)), "month")
+      );
+    } else if (period === "year") {
+      const year = cursorDate.getUTCFullYear();
+      labels = [formatLabel(new Date(Date.UTC(year, 0, 1)), "year")];
+    }
+    if (!labels.length) return [];
+    const bucketMap = new Map(buckets.map((b) => [b.label, b]));
+
+    return labels.map((label) => {
+      const existing = bucketMap.get(label);
+      const counts = statusKeys.reduce<Record<string, number>>((acc, key) => {
+        acc[key] = existing?.counts[key] ?? 0;
+        return acc;
+      }, {});
+      return { label, counts };
+    });
+  }, [buckets, period, statusKeys, cursorDate]);
+
+  const viewLabel = (() => {
+    if (period === "day") {
+      return cursorDate.toLocaleDateString("fr-FR", {
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      });
+    }
+    if (period === "month" || period === "year") {
+      return `${cursorDate.getUTCFullYear()}`;
+    }
+    return "toute la période";
+  })();
+
   const periodLabel = {
-    day: "la journée",
-    month: "le mois",
-    year: "l'année",
+    day: `le mois de ${viewLabel}`,
+    month: `l'année ${viewLabel}`,
+    year: `l'année ${viewLabel}`,
     all: "toute la période",
   }[period];
 
-  if (normalizedBuckets.length === 0) {
+  const handleCarouselMove = (direction: -1 | 1) => {
+    if (period === "day") {
+      setCursorDate(
+        new Date(
+          Date.UTC(
+            cursorDate.getUTCFullYear(),
+            cursorDate.getUTCMonth() + direction,
+            1
+          )
+        )
+      );
+      return;
+    }
+    if (period === "month" || period === "year") {
+      setCursorDate(
+        new Date(
+          Date.UTC(cursorDate.getUTCFullYear() + direction, 0, 1)
+        )
+      );
+    }
+  };
+
+  if (displayBuckets.length === 0) {
     return (
       <EmptyState message="Aucune commande à afficher pour cette période." />
     );
   }
 
   const { allStatusKeys, maxBucketTotal, totalOrders, totalsByStatus } =
-    getOrdersStats(normalizedBuckets);
-  const chartData = normalizedBuckets.map((bucket) => ({
+    getOrdersStats(displayBuckets);
+  const chartData = displayBuckets.map((bucket) => ({
     label: bucket.label,
     total: totalFromCounts(bucket.counts),
     completed: bucket.counts.completed ?? 0,
@@ -111,13 +212,39 @@ export default function OrdersStatsTab({ buckets, period }: Props) {
       </div>
 
       <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-sm space-y-4">
-        <div>
-          <p className="text-sm font-semibold text-neutral-900">
-            Évolution des commandes
-          </p>
-          <p className="text-sm text-neutral-500">
-            Suivi des commandes créées, terminées et retournées sur {periodLabel}.
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold text-neutral-900">
+              Évolution des commandes
+            </p>
+            <p className="text-sm text-neutral-500">
+              Suivi des commandes créées, terminées et retournées sur{" "}
+              {periodLabel}.
+            </p>
+          </div>
+          {period !== "all" && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleCarouselMove(-1)}
+                className="rounded-md border border-neutral-200 bg-white px-2 py-1 text-sm text-neutral-600 hover:bg-neutral-50"
+                aria-label="Période précédente"
+              >
+                ←
+              </button>
+              <span className="text-sm font-medium text-neutral-700">
+                {viewLabel}
+              </span>
+              <button
+                type="button"
+                onClick={() => handleCarouselMove(1)}
+                className="rounded-md border border-neutral-200 bg-white px-2 py-1 text-sm text-neutral-600 hover:bg-neutral-50"
+                aria-label="Période suivante"
+              >
+                →
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="w-full h-64">
@@ -183,8 +310,33 @@ export default function OrdersStatsTab({ buckets, period }: Props) {
             ))}
           </div>
 
-          <div className="px-3 py-1 rounded-md bg-blue-50 border border-blue-100 text-blue-700 font-semibold">
-            Total commandes : {totalOrders}
+          <div className="flex items-center gap-3">
+            {period !== "all" && (
+              <div className="flex items-center gap-2 text-sm">
+                <button
+                  type="button"
+                  onClick={() => handleCarouselMove(-1)}
+                  className="rounded-md border border-neutral-200 bg-white px-2 py-1 text-sm text-neutral-600 hover:bg-neutral-50"
+                  aria-label="Période précédente"
+                >
+                  ←
+                </button>
+                <span className="text-sm font-medium text-neutral-700">
+                  {viewLabel}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleCarouselMove(1)}
+                  className="rounded-md border border-neutral-200 bg-white px-2 py-1 text-sm text-neutral-600 hover:bg-neutral-50"
+                  aria-label="Période suivante"
+                >
+                  →
+                </button>
+              </div>
+            )}
+            <div className="px-3 py-1 rounded-md bg-blue-50 border border-blue-100 text-blue-700 font-semibold">
+              Total commandes : {totalOrders}
+            </div>
           </div>
         </div>
 
