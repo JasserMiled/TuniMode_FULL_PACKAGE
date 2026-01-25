@@ -43,12 +43,18 @@ export default function Page() {
     queryKey: queryKeys.sellerStats(period),
     enabled: isSeller,
   });
+  const allOrdersStatsQuery = useQuery({
+    ...sellerStatsQueryOptions("all"),
+    queryKey: queryKeys.sellerStats("all"),
+    enabled: isSeller,
+  });
   const commissionsQuery = useQuery({
     ...sellerCommissionsQueryOptions,
     enabled: isSeller,
   });
 
   const stats = statsQuery.data ?? null;
+  const allOrdersStats = allOrdersStatsQuery.data ?? null;
   const commissionsData = commissionsQuery.data ?? null;
   const loading = statsQuery.isLoading;
   const commissionsLoading = commissionsQuery.isLoading;
@@ -145,6 +151,7 @@ export default function Page() {
 
                   <OrdersStatsTab
                     buckets={stats.orders?.buckets ?? []}
+                    allTimeBuckets={allOrdersStats?.orders?.buckets ?? []}
                     period={stats.orders?.period ?? period}
                   />
                 </section>
