@@ -71,6 +71,13 @@ export default function ListingDetailPage() {
     listing?.sellerId ?? null,
     listing?.id ?? null
   );
+  const activeSellerListings = useMemo(
+    () =>
+      sellerListings.filter(
+        (item) => item.status === "active" && !item.isDeleted
+      ),
+    [sellerListings]
+  );
 
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
@@ -257,6 +264,11 @@ export default function ListingDetailPage() {
   const galleryImages = activeVariantImages;
 
   const isListingUnavailableForUser = Boolean(listing.isDeleted && !isOwner);
+  const activeListingCount =
+    activeSellerListings.length +
+    (isListingActive && !listing.isDeleted ? 1 : 0);
+  const shouldShowSellerListings =
+    activeListingCount >= 2 && activeSellerListings.length > 0;
 
   if (isListingUnavailableForUser) {
     return (
@@ -404,7 +416,9 @@ export default function ListingDetailPage() {
           </div>
         </div>
 
-        <SellerOtherListingsSection listings={sellerListings} />
+        {shouldShowSellerListings ? (
+          <SellerOtherListingsSection listings={activeSellerListings} />
+        ) : null}
       </div>
 
       <OrderModal
