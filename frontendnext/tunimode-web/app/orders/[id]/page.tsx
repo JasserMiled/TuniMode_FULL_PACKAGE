@@ -24,12 +24,13 @@ import {
   orderReviewsQueryOptions,
 } from "@/src/services/queries";
 import { queryKeys } from "@/src/services/queryKeys";
-import useOrderActions from "@/src/hooks/useOrderActions";
+import SellerOrderActions from "@/src/orders/components/OrderActions/SellerOrderActions";
+import ClientOrderActions from "@/src/orders/components/OrderActions/ClientOrderActions";
+import { normalizeStatus } from "@/src/orders/components/domain/orderWorkflow";
 
 export default function OrderDetailPage() {
   const params = useParams<{ id: string }>();
   const { user } = useAuth();
-  const [error, setError] = useState<string | null>(null);
   const [reviewsErrorMessage, setReviewsErrorMessage] = useState<string | null>(null);
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [showReviewForm, setShowReviewForm] = useState(false);
@@ -61,7 +62,7 @@ export default function OrderDetailPage() {
   const orderError = orderQuery.error as Error | undefined;
   const loadingOrders = orderQuery.isLoading;
   const fetchError = orderError ? extractError(orderError) : null;
-  const combinedError = error ?? fetchError;
+  const combinedError = fetchError;
   const order = orderQuery.data ?? null;
   const orderNotFound = !order && !loadingOrders && !combinedError;
 
@@ -148,177 +149,59 @@ export default function OrderDetailPage() {
     reviewsErrorMessage ??
     (reviewsQuery.error ? extractError(reviewsQuery.error) : null);
 
-  const {
-    updateSellerStatus,
-    cancelOrder,
-    confirmOrderReception,
-    returnOrder,
-  } = useOrderActions({
-    onSuccess: () =>
-      Promise.all([orderQuery.refetch(), reviewsQuery.refetch()]).then(
-        () => undefined
-      ),
-    onError: (error) => setError(extractError(error)),
-  });
+  const refetchOrderData = () =>
+    Promise.all([orderQuery.refetch(), reviewsQuery.refetch()]).then(
+      () => undefined
+    );
+
+  const stopPropagation = (event: React.SyntheticEvent) => event.stopPropagation();
 
   const renderActions = () => {
     if (!order || !user?.role) return null;
 
-    const Wrapper = ({ children }: { children: React.ReactNode }) => (
-      <div className="flex flex-col gap-2 items-stretch">{children}</div>
-    );
-
     if (user.role === "seller") {
-      switch (order.status) {
-        case "pending":
-          return (
-            <Wrapper>
-              <button
-                onClick={() => updateSellerStatus(order.id, "confirmed")}
-                className="w-full rounded-lg bg-blue-600 px-3 py-1.5 text-white"
-              >
-                Confirmer
-              </button>
-              <button
-                onClick={() => updateSellerStatus(order.id, "refused")}
-                className="w-full rounded-lg border border-red-500 px-3 py-1.5 text-red-600"
-              >
-                Refuser
-              </button>
-            </Wrapper>
-          );
-
-        case "confirmed":
-          return (
-            <Wrapper>
-              {order.receptionMode === "livraison" && (
-                <button
-                  onClick={() => updateSellerStatus(order.id, "shipped")}
-                  className="w-full rounded-lg bg-purple-600 px-3 py-1.5 text-white"
-                >
-                  Marquer expédiée
-                </button>
-              )}
-              {order.receptionMode === "retrait" && (
-                <button
-                  onClick={() => updateSellerStatus(order.id, "ready_for_pickup")}
-                  className="w-full rounded-lg border border-orange-500 px-3 py-1.5 text-orange-600"
-                >
-                  Mettre à retirer
-                </button>
-              )}
-              <button
-                onClick={() => updateSellerStatus(order.id, "cancelled")}
-                className="w-full rounded-lg border border-red-500 px-3 py-1.5 text-red-600"
-              >
-                Annuler
-              </button>
-            </Wrapper>
-          );
-
-        case "shipped":
-          return (
-            <Wrapper>
-              <button
-                onClick={() => updateSellerStatus(order.id, "delivered")}
-                className="w-full rounded-lg bg-indigo-600 px-3 py-1.5 text-white"
-              >
-                Marquer livrée
-              </button>
-            </Wrapper>
-          );
-
-        case "ready_for_pickup":
-          return (
-            <Wrapper>
-              <button
-                onClick={() => updateSellerStatus(order.id, "picked_up")}
-                className="w-full rounded-lg bg-teal-600 px-3 py-1.5 text-white"
-              >
-                Marquer retirée
-              </button>
-              <button
-                onClick={() => updateSellerStatus(order.id, "cancelled")}
-                className="w-full rounded-lg border border-red-500 px-3 py-1.5 text-red-600"
-              >
-                Annuler
-              </button>
-            </Wrapper>
-          );
-
-        case "picked_up":
-        case "received":
-        case "delivered":
-          return (
-            <Wrapper>
-              <button
-                onClick={() => updateSellerStatus(order.id, "completed")}
-                className="w-full rounded-lg bg-emerald-600 px-3 py-1.5 text-white"
-              >
-                Terminer
-              </button>
-            </Wrapper>
-          );
-
-        default:
-          return null;
-      }
+      return (
+        <SellerOrderActions
+          order={order}
+          onStopPropagation={stopPropagation}
+          refetchOrders={refetchOrderData}
+        />
+      );
     }
 
     if (user.role === "client") {
-      switch (order.status) {
-        case "pending":
-          return (
-            <Wrapper>
-              <button
-                onClick={() => cancelOrder(order.id)}
-                className="w-full rounded-lg border border-red-500 px-3 py-1.5 text-red-600"
-              >
-                Annuler la commande
-              </button>
-            </Wrapper>
-          );
-
-        case "shipped":
-        case "delivered":
-          return (
-            <Wrapper>
-              <button
-                onClick={() => confirmOrderReception(order.id)}
-                className="w-full rounded-lg bg-green-600 px-3 py-1.5 text-white"
-              >
-                Confirmer la réception
-              </button>
-              <button
-                onClick={() => returnOrder(order.id)}
-                className="w-full rounded-lg border border-red-500 px-3 py-1.5 text-red-600"
-              >
-                Refuser la réception
-              </button>
-            </Wrapper>
-          );
-
-        default:
-          return null;
-      }
+      return (
+        <ClientOrderActions
+          order={order}
+          onStopPropagation={stopPropagation}
+          refetchOrders={refetchOrderData}
+        />
+      );
     }
 
     return null;
   };
 
   const eligibleForReviewStatuses = new Set([
+    "pending",
     "confirmed",
     "shipped",
     "delivered",
-    "delivred",
     "ready_for_pickup",
     "picked_up",
     "received",
     "completed",
   ]);
 
+  const normalizedOrderStatus = order ? normalizeStatus(order.status) : null;
+
   const canEvaluate = Boolean(
-    order && user && eligibleForReviewStatuses.has(order.status)
+    order &&
+      user &&
+      normalizedOrderStatus &&
+      eligibleForReviewStatuses.has(normalizedOrderStatus) &&
+      (Number(user.id) === Number(order.clientId) ||
+        Number(user.id) === Number(order.sellerId))
   );
 
   const hasLeftReview = Boolean(
@@ -354,6 +237,8 @@ export default function OrderDetailPage() {
     ? formatOrderDate(order.createdAt)
     : null;
   const sellerReviewsCount = listing?.sellerReviewsCount ?? 0;
+  const reviewActionLabel =
+    user?.role === "seller" ? "Évaluer le client" : "Évaluer le vendeur";
 
   const getInitials = (name?: string | null) => {
     if (!name) return "?";
@@ -594,7 +479,7 @@ export default function OrderDetailPage() {
                           onClick={() => setShowReviewForm((prev) => !prev)}
                           className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
                         >
-                          {showReviewForm ? "Fermer" : "Ajouter une évaluation"}
+                          {showReviewForm ? "Fermer" : reviewActionLabel}
                         </button>
                       )}
                     </div>
