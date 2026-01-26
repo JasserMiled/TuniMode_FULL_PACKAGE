@@ -139,7 +139,9 @@ CREATE TABLE IF NOT EXISTS sizes (
 CREATE TABLE IF NOT EXISTS category_sizes (
     category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
     size_id INTEGER NOT NULL REFERENCES sizes(id) ON DELETE CASCADE,
-    PRIMARY KEY (category_id, size_id)
+    display_order INTEGER NOT NULL,
+    PRIMARY KEY (category_id, size_id),
+    UNIQUE (category_id, display_order)
 );
 
 -- =====================
