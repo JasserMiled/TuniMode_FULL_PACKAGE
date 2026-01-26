@@ -1,0 +1,8 @@
+BEGIN;
+
+ALTER TABLE users
+  ADD COLUMN IF NOT EXISTS city_id BIGINT REFERENCES cities(id) ON DELETE SET NULL;
+
+CREATE INDEX IF NOT EXISTS idx_users_city_id ON users (city_id);
+
+COMMIT;

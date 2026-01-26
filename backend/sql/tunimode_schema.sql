@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS users (
     role VARCHAR(20) NOT NULL CHECK (role IN ('seller','client')),
     avatar_url TEXT,
     address TEXT,
+    city_id INTEGER,
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
@@ -75,6 +76,10 @@ CREATE INDEX IF NOT EXISTS idx_cities_name_lower ON cities ((LOWER(name)));
 CREATE UNIQUE INDEX IF NOT EXISTS cities_parent_name_unique
     ON cities (parent_id, LOWER(name))
     WHERE parent_id IS NOT NULL;
+
+ALTER TABLE users
+    ADD CONSTRAINT users_city_id_fkey
+    FOREIGN KEY (city_id) REFERENCES cities(id) ON DELETE SET NULL;
 
 CREATE OR REPLACE FUNCTION enforce_city_hierarchy()
 RETURNS TRIGGER AS $$

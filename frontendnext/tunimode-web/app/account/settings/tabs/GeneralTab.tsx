@@ -1,12 +1,18 @@
 "use client";
 
 import type { RefObject } from "react";
+import CityTreePicker from "@/src/components/CityTreePicker";
+import type { CityNode } from "@/src/services/listingsClient";
 import { Input } from "../ui/Input";
 import { Button } from "../ui/Button";
 
 interface GeneralTabProps {
   name: string;
   address: string;
+  cityId: number | null;
+  cityOptions: CityNode[];
+  citiesLoading: boolean;
+  citiesError: string | null;
   description: string;
   avatarFile: File | null;
   avatarUrl: string | null;
@@ -18,6 +24,7 @@ interface GeneralTabProps {
   hasGeneralChanges: boolean;
   onNameChange: (value: string) => void;
   onAddressChange: (value: string) => void;
+  onCityChange: (value: number | null) => void;
   onDescriptionChange: (value: string) => void;
   onAvatarSelect: (file: File | null) => void;
   onAvatarError: () => void;
@@ -27,6 +34,10 @@ interface GeneralTabProps {
 export default function GeneralTab({
   name,
   address,
+  cityId,
+  cityOptions,
+  citiesLoading,
+  citiesError,
   description,
   avatarFile,
   avatarUrl,
@@ -38,6 +49,7 @@ export default function GeneralTab({
   hasGeneralChanges,
   onNameChange,
   onAddressChange,
+  onCityChange,
   onDescriptionChange,
   onAvatarSelect,
   onAvatarError,
@@ -96,6 +108,21 @@ export default function GeneralTab({
           value={address}
           onChange={(event) => onAddressChange(event.target.value)}
         />
+      </div>
+
+      <div className="space-y-2">
+        <label className="text-sm font-semibold">Ville</label>
+        <CityTreePicker
+          value={cityId}
+          onChange={onCityChange}
+          options={cityOptions}
+          placeholder="Sélectionner une ville"
+          disabled={citiesLoading}
+        />
+        {citiesLoading && (
+          <p className="text-xs text-neutral-500">Chargement des villes...</p>
+        )}
+        {citiesError && <p className="text-xs text-red-600">{citiesError}</p>}
       </div>
 
       {isSeller && (

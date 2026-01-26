@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS users (
     role VARCHAR(20) NOT NULL CHECK (role IN ('seller', 'client')),
     avatar_url TEXT,
     address TEXT,
+    city_id BIGINT,
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
@@ -18,7 +19,23 @@ CREATE TABLE IF NOT EXISTS users (
 -- Ensure audit columns exist
 ALTER TABLE users
   ADD COLUMN IF NOT EXISTS created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-  ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP NOT NULL DEFAULT NOW();
+  ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  ADD COLUMN IF NOT EXISTS city_id BIGINT;
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'cities')
+     AND NOT EXISTS (
+       SELECT 1
+       FROM information_schema.table_constraints
+       WHERE table_name = 'users'
+         AND constraint_name = 'users_city_id_fkey'
+     ) THEN
+    ALTER TABLE users
+      ADD CONSTRAINT users_city_id_fkey
+      FOREIGN KEY (city_id) REFERENCES cities(id) ON DELETE SET NULL;
+  END IF;
+END$$;
 
 -- 2) Prepare sellers table for the new architecture
 DO $$

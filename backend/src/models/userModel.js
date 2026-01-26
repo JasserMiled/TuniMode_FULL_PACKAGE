@@ -12,6 +12,7 @@ const accountCte = `
       u.phone,
       u.avatar_url,
       u.address,
+      u.city_id,
       u.role,
       u.is_blocked,
       u.created_at,
@@ -44,6 +45,7 @@ const baseUserFields = [
   "a.phone",
   "a.avatar_url",
   "a.address",
+  "a.city_id",
   "a.role",
   "a.is_blocked",
   "a.created_at",
@@ -160,6 +162,7 @@ async function updateUser(userId, role, {
   last_name,
   name,
   address,
+  city_id,
   email,
   phone,
   avatar_url,
@@ -191,6 +194,10 @@ async function updateUser(userId, role, {
   if (address !== undefined) {
     userUpdates.push(`address = $${idx++}`);
     userValues.push(address || null);
+  }
+  if (city_id !== undefined) {
+    userUpdates.push(`city_id = $${idx++}`);
+    userValues.push(city_id ?? null);
   }
   if (email !== undefined) {
     userUpdates.push(`email = $${idx++}`);

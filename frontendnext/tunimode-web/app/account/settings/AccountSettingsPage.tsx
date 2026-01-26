@@ -19,6 +19,10 @@ export default function AccountSettingsPage() {
     isSaving,
     name,
     address,
+    cityId,
+    cityOptions,
+    citiesLoading,
+    citiesError,
     description,
     email,
     phone,
@@ -44,6 +48,7 @@ export default function AccountSettingsPage() {
     passwordPromptError,
     setName,
     setAddress,
+    setCityId,
     setDescription,
     setEmail,
     setPhone,
@@ -103,6 +108,10 @@ export default function AccountSettingsPage() {
             <GeneralTab
               name={name}
               address={address}
+              cityId={cityId}
+              cityOptions={cityOptions}
+              citiesLoading={citiesLoading}
+              citiesError={citiesError}
               description={description}
               avatarFile={avatarFile}
               avatarUrl={avatarUrl}
@@ -114,6 +123,7 @@ export default function AccountSettingsPage() {
               hasGeneralChanges={hasGeneralChanges}
               onNameChange={setName}
               onAddressChange={setAddress}
+              onCityChange={setCityId}
               onDescriptionChange={setDescription}
               onAvatarSelect={handleAvatarSelect}
               onAvatarError={() => setAvatarError(true)}
