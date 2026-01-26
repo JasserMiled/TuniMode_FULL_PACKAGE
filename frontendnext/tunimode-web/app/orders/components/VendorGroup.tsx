@@ -73,7 +73,7 @@ const VendorGroupComponent = ({
       ) : (
         <span className="text-gray-400 italic">{participant.missingLabel}</span>
       )}
-      {!isSellerView && referenceOrder?.sellerOrderReference && (
+      {referenceOrder?.sellerOrderReference && (
         <span className="text-gray-600">
           — Réf. vendeur :{" "}
           <Link
