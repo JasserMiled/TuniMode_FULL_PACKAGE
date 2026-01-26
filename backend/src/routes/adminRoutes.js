@@ -5,33 +5,22 @@ const { authRequired, requireRole } = require("../middleware/auth");
 
 const router = express.Router();
 
-const getPeriodSettings = (period, referenceDate) => {
+const getPeriodSettings = (period) => {
   const normalized = ["day", "month", "year", "all"].includes(period) ? period : "month";
-  const baseDate = Number.isNaN(referenceDate.getTime())
-    ? new Date()
-    : referenceDate;
 
   if (normalized === "day") {
-    const start = new Date(baseDate.getFullYear(), baseDate.getMonth(), 1);
-    const end = new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 1);
     return {
       normalized,
       labelExpr: "to_char(date_trunc('day', created_at), 'YYYY-MM-DD')",
-      rangeStart: start,
-      rangeEnd: end,
+      interval: "INTERVAL '30 days'",
     };
   }
 
   if (normalized === "year") {
-    const endYear = baseDate.getFullYear();
-    const startYear = endYear - 4;
-    const start = new Date(startYear, 0, 1);
-    const end = new Date(endYear + 1, 0, 1);
     return {
       normalized,
       labelExpr: "to_char(date_trunc('year', created_at), 'YYYY')",
-      rangeStart: start,
-      rangeEnd: end,
+      interval: "INTERVAL '5 years'",
     };
   }
 
@@ -39,18 +28,14 @@ const getPeriodSettings = (period, referenceDate) => {
     return {
       normalized,
       labelExpr: "to_char(date_trunc('month', created_at), 'YYYY-MM')",
-      rangeStart: null,
-      rangeEnd: null,
+      interval: null,
     };
   }
 
-  const start = new Date(baseDate.getFullYear(), 0, 1);
-  const end = new Date(baseDate.getFullYear() + 1, 0, 1);
   return {
     normalized: "month",
     labelExpr: "to_char(date_trunc('month', created_at), 'YYYY-MM')",
-    rangeStart: start,
-    rangeEnd: end,
+    interval: "INTERVAL '12 months'",
   };
 };
 
@@ -83,24 +68,12 @@ router.use(
 
 router.get("/dashboard", async (req, res) => {
   const { period: rawPeriod = "month" } = req.query;
-  const referenceDate = req.query.referenceDate
-    ? new Date(String(req.query.referenceDate))
-    : new Date();
-  const { normalized: period, labelExpr, rangeStart, rangeEnd } = getPeriodSettings(
-    String(rawPeriod).toLowerCase(),
-    referenceDate
+  const { normalized: period, labelExpr, interval } = getPeriodSettings(
+    String(rawPeriod).toLowerCase()
   );
-  const hasRange = Boolean(rangeStart && rangeEnd);
-  const dateParams = hasRange ? [rangeStart, rangeEnd] : [];
-  const listingDateFilter = hasRange
-    ? "AND l.created_at >= $1 AND l.created_at < $2"
-    : "";
-  const ordersDateFilter = hasRange
-    ? "AND so.created_at >= $1 AND so.created_at < $2"
-    : "";
-  const accountsDateFilter = hasRange
-    ? "AND u.created_at >= $1 AND u.created_at < $2"
-    : "";
+  const listingDateFilter = interval ? `AND l.created_at >= NOW() - ${interval}` : "";
+  const ordersDateFilter = interval ? `AND so.created_at >= NOW() - ${interval}` : "";
+  const accountsDateFilter = interval ? `AND u.created_at >= NOW() - ${interval}` : "";
 
   try {
     const [
@@ -115,13 +88,6 @@ router.get("/dashboard", async (req, res) => {
       revenueBucketsRes,
       accountsTotalsRes,
       accountsBucketsRes,
-      listingsAllTimeRes,
-      ordersAllTimeRes,
-      ordersFulfillmentAllTimeRes,
-      ordersByStatusAllTimeRes,
-      revenueTotalAllTimeRes,
-      revenueBreakdownAllTimeRes,
-      accountsAllTimeRes,
     ] = await Promise.all([
       db.query(
         `
@@ -132,8 +98,7 @@ router.get("/dashboard", async (req, res) => {
         FROM listings l
         WHERE 1=1
         ${listingDateFilter}
-        `,
-        dateParams
+        `
       ),
       db.query(
         `
@@ -147,8 +112,7 @@ router.get("/dashboard", async (req, res) => {
         ${listingDateFilter}
         GROUP BY label
         ORDER BY label ASC
-        `,
-        dateParams
+        `
       ),
       db.query(
         `
@@ -156,8 +120,7 @@ router.get("/dashboard", async (req, res) => {
         FROM seller_orders so
         WHERE 1=1
         ${ordersDateFilter}
-        `,
-        dateParams
+        `
       ),
       db.query(
         `
@@ -167,8 +130,7 @@ router.get("/dashboard", async (req, res) => {
         FROM seller_orders so
         WHERE 1=1
         ${ordersDateFilter}
-        `,
-        dateParams
+        `
       ),
       db.query(
         `
@@ -177,8 +139,7 @@ router.get("/dashboard", async (req, res) => {
         WHERE 1=1
         ${ordersDateFilter}
         GROUP BY so.status
-        `,
-        dateParams
+        `
       ),
       db.query(
         `
@@ -191,8 +152,7 @@ router.get("/dashboard", async (req, res) => {
         ${ordersDateFilter}
         GROUP BY label, so.status
         ORDER BY label ASC
-        `,
-        dateParams
+        `
       ),
       db.query(
         `
@@ -200,8 +160,7 @@ router.get("/dashboard", async (req, res) => {
         FROM seller_orders so
         WHERE 1=1
         ${ordersDateFilter}
-        `,
-        dateParams
+        `
       ),
       db.query(
         `
@@ -224,8 +183,7 @@ router.get("/dashboard", async (req, res) => {
         FROM seller_orders so
         WHERE 1=1
         ${ordersDateFilter}
-        `,
-        dateParams
+        `
       ),
       db.query(
         `
@@ -237,8 +195,7 @@ router.get("/dashboard", async (req, res) => {
         ${ordersDateFilter}
         GROUP BY label
         ORDER BY label ASC
-        `,
-        dateParams
+        `
       ),
       db.query(
         `
@@ -251,8 +208,7 @@ router.get("/dashboard", async (req, res) => {
         FROM users u
         WHERE 1=1
         ${accountsDateFilter}
-        `,
-        dateParams
+        `
       ),
       db.query(
         `
@@ -265,75 +221,6 @@ router.get("/dashboard", async (req, res) => {
         ${accountsDateFilter}
         GROUP BY label, u.role
         ORDER BY label ASC
-        `,
-        dateParams
-      ),
-      db.query(
-        `
-        SELECT
-          COUNT(*)::INT AS total,
-          COUNT(*) FILTER (WHERE l.status = 'active')::INT AS active,
-          COUNT(*) FILTER (WHERE l.status = 'deleted')::INT AS deleted
-        FROM listings l
-        `
-      ),
-      db.query(
-        `
-        SELECT COUNT(*)::INT AS total
-        FROM seller_orders so
-        `
-      ),
-      db.query(
-        `
-        SELECT
-          COUNT(*) FILTER (WHERE so.reception_mode = 'livraison')::INT AS delivery,
-          COUNT(*) FILTER (WHERE so.reception_mode = 'retrait')::INT AS pickup
-        FROM seller_orders so
-        `
-      ),
-      db.query(
-        `
-        SELECT so.status, COUNT(*)::INT AS count
-        FROM seller_orders so
-        GROUP BY so.status
-        `
-      ),
-      db.query(
-        `
-        SELECT COALESCE(SUM(so.total_amount), 0)::FLOAT AS total
-        FROM seller_orders so
-        `
-      ),
-      db.query(
-        `
-        SELECT
-          COALESCE(
-            SUM(CASE WHEN so.status = 'completed' THEN so.total_amount ELSE 0 END),
-            0
-          )::FLOAT AS completed_total,
-          COALESCE(
-            SUM(CASE WHEN so.status = 'returned' THEN so.total_amount ELSE 0 END),
-            0
-          )::FLOAT AS returned_total,
-          COALESCE(
-            SUM(CASE WHEN so.reception_mode = 'livraison' THEN so.shipping_price ELSE 0 END),
-            0
-          )::FLOAT AS delivery_total,
-          COALESCE(SUM(so.seller_protection_fee + so.platform_fee), 0)::FLOAT AS total_commission,
-          COALESCE(SUM(so.seller_protection_fee), 0)::FLOAT AS seller_protection_fee_total,
-          COALESCE(SUM(so.platform_fee), 0)::FLOAT AS platform_fee_total
-        FROM seller_orders so
-        `
-      ),
-      db.query(
-        `
-        SELECT
-          COUNT(*)::INT AS total,
-          COUNT(*) FILTER (WHERE u.role = 'seller')::INT AS sellers,
-          COUNT(*) FILTER (WHERE u.role = 'client')::INT AS buyers,
-          COUNT(*) FILTER (WHERE u.role = 'admin')::INT AS admins,
-          COUNT(*) FILTER (WHERE u.role = 'support')::INT AS support
-        FROM users u
         `
       ),
     ]);
@@ -358,16 +245,6 @@ router.get("/dashboard", async (req, res) => {
       return acc;
     }, {});
 
-    const ordersByStatusAllTime = ordersByStatusAllTimeRes.rows.reduce(
-      (acc, row) => {
-        if (row.status) {
-          acc[row.status] = Number(row.count) || 0;
-        }
-        return acc;
-      },
-      {}
-    );
-
     const ordersBucketsMap = new Map();
     for (const row of ordersBucketsRes.rows) {
       if (!ordersBucketsMap.has(row.label)) {
@@ -386,25 +263,6 @@ router.get("/dashboard", async (req, res) => {
     }));
 
     const accountsTotals = accountsTotalsRes.rows[0] || {
-      total: 0,
-      sellers: 0,
-      buyers: 0,
-      admins: 0,
-      support: 0,
-    };
-    const listingsAllTime = listingsAllTimeRes.rows[0] || {
-      total: 0,
-      active: 0,
-      deleted: 0,
-    };
-    const ordersAllTime = ordersAllTimeRes.rows[0] || { total: 0 };
-    const ordersFulfillmentAllTime = ordersFulfillmentAllTimeRes.rows[0] || {
-      delivery: 0,
-      pickup: 0,
-    };
-    const revenueAllTimeTotal = Number(revenueTotalAllTimeRes.rows[0]?.total) || 0;
-    const revenueAllTimeBreakdown = revenueBreakdownAllTimeRes.rows[0] || {};
-    const accountsAllTime = accountsAllTimeRes.rows[0] || {
       total: 0,
       sellers: 0,
       buyers: 0,
@@ -445,11 +303,6 @@ router.get("/dashboard", async (req, res) => {
         deleted: Number(listingsTotals.deleted) || 0,
         buckets: listingsBuckets,
         period,
-        allTime: {
-          total: Number(listingsAllTime.total) || 0,
-          active: Number(listingsAllTime.active) || 0,
-          deleted: Number(listingsAllTime.deleted) || 0,
-        },
       },
       orders: {
         total: Number(ordersTotalsRes.rows[0]?.total) || 0,
@@ -458,12 +311,6 @@ router.get("/dashboard", async (req, res) => {
         byStatus: ordersByStatus,
         buckets: Array.from(ordersBucketsMap.values()),
         period,
-        allTime: {
-          total: Number(ordersAllTime.total) || 0,
-          delivery: Number(ordersFulfillmentAllTime.delivery) || 0,
-          pickup: Number(ordersFulfillmentAllTime.pickup) || 0,
-          byStatus: ordersByStatusAllTime,
-        },
       },
       revenue: {
         total: revenueTotal,
@@ -476,17 +323,6 @@ router.get("/dashboard", async (req, res) => {
         platformFeeTotal: Number(revenueBreakdown.platform_fee_total) || 0,
         buckets: revenueBuckets,
         period,
-        allTime: {
-          total: revenueAllTimeTotal,
-          completedTotal: Number(revenueAllTimeBreakdown.completed_total) || 0,
-          returnedTotal: Number(revenueAllTimeBreakdown.returned_total) || 0,
-          deliveryPaidTotal: Number(revenueAllTimeBreakdown.delivery_total) || 0,
-          totalCommission: Number(revenueAllTimeBreakdown.total_commission) || 0,
-          sellerProtectionFeeTotal:
-            Number(revenueAllTimeBreakdown.seller_protection_fee_total) || 0,
-          platformFeeTotal:
-            Number(revenueAllTimeBreakdown.platform_fee_total) || 0,
-        },
       },
       accounts: {
         total: Number(accountsTotals.total) || 0,
@@ -496,13 +332,6 @@ router.get("/dashboard", async (req, res) => {
         support: Number(accountsTotals.support) || 0,
         buckets: Array.from(accountsBucketsMap.values()),
         period,
-        allTime: {
-          total: Number(accountsAllTime.total) || 0,
-          sellers: Number(accountsAllTime.sellers) || 0,
-          buyers: Number(accountsAllTime.buyers) || 0,
-          admins: Number(accountsAllTime.admins) || 0,
-          support: Number(accountsAllTime.support) || 0,
-        },
       },
     });
   } catch (err) {
