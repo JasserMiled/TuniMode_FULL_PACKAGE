@@ -66,6 +66,7 @@ export default function GlobalOrderDetailPage() {
               formatAmount={formatAmount}
               formatOrderDate={formatOrderDate}
               isSellerView={false}
+              showAccordion={false}
             />
           )}
         </div>

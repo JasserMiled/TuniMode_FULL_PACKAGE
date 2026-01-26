@@ -20,6 +20,7 @@ type Props = {
   formatOrderDate: (d?: string | null) => string;
   showSellerActions?: boolean;
   isSellerView?: boolean;
+  showAccordion?: boolean;
   refetchOrders?: () => Promise<any>;
 };
 
@@ -99,7 +100,7 @@ const formatCurrency = (formatAmount: Props["formatAmount"], value: number) =>
   `${formatAmount(value)} €`;
 
 const eligibleForReviewStatuses = new Set([
-"PENDING",
+  "PENDING",
   "confirmed",
   "shipped",
   "delivered",
@@ -241,6 +242,7 @@ export function OrdersList({
   formatOrderDate,
   showSellerActions = false,
   isSellerView = false,
+  showAccordion = true,
   refetchOrders,
 }: Props) {
   const { user } = useAuth();
@@ -292,7 +294,6 @@ export function OrdersList({
           Number(user.id) === Number(order.sellerId))
     );
 
-
   const closeReviewModal = () => {
     setReviewModalOrder(null);
     setReviewComment("");
@@ -331,215 +332,431 @@ export function OrdersList({
 
   return (
     <div className="space-y-4">
-      {groupedOrders.map((orderGroup) => (
-        <details
-          key={orderGroup.id}
-          className="rounded-lg border border-neutral-200 bg-white shadow-sm"
-        >
-          <summary className="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-neutral-800">
-            <span className="flex flex-wrap items-center gap-2">
-              <span>
-                Commande #
-                {!isSellerView ? (
-                  <Link
-                    href={`/orders/reference/${encodeURIComponent(orderGroup.reference)}`}
-                    onClick={stopPropagation}
-                    className="font-semibold text-blue-700 hover:underline"
-                  >
-                    {orderGroup.reference}
-                  </Link>
-                ) : (
-                  <span>{orderGroup.reference}</span>
-                )}{" "}
-                — Date :{" "}
-                {formatOrderDate(orderGroup.createdAt)} TOTAL :{" "}
-                {formatCurrency(formatAmount, orderGroup.totalAmount)}
+      {groupedOrders.map((orderGroup) =>
+        showAccordion ? (
+          <details
+            key={orderGroup.id}
+            className="rounded-lg border border-neutral-200 bg-white shadow-sm"
+          >
+            <summary className="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-neutral-800">
+              <span className="flex flex-wrap items-center gap-2">
+                <span>
+                  Commande #
+                  {!isSellerView ? (
+                    <Link
+                      href={`/orders/reference/${encodeURIComponent(
+                        orderGroup.reference
+                      )}`}
+                      onClick={stopPropagation}
+                      className="font-semibold text-blue-700 hover:underline"
+                    >
+                      {orderGroup.reference}
+                    </Link>
+                  ) : (
+                    <span>{orderGroup.reference}</span>
+                  )}{" "}
+                  — Date : {formatOrderDate(orderGroup.createdAt)} TOTAL :{" "}
+                  {formatCurrency(formatAmount, orderGroup.totalAmount)}
+                </span>
               </span>
-            </span>
-          </summary>
-          <div className="border-t border-neutral-100 px-4 py-3 space-y-3">
-            {orderGroup.vendors.map((vendor) => (
-              <details
-                key={vendor.id}
-                className="rounded-md border border-neutral-200 bg-neutral-50"
-              >
-                <summary className="cursor-pointer select-none px-4 py-3 text-sm font-medium text-neutral-800">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {(() => {
-                      const participant = getParticipantInfo(vendor, isSellerView);
-                      return participant.userId ? (
-                        <>
-                          <span className="text-gray-600">{participant.label}</span>
-                          <span onClick={stopPropagation}>
-                            <UserRatingLink
-                              userId={participant.userId}
-                              fallbackName={participant.fallbackName}
-                              className="inline-flex items-center gap-2"
-                            />
-                          </span>
-                        </>
-                      ) : (
-                        <span className="text-gray-400 italic">
-                          {participant.missingLabel}
-                        </span>
-                      );
-                    })()}
-                    {!isSellerView && vendor.orders[0]?.sellerOrderReference && (
-                      <span className="text-gray-600">
-                        — Réf. vendeur :{" "}
-                        <Link
-                          href={`/orders/${vendor.orders[0].id}`}
-                          onClick={stopPropagation}
-                          className="font-semibold text-blue-700 hover:underline"
-                        >
-                          {vendor.orders[0].sellerOrderReference}
-                        </Link>
-                      </span>
-                    )}
-                    <span>
-                      — Statut : {statusLabel(vendor.status)} Total vendeur :{" "}
-                      {formatCurrency(formatAmount, vendor.totalAmount)}
-                    </span>
-                    {vendor.orders[0] &&
-                      eligibleForReviewStatuses.has(vendor.orders[0].status) &&
-                      canReviewOrder(vendor.orders[0]) && (
-                        <span onClick={stopPropagation}>
-                          {isOrderReviewed(vendor.orders[0].id) ? (
-                            <span className="inline-flex items-center rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
-                              Commande Evalué
+            </summary>
+            <div className="border-t border-neutral-100 px-4 py-3 space-y-3">
+              {orderGroup.vendors.map((vendor) => (
+                <details
+                  key={vendor.id}
+                  className="rounded-md border border-neutral-200 bg-neutral-50"
+                >
+                  <summary className="cursor-pointer select-none px-4 py-3 text-sm font-medium text-neutral-800">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {(() => {
+                        const participant = getParticipantInfo(vendor, isSellerView);
+                        return participant.userId ? (
+                          <>
+                            <span className="text-gray-600">
+                              {participant.label}
                             </span>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setReviewModalOrder(vendor.orders[0])}
-                              className="inline-flex items-center rounded-full border border-blue-200 px-3 py-1 text-xs font-semibold text-blue-700 hover:border-blue-300 hover:text-blue-800"
-                            >
-                              {getReviewActionLabel(isSellerView)}
-                            </button>
-                          )}
+                            <span onClick={stopPropagation}>
+                              <UserRatingLink
+                                userId={participant.userId}
+                                fallbackName={participant.fallbackName}
+                                className="inline-flex items-center gap-2"
+                              />
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-gray-400 italic">
+                            {participant.missingLabel}
+                          </span>
+                        );
+                      })()}
+                      {!isSellerView && vendor.orders[0]?.sellerOrderReference && (
+                        <span className="text-gray-600">
+                          — Réf. vendeur :{" "}
+                          <Link
+                            href={`/orders/${vendor.orders[0].id}`}
+                            onClick={stopPropagation}
+                            className="font-semibold text-blue-700 hover:underline"
+                          >
+                            {vendor.orders[0].sellerOrderReference}
+                          </Link>
                         </span>
                       )}
-                  </div>
-                </summary>
-                <div className="border-t border-neutral-200 px-4 py-3 text-sm text-neutral-700">
-                  <ul className="space-y-2">
-                    {vendor.items.map((item, index) => (
-                      <li
-                        key={`${item.listingId}-${index}`}
-                        className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
-                      >
-                        <div className="flex items-center gap-3">
+                      <span>
+                        — Statut : {statusLabel(vendor.status)} Total vendeur :{" "}
+                        {formatCurrency(formatAmount, vendor.totalAmount)}
+                      </span>
+                      {vendor.orders[0] &&
+                        eligibleForReviewStatuses.has(vendor.orders[0].status) &&
+                        canReviewOrder(vendor.orders[0]) && (
+                          <span onClick={stopPropagation}>
+                            {isOrderReviewed(vendor.orders[0].id) ? (
+                              <span className="inline-flex items-center rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
+                                Commande Evalué
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setReviewModalOrder(vendor.orders[0])}
+                                className="inline-flex items-center rounded-full border border-blue-200 px-3 py-1 text-xs font-semibold text-blue-700 hover:border-blue-300 hover:text-blue-800"
+                              >
+                                {getReviewActionLabel(isSellerView)}
+                              </button>
+                            )}
+                          </span>
+                        )}
+                    </div>
+                  </summary>
+                  <div className="border-t border-neutral-200 px-4 py-3 text-sm text-neutral-700">
+                    <ul className="space-y-2">
+                      {vendor.items.map((item, index) => (
+                        <li
+                          key={`${item.listingId}-${index}`}
+                          className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div
+                              className="w-[100px] shrink-0"
+                              onClick={stopPropagation}
+                            >
+                              <ListingCard
+                                listing={buildListingStub(item)}
+                                miniature
+                              />
+                            </div>
+                            <span>{getItemLabel(item)}</span>
+                          </div>
+                          <span>
+                            x{item.quantity}{" "}
+                            {formatCurrency(formatAmount, getItemTotal(item))}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="mt-4 space-y-1 border-t border-neutral-200 pt-3 text-sm">
+                      <div className="flex justify-between font-medium">
+                        <span>Sous-total articles :</span>
+                        <span>
+                          {formatCurrency(formatAmount, vendor.itemsSubtotal)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Livraison :</span>
+                        <span>
+                          {formatCurrency(formatAmount, vendor.shippingTotal)}
+                        </span>
+                      </div>
+                    </div>
+                    {showSellerActions && refetchOrders && (
+                      <div className="mt-4 border-t border-neutral-200 pt-3 space-y-3">
+                        {vendor.orders.map((order) => (
                           <div
-                            className="w-[100px] shrink-0"
+                            key={order.id}
+                            className="rounded-md border border-neutral-200 bg-white px-3 py-2"
                             onClick={stopPropagation}
                           >
-                            <ListingCard
-                              listing={buildListingStub(item)}
-                              miniature 
+                            <div className="text-xs text-neutral-500">
+                              Actions pour {order.listingTitle}
+                            </div>
+                            {order.receptionMode === "livraison" && (
+                              <details className="mt-2 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-600">
+                                <summary className="cursor-pointer font-medium text-neutral-700">
+                                  Livraison
+                                </summary>
+                                <div className="mt-2 space-y-1">
+                                  <div>
+                                    <span className="font-medium">Adresse :</span>{" "}
+                                    {order.shippingAddress || "—"}
+                                  </div>
+                                  <div>
+                                    <span className="font-medium">Téléphone :</span>{" "}
+                                    {order.phone || "—"}
+                                  </div>
+                                </div>
+                              </details>
+                            )}
+                            <SellerOrderActions
+                              order={order}
+                              onStopPropagation={stopPropagation}
+                              refetchOrders={refetchOrders}
                             />
                           </div>
-                          <span>{getItemLabel(item)}</span>
-                        </div>
-                        <span>
-                          x{item.quantity} {formatCurrency(formatAmount, getItemTotal(item))}
+                        ))}
+                      </div>
+                    )}
+                    {!isSellerView && refetchOrders && (
+                      <div className="mt-4 border-t border-neutral-200 pt-3 space-y-3">
+                        {vendor.orders.map((order) => (
+                          <div
+                            key={order.id}
+                            className="rounded-md border border-neutral-200 bg-white px-3 py-2"
+                            onClick={stopPropagation}
+                          >
+                            <div className="text-xs text-neutral-500">
+                              Actions pour {order.listingTitle}
+                            </div>
+                            {order.receptionMode === "livraison" && (
+                              <details className="mt-2 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-600">
+                                <summary className="cursor-pointer font-medium text-neutral-700">
+                                  Livraison
+                                </summary>
+                                <div className="mt-2 space-y-1">
+                                  <div>
+                                    <span className="font-medium">Adresse :</span>{" "}
+                                    {order.shippingAddress || "—"}
+                                  </div>
+                                  <div>
+                                    <span className="font-medium">Téléphone :</span>{" "}
+                                    {order.phone || "—"}
+                                  </div>
+                                </div>
+                              </details>
+                            )}
+                            <ClientOrderActions
+                              order={order}
+                              onStopPropagation={stopPropagation}
+                              refetchOrders={refetchOrders}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </details>
+              ))}
+            </div>
+          </details>
+        ) : (
+          <div
+            key={orderGroup.id}
+            className="rounded-lg border border-neutral-200 bg-white shadow-sm"
+          >
+            <div className="px-4 py-3 text-sm font-semibold text-neutral-800">
+              <span className="flex flex-wrap items-center gap-2">
+                <span>
+                  Commande #
+                  {!isSellerView ? (
+                    <Link
+                      href={`/orders/reference/${encodeURIComponent(
+                        orderGroup.reference
+                      )}`}
+                      onClick={stopPropagation}
+                      className="font-semibold text-blue-700 hover:underline"
+                    >
+                      {orderGroup.reference}
+                    </Link>
+                  ) : (
+                    <span>{orderGroup.reference}</span>
+                  )}{" "}
+                  — Date : {formatOrderDate(orderGroup.createdAt)} TOTAL :{" "}
+                  {formatCurrency(formatAmount, orderGroup.totalAmount)}
+                </span>
+              </span>
+            </div>
+            <div className="border-t border-neutral-100 px-4 py-3 space-y-3">
+              {orderGroup.vendors.map((vendor) => (
+                <div
+                  key={vendor.id}
+                  className="rounded-md border border-neutral-200 bg-neutral-50"
+                >
+                  <div className="px-4 py-3 text-sm font-medium text-neutral-800">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {(() => {
+                        const participant = getParticipantInfo(vendor, isSellerView);
+                        return participant.userId ? (
+                          <>
+                            <span className="text-gray-600">{participant.label}</span>
+                            <span onClick={stopPropagation}>
+                              <UserRatingLink
+                                userId={participant.userId}
+                                fallbackName={participant.fallbackName}
+                                className="inline-flex items-center gap-2"
+                              />
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-gray-400 italic">
+                            {participant.missingLabel}
+                          </span>
+                        );
+                      })()}
+                      {!isSellerView && vendor.orders[0]?.sellerOrderReference && (
+                        <span className="text-gray-600">
+                          — Réf. vendeur :{" "}
+                          <Link
+                            href={`/orders/${vendor.orders[0].id}`}
+                            onClick={stopPropagation}
+                            className="font-semibold text-blue-700 hover:underline"
+                          >
+                            {vendor.orders[0].sellerOrderReference}
+                          </Link>
                         </span>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mt-4 space-y-1 border-t border-neutral-200 pt-3 text-sm">
-                    <div className="flex justify-between font-medium">
-                      <span>Sous-total articles :</span>
+                      )}
                       <span>
-                        {formatCurrency(formatAmount, vendor.itemsSubtotal)}
+                        — Statut : {statusLabel(vendor.status)} Total vendeur :{" "}
+                        {formatCurrency(formatAmount, vendor.totalAmount)}
                       </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Livraison :</span>
-                      <span>
-                        {formatCurrency(formatAmount, vendor.shippingTotal)}
-                      </span>
+                      {vendor.orders[0] &&
+                        eligibleForReviewStatuses.has(vendor.orders[0].status) &&
+                        canReviewOrder(vendor.orders[0]) && (
+                          <span onClick={stopPropagation}>
+                            {isOrderReviewed(vendor.orders[0].id) ? (
+                              <span className="inline-flex items-center rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
+                                Commande Evalué
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setReviewModalOrder(vendor.orders[0])}
+                                className="inline-flex items-center rounded-full border border-blue-200 px-3 py-1 text-xs font-semibold text-blue-700 hover:border-blue-300 hover:text-blue-800"
+                              >
+                                {getReviewActionLabel(isSellerView)}
+                              </button>
+                            )}
+                          </span>
+                        )}
                     </div>
                   </div>
-                  {showSellerActions && refetchOrders && (
-                    <div className="mt-4 border-t border-neutral-200 pt-3 space-y-3">
-                      {vendor.orders.map((order) => (
-                        <div
-                          key={order.id}
-                          className="rounded-md border border-neutral-200 bg-white px-3 py-2"
-                          onClick={stopPropagation}
+                  <div className="border-t border-neutral-200 px-4 py-3 text-sm text-neutral-700">
+                    <ul className="space-y-2">
+                      {vendor.items.map((item, index) => (
+                        <li
+                          key={`${item.listingId}-${index}`}
+                          className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
                         >
-                          <div className="text-xs text-neutral-500">
-                            Actions pour {order.listingTitle}
+                          <div className="flex items-center gap-3">
+                            <div
+                              className="w-[100px] shrink-0"
+                              onClick={stopPropagation}
+                            >
+                              <ListingCard
+                                listing={buildListingStub(item)}
+                                miniature
+                              />
+                            </div>
+                            <span>{getItemLabel(item)}</span>
                           </div>
-                          {order.receptionMode === "livraison" && (
-                            <details className="mt-2 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-600">
-                              <summary className="cursor-pointer font-medium text-neutral-700">
-                                Livraison
-                              </summary>
-                              <div className="mt-2 space-y-1">
-                                <div>
-                                  <span className="font-medium">Adresse :</span>{" "}
-                                  {order.shippingAddress || "—"}
-                                </div>
-                                <div>
-                                  <span className="font-medium">Téléphone :</span>{" "}
-                                  {order.phone || "—"}
-                                </div>
-                              </div>
-                            </details>
-                          )}
-                          <SellerOrderActions
-                            order={order}
-                            onStopPropagation={stopPropagation}
-                            refetchOrders={refetchOrders}
-                          />
-                        </div>
+                          <span>
+                            x{item.quantity}{" "}
+                            {formatCurrency(formatAmount, getItemTotal(item))}
+                          </span>
+                        </li>
                       ))}
+                    </ul>
+                    <div className="mt-4 space-y-1 border-t border-neutral-200 pt-3 text-sm">
+                      <div className="flex justify-between font-medium">
+                        <span>Sous-total articles :</span>
+                        <span>
+                          {formatCurrency(formatAmount, vendor.itemsSubtotal)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Livraison :</span>
+                        <span>
+                          {formatCurrency(formatAmount, vendor.shippingTotal)}
+                        </span>
+                      </div>
                     </div>
-                  )}
-                  {!isSellerView && refetchOrders && (
-                    <div className="mt-4 border-t border-neutral-200 pt-3 space-y-3">
-                      {vendor.orders.map((order) => (
-                        <div
-                          key={order.id}
-                          className="rounded-md border border-neutral-200 bg-white px-3 py-2"
-                          onClick={stopPropagation}
-                        >
-                          <div className="text-xs text-neutral-500">
-                            Actions pour {order.listingTitle}
+                    {showSellerActions && refetchOrders && (
+                      <div className="mt-4 border-t border-neutral-200 pt-3 space-y-3">
+                        {vendor.orders.map((order) => (
+                          <div
+                            key={order.id}
+                            className="rounded-md border border-neutral-200 bg-white px-3 py-2"
+                            onClick={stopPropagation}
+                          >
+                            <div className="text-xs text-neutral-500">
+                              Actions pour {order.listingTitle}
+                            </div>
+                            {order.receptionMode === "livraison" && (
+                              <details className="mt-2 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-600">
+                                <summary className="cursor-pointer font-medium text-neutral-700">
+                                  Livraison
+                                </summary>
+                                <div className="mt-2 space-y-1">
+                                  <div>
+                                    <span className="font-medium">Adresse :</span>{" "}
+                                    {order.shippingAddress || "—"}
+                                  </div>
+                                  <div>
+                                    <span className="font-medium">Téléphone :</span>{" "}
+                                    {order.phone || "—"}
+                                  </div>
+                                </div>
+                              </details>
+                            )}
+                            <SellerOrderActions
+                              order={order}
+                              onStopPropagation={stopPropagation}
+                              refetchOrders={refetchOrders}
+                            />
                           </div>
-                          {order.receptionMode === "livraison" && (
-                            <details className="mt-2 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-600">
-                              <summary className="cursor-pointer font-medium text-neutral-700">
-                                Livraison
-                              </summary>
-                              <div className="mt-2 space-y-1">
-                                <div>
-                                  <span className="font-medium">Adresse :</span>{" "}
-                                  {order.shippingAddress || "—"}
+                        ))}
+                      </div>
+                    )}
+                    {!isSellerView && refetchOrders && (
+                      <div className="mt-4 border-t border-neutral-200 pt-3 space-y-3">
+                        {vendor.orders.map((order) => (
+                          <div
+                            key={order.id}
+                            className="rounded-md border border-neutral-200 bg-white px-3 py-2"
+                            onClick={stopPropagation}
+                          >
+                            <div className="text-xs text-neutral-500">
+                              Actions pour {order.listingTitle}
+                            </div>
+                            {order.receptionMode === "livraison" && (
+                              <details className="mt-2 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-600">
+                                <summary className="cursor-pointer font-medium text-neutral-700">
+                                  Livraison
+                                </summary>
+                                <div className="mt-2 space-y-1">
+                                  <div>
+                                    <span className="font-medium">Adresse :</span>{" "}
+                                    {order.shippingAddress || "—"}
+                                  </div>
+                                  <div>
+                                    <span className="font-medium">Téléphone :</span>{" "}
+                                    {order.phone || "—"}
+                                  </div>
                                 </div>
-                                <div>
-                                  <span className="font-medium">Téléphone :</span>{" "}
-                                  {order.phone || "—"}
-                                </div>
-                              </div>
-                            </details>
-                          )}
-                          <ClientOrderActions
-                            order={order}
-                            onStopPropagation={stopPropagation}
-                            refetchOrders={refetchOrders}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                              </details>
+                            )}
+                            <ClientOrderActions
+                              order={order}
+                              onStopPropagation={stopPropagation}
+                              refetchOrders={refetchOrders}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </details>
-            ))}
+              ))}
+            </div>
           </div>
-        </details>
-      ))}
+        )
+      )}
       {reviewModalOrder && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
