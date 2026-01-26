@@ -7,7 +7,7 @@ const findByCategoryName = async (categoryName) => {
      INNER JOIN category_sizes cs ON cs.size_id = s.id
      INNER JOIN categories c ON c.id = cs.category_id
      WHERE LOWER(c.name) = LOWER($1)
-     ORDER BY COALESCE(cs.display_order, s.display_order, s.label) ASC`,
+     ORDER BY cs.display_order ASC NULLS LAST, s.label ASC`,
     [categoryName]
   );
 
@@ -20,7 +20,7 @@ const findByCategoryId = async (categoryId) => {
      FROM sizes s
      INNER JOIN category_sizes cs ON cs.size_id = s.id
      WHERE cs.category_id = $1
-     ORDER BY COALESCE(cs.display_order, s.display_order, s.label) ASC`,
+     ORDER BY cs.display_order ASC NULLS LAST, s.label ASC`,
     [categoryId]
   );
 
