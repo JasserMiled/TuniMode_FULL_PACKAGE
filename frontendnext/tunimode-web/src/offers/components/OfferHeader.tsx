@@ -1,23 +1,16 @@
-"use client";
+import Link from "next/link";
 
-import { memo } from "react";
-import TransactionHeader from "@/src/components/transactions/TransactionHeader";
+const OfferHeader = () => (
+  <div className="flex items-center justify-between mb-6">
+    <div>
+      <Link href="/orders?tab=offers" className="text-sm text-blue-600 underline">
+        Retour aux offres
+      </Link>
+      <h1 className="text-2xl font-bold text-gray-800 mt-2">
+        Détail de l’offre
+      </h1>
+    </div>
+  </div>
+);
 
-type OfferHeaderProps = {
-  title: string;
-  statusLabel: string;
-  statusColorClass: string;
-};
-
-function OfferHeader({ title, statusLabel, statusColorClass }: OfferHeaderProps) {
-  return (
-    <TransactionHeader
-      title={title}
-      statusLabel={statusLabel}
-      statusColorClass={statusColorClass}
-      showOfferTag
-    />
-  );
-}
-
-export default memo(OfferHeader);
+export default OfferHeader;

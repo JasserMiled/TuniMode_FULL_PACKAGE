@@ -1,225 +1,61 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useParams } from "next/navigation";
-import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
 
 import { Protected } from "@/src/components/app/Protected";
-import { useAuth } from "@/src/context/AuthContext";
 import AppHeader from "@/src/components/AppHeader";
-import ListingCard from "@/src/components/ListingCard";
-import RatingStars from "@/src/components/RatingStars";
-import UserRatingLink from "@/src/components/UserRatingLink";
-import { offersClient } from "@/src/services/offersClient";
-import {
-  clientOrdersQueryOptions,
-  offersQueryOptions,
-  sellerOrdersQueryOptions,
-} from "@/src/services/queries";
-import { sanitizeText } from "@/src/utils/sanitize";
-import { formatAmount } from "@/src/utils/formatters";
-import { useCart } from "@/src/context/CartContext";
+import OfferActionsPanel from "@/src/offers/components/OfferActionsPanel";
+import CounterOfferForm from "@/src/offers/components/CounterOfferForm";
+import OfferDetailsList from "@/src/offers/components/OfferDetailsList";
+import OfferHeader from "@/src/offers/components/OfferHeader";
+import OfferProductSummary from "@/src/offers/components/OfferProductSummary";
+import OfferSellerInfo from "@/src/offers/components/OfferSellerInfo";
+import { getOfferDisplayValues, getFormattedOfferDate } from "@/src/offers/domain/offerDisplay";
+import { getOfferTotals } from "@/src/offers/domain/offerTotals";
+import { getOfferDisplayStatus, offerStatusColor, offerStatusLabel } from "@/src/offers/domain/offerStatus";
+import { useOfferActions } from "@/src/offers/hooks/useOfferActions";
+import { useOfferData } from "@/src/offers/hooks/useOfferData";
+import { useOfferOrders } from "@/src/offers/hooks/useOfferOrders";
+import { useOfferPermissions } from "@/src/offers/hooks/useOfferPermissions";
 
 export default function OfferDetailPage() {
   const params = useParams<{ id: string }>();
-  const { user } = useAuth();
-  const { refresh: refreshCart } = useCart();
-  const [error, setError] = useState<string | null>(null);
-  const [counterValue, setCounterValue] = useState("");
-
   const offerId = Number(params?.id);
 
-  const extractError = (e: unknown) =>
-    e instanceof Error ? e.message : "Une erreur est survenue";
+  const { offer, offersQuery, isLoading, error: fetchError, notFound } =
+    useOfferData(offerId);
+  const { orderForOffer, isOrderCreated, isClient } = useOfferOrders(offer);
+  const permissions = useOfferPermissions(offer, orderForOffer, isOrderCreated);
+  const { referenceTotal, proposedTotal, totalFinal } = getOfferTotals(offer, orderForOffer);
 
-  const offersQuery = useQuery({
-    ...offersQueryOptions,
-    enabled: Boolean(user),
-  });
-  const isClient = user?.role === "client";
-  const isSeller = user?.role === "seller";
-
-  const clientOrdersQuery = useQuery({
-    ...clientOrdersQueryOptions,
-    enabled: isClient,
-  });
-
-  const sellerOrdersQuery = useQuery({
-    ...sellerOrdersQueryOptions,
-    enabled: isSeller,
-  });
-
-  const offers = offersQuery.data ?? [];
-  const clientOrders = clientOrdersQuery.data ?? [];
-  const sellerOrders = sellerOrdersQuery.data ?? [];
-  const fetchError = offersQuery.error ? extractError(offersQuery.error) : null;
-  const combinedError = error ?? fetchError;
-
-  const offer = useMemo(
-    () => offers.find((item) => item.id === offerId) ?? null,
-    [offers, offerId]
+  const displayStatus = getOfferDisplayStatus(offer, isOrderCreated);
+  const statusLabel = useMemo(
+    () => (displayStatus ? offerStatusLabel(displayStatus) : ""),
+    [displayStatus]
+  );
+  const statusClassName = useMemo(
+    () => (displayStatus ? offerStatusColor(displayStatus) : ""),
+    [displayStatus]
   );
 
-  const isLoading = offersQuery.isLoading;
-  const offerNotFound = !offer && !isLoading && !combinedError;
+  const displayValues = getOfferDisplayValues(offer, orderForOffer);
+  const formattedDate = getFormattedOfferDate(offer, orderForOffer);
 
-  const offerStatusLabel = (status: string) => {
-    switch (status) {
-      case "ORDER_CREATED":
-        return "Article commandé";
-      case "OFFER_SUBMITTED":
-        return "Offre soumise";
-      case "COUNTER_OFFER_SENT":
-        return "Contre-offre";
-      case "OFFER_ACCEPTED":
-        return "Offre acceptée";
-      case "OFFER_REJECTED":
-        return "Offre refusée";
-      case "OFFER_EXPIRED":
-        return "Offre expirée";
-      case "WAITING_FOR_BUYER_CONFIRMATION":
-        return "En attente de confirmation";
-      default:
-        return status;
-    }
-  };
+  const actions = useOfferActions({
+    offer,
+    refetchOffers: () => offersQuery.refetch(),
+  });
 
-  const offerStatusColor = (status: string) => {
-    switch (status) {
-      case "ORDER_CREATED":
-        return "bg-emerald-100 text-emerald-700";
-      case "OFFER_ACCEPTED":
-        return "bg-emerald-100 text-emerald-700";
-      case "OFFER_REJECTED":
-        return "bg-red-100 text-red-700";
-      case "OFFER_EXPIRED":
-        return "bg-gray-100 text-gray-600";
-      case "COUNTER_OFFER_SENT":
-        return "bg-blue-100 text-blue-700";
-      case "WAITING_FOR_BUYER_CONFIRMATION":
-        return "bg-amber-100 text-amber-700";
-      case "OFFER_SUBMITTED":
-      default:
-        return "bg-purple-100 text-purple-700";
-    }
-  };
-
-  const isBuyerOffer = offer?.buyerId === user?.id;
-  const isSellerOffer = offer?.sellerId === user?.id;
-  const isTerminal =
-    offer?.status === "OFFER_REJECTED" || offer?.status === "OFFER_EXPIRED";
-  const isAccepted = offer?.status === "OFFER_ACCEPTED";
-  const orders = isClient ? clientOrders : sellerOrders;
-  const orderForOffer = useMemo(
-    () => (offer ? orders.find((order) => order.offerId === offer.id) ?? null : null),
-    [offer, orders]
-  );
-  const isOrderCreated =
-    offer?.status === "ORDER_CREATED" || Boolean(orderForOffer);
-  const offerStatus = offer?.status;
-  const canShowActions =
-    Boolean(offer) &&
-    !orderForOffer &&
-    !isTerminal &&
-    !isAccepted &&
-    (isBuyerOffer || isSellerOffer) &&
-    (offerStatus === "OFFER_SUBMITTED" ||
-      offerStatus === "COUNTER_OFFER_SENT" ||
-      offerStatus === "WAITING_FOR_BUYER_CONFIRMATION");
-  const isAwaitingResponse =
-    (offer?.status === "OFFER_SUBMITTED" ||
-      offer?.status === "COUNTER_OFFER_SENT") &&
-    offer?.lastSenderId === user?.id;
-  const canRespond = canShowActions && !isAwaitingResponse;
-
-  const refetchOffers = () => offersQuery.refetch();
-
-  const referenceTotal =
-    orderForOffer?.defaultTotalAmount ??
-    offer?.defaultPrice ??
-    offer?.product.price ??
-    0;
-  const proposedTotal = orderForOffer?.proposedTotalAmount ?? offer?.lastPrice ?? 0;
-  const totalFinal = orderForOffer?.totalAmount ?? offer?.lastPrice ?? 0;
-
-  const formattedOfferDate = orderForOffer?.createdAt ?? offer?.createdAt;
-  const formattedDate = formattedOfferDate
-    ? new Date(formattedOfferDate).toLocaleDateString("fr-FR")
-    : "—";
-
-  const sellerUserId = offer?.product.userId;
-  const safeSellerName = sanitizeText(offer?.product.sellerName);
-  const sellerRating = offer?.product.sellerRating ?? 0;
-  const sellerReviewsCount = offer?.product.sellerReviewsCount ?? 0;
-
-  const safeOfferColor = sanitizeText(orderForOffer?.color);
-  const safeOfferSize = sanitizeText(orderForOffer?.size);
-
-  const handleAccept = async () => {
-    if (!offer) return;
-    try {
-      await offersClient.acceptOffer(offer.id);
-      await refetchOffers();
-    } catch (e) {
-      setError(extractError(e));
-    }
-  };
-
-  const handleReject = async () => {
-    if (!offer) return;
-    try {
-      await offersClient.rejectOffer(offer.id);
-      await refetchOffers();
-    } catch (e) {
-      setError(extractError(e));
-    }
-  };
-
-  const handleCounter = async () => {
-    if (!offer) return;
-    const nextValue = Number(counterValue);
-    if (!Number.isFinite(nextValue) || nextValue <= 0) {
-      return;
-    }
-    try {
-      await offersClient.counterOffer(offer.id, nextValue);
-      setCounterValue("");
-      await refetchOffers();
-    } catch (e) {
-      setError(extractError(e));
-    }
-  };
-
-  const handleConfirm = async () => {
-    if (!offer) return;
-    try {
-      await offersClient.confirmOffer(offer.id);
-      await refetchOffers();
-      await refreshCart();
-    } catch (e) {
-      setError(extractError(e));
-    }
-  };
+  const combinedError = actions.error ?? fetchError;
+  const offerNotFound = notFound && !combinedError;
 
   return (
     <Protected>
       <AppHeader />
       <main className="min-h-screen bg-gray-50">
         <div className="max-w-6xl mx-auto px-4 py-10">
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <Link
-                href="/orders?tab=offers"
-                className="text-sm text-blue-600 underline"
-              >
-                Retour aux offres
-              </Link>
-              <h1 className="text-2xl font-bold text-gray-800 mt-2">
-                Détail de l’offre
-              </h1>
-            </div>
-          </div>
+          <OfferHeader />
 
           {isLoading && (
             <div className="bg-white rounded-xl shadow p-6">
@@ -239,175 +75,52 @@ export default function OfferDetailPage() {
             </div>
           )}
 
-          {offer && (
+          {offer && displayStatus && (
             <div className="bg-white rounded-xl shadow p-6">
-              <div className="flex flex-col lg:flex-row gap-6">
-                <div className="w-full lg:w-[160px] flex justify-center">
-                  <div className="w-[140px]">
-                    <ListingCard listing={offer.product} miniature />
-                  </div>
-                </div>
-
-                <div className="flex-1 space-y-4">
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <h2 className="text-lg font-semibold">
-                      {sanitizeText(offer.product.title)}
-                    </h2>
-                  </div>
-
-                  <div className="text-sm text-gray-700 space-y-1">
-                    <div>
-                      <span className="text-gray-600 mr-2">Statut :</span>
-                      {(() => {
-                        const displayStatus = isOrderCreated
-                          ? "ORDER_CREATED"
-                          : offer.status;
-                        return (
-                          <span
-                            className={`px-3 py-1 rounded-full text-xs font-semibold ${offerStatusColor(
-                              displayStatus
-                            )}`}
-                          >
-                            {offerStatusLabel(displayStatus)}
-                          </span>
-                        );
-                      })()}
-                      <span className="ml-3 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">
-                        Offre
-                      </span>
-                    </div>
-
-                    {isClient && sellerUserId && (
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-gray-600">Vendeur :</span>
-                        <UserRatingLink
-                          userId={sellerUserId}
-                          fallbackName={safeSellerName}
-                          className="font-medium text-[#036BC3]"
-                        />
-                        {sellerReviewsCount > 0 && (
-                          <>
-                            <RatingStars rating={sellerRating} size="sm" />
-                            <span className="text-xs text-gray-500">
-                              ({sellerReviewsCount} avis)
-                            </span>
-                          </>
-                        )}
-                      </div>
-                    )}
-
-                    <p>
-                      Référence commande :{" "}
-                      <span className="text-gray-800 font-medium">
-                        {sanitizeText(orderForOffer?.orderReference) || "—"}
-                      </span>
-                    </p>
-                    <p>
-                      Date de commande :{" "}
-                      <span className="text-gray-800 font-medium">
-                        {formattedDate}
-                      </span>
-                    </p>
-                    <p>
-                      Type :{" "}
-                      <span className="text-gray-800 font-medium">Offre</span>
-                    </p>
-                    <p>
-                      Total par défaut :{" "}
-                      <span className="text-gray-800 font-medium">
-                        {formatAmount(referenceTotal)} DT
-                      </span>
-                    </p>
-                    <p>
-                      Prix proposé :{" "}
-                      <span className="text-gray-800 font-medium">
-                        {formatAmount(proposedTotal)} DT
-                      </span>
-                    </p>
-                    <p>
-                      Total final :{" "}
-                      <span className="text-gray-800 font-medium">
-                        {formatAmount(totalFinal)} DT
-                      </span>
-                    </p>
-                    <p>
-                      Quantité :{" "}
-                      <span className="text-gray-800 font-medium">
-                        {orderForOffer?.quantity ?? offer.quantity}
-                      </span>
-                    </p>
-                    <p>
-                      Mode :{" "}
-                      <span className="text-gray-800 font-medium">
-                        {(orderForOffer?.receptionMode ?? offer.receptionMode) ===
-                        "livraison"
-                          ? "Livraison"
-                          : "Retrait"}
-                      </span>
-                    </p>
-                    <p>
-                      Couleur :{" "}
-                      <span className="text-gray-800 font-medium">
-                        {safeOfferColor || "—"}
-                      </span>
-                    </p>
-                    <p>
-                      Taille :{" "}
-                      <span className="text-gray-800 font-medium">
-                        {safeOfferSize || "—"}
-                      </span>
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    {isBuyerOffer && isAccepted && !isOrderCreated && (
-                      <button
-                        onClick={handleConfirm}
-                        className="bg-emerald-600 text-white px-3 py-1 rounded-lg"
-                      >
-                        Confirmer
-                      </button>
-                    )}
-
-                  {canRespond && (
-                    <>
-                      <button
-                        onClick={handleAccept}
-                        className="bg-blue-600 text-white px-3 py-1 rounded-lg"
-                      >
-                        Accepter
-                      </button>
-                      <button
-                        onClick={handleReject}
-                        className="px-3 py-1 rounded-lg border border-red-500 text-red-600"
-                      >
-                        Refuser
-                      </button>
-                    </>
-                  )}
-                </div>
-
-                  {canRespond && (
-                    <div className="flex flex-wrap gap-2 items-center">
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={counterValue}
-                        onChange={(e) => setCounterValue(e.target.value)}
-                        placeholder="Votre contre-offre"
-                        className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              <OfferProductSummary
+                listing={offer.product}
+                title={displayValues.safeProductTitle}
+              >
+                <OfferDetailsList
+                  statusLabel={statusLabel}
+                  statusClassName={statusClassName}
+                  sellerInfo={
+                    isClient &&
+                    displayValues.sellerUserId && (
+                      <OfferSellerInfo
+                        sellerUserId={displayValues.sellerUserId}
+                        safeSellerName={displayValues.safeSellerName}
+                        sellerRating={displayValues.sellerRating}
+                        sellerReviewsCount={displayValues.sellerReviewsCount}
                       />
-                      <button
-                        onClick={handleCounter}
-                        className="px-3 py-1 rounded-lg border border-blue-500 text-blue-600"
-                      >
-                        Contre-offre
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
+                    )
+                  }
+                  orderReference={displayValues.orderReference}
+                  formattedDate={formattedDate}
+                  referenceTotal={referenceTotal}
+                  proposedTotal={proposedTotal}
+                  totalFinal={totalFinal}
+                  quantity={displayValues.quantity}
+                  receptionModeLabel={displayValues.receptionModeLabel}
+                  offerColor={displayValues.offerColor}
+                  offerSize={displayValues.offerSize}
+                />
+
+                <OfferActionsPanel
+                  canConfirm={permissions.canConfirm}
+                  onConfirm={actions.handleConfirm}
+                  canRespond={permissions.canRespond}
+                  onAccept={actions.handleAccept}
+                  onReject={actions.handleReject}
+                />
+
+                <CounterOfferForm
+                  canRespond={permissions.canRespond}
+                  counterValue={actions.counterValue}
+                  onCounterValueChange={actions.setCounterValue}
+                  onCounter={actions.handleCounter}
+                />
+              </OfferProductSummary>
             </div>
           )}
         </div>
