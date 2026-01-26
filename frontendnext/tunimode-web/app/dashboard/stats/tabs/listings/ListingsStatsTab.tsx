@@ -10,6 +10,7 @@ import {
   formatDate,
   formatStatus,
   getListingStatusInfo,
+  normalizeStatusKey,
 } from "../../utils/utilsStats";
 
 type SortKey = "date" | "orders" | "status";
@@ -29,6 +30,59 @@ type Props = {
   onSortDirChange: (value: SortDir) => void;
   onPageChange: (page: number) => void;
   onListingClick: (listing: ListingStats) => void;
+};
+
+const ONGOING_STATUSES = new Set([
+  "pending",
+  "confirmed",
+  "ready_for_pickup",
+  "shipped",
+  "picked_up",
+  "delivered",
+  "received",
+]);
+
+const GROUP_LABELS: Record<string, string> = {
+  ongoing: "On going",
+  completed: "Completed",
+  returned: "Returned",
+  refused: "Refused",
+  cancelled: "Cancelled",
+};
+
+const GROUP_COLORS: Record<string, string> = {
+  ongoing: "#9F5F80",
+  completed: STATUS_COLORS.completed ?? "#5A0F1B",
+  returned: STATUS_COLORS.returned ?? "#F2A65A",
+  refused: "#9D0208",
+  cancelled: STATUS_COLORS.cancelled ?? "#9D0208",
+};
+
+const getGroupedOrderStatuses = (
+  ordersByStatus: Record<string, number> = {}
+) => {
+  const normalizedCounts = Object.entries(ordersByStatus).reduce<
+    Record<string, number>
+  >((acc, [status, count]) => {
+    const key = normalizeStatusKey(status);
+    acc[key] = (acc[key] ?? 0) + count;
+    return acc;
+  }, {});
+
+  const ongoing = Array.from(ONGOING_STATUSES).reduce(
+    (sum, status) => sum + (normalizedCounts[status] ?? 0),
+    0
+  );
+
+  const grouped = [
+    { key: "ongoing", count: ongoing },
+    { key: "completed", count: normalizedCounts.completed ?? 0 },
+    { key: "returned", count: normalizedCounts.returned ?? 0 },
+    { key: "refused", count: normalizedCounts.refused ?? 0 },
+    { key: "cancelled", count: normalizedCounts.cancelled ?? 0 },
+  ];
+
+  return grouped.filter((item) => item.count > 0);
 };
 
 export default function ListingsStatsTab({
@@ -80,6 +134,9 @@ export default function ListingsStatsTab({
         {/* CARDS */}
         {listings.map((listing) => {
           const statusInfo = getListingStatusInfo(listing);
+          const groupedStatuses = getGroupedOrderStatuses(
+            listing.ordersByStatus
+          );
 
           return (
             <article
@@ -118,25 +175,23 @@ export default function ListingsStatsTab({
                   </div>
 
                   <div className="flex flex-wrap gap-2">
-                    {Object.entries(listing.ordersByStatus).length === 0 && (
+                    {groupedStatuses.length === 0 && (
                       <span className="text-neutral-500 text-sm">
                         Aucune commande pour l&apos;instant.
                       </span>
                     )}
 
-                    {Object.entries(listing.ordersByStatus)
-                      .sort(([, a], [, b]) => b - a)
-                      .map(([status, count]) => (
+                    {groupedStatuses.map(({ key, count }) => (
                         <span
-                          key={status}
+                          key={key}
                           className="px-2 py-1 text-xs rounded-full border"
                           style={{
-                            borderColor: STATUS_COLORS[status] ?? "#e5e7eb",
-                            backgroundColor: `${STATUS_COLORS[status] ?? "#e5e7eb"}1a`,
-                            color: STATUS_COLORS[status] ?? "#374151",
+                            borderColor: GROUP_COLORS[key] ?? "#e5e7eb",
+                            backgroundColor: `${GROUP_COLORS[key] ?? "#e5e7eb"}1a`,
+                            color: GROUP_COLORS[key] ?? "#374151",
                           }}
                         >
-                          {formatStatus(status)} · {count}
+                          {GROUP_LABELS[key] ?? formatStatus(key)} · {count}
                         </span>
                       ))}
                   </div>
