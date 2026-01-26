@@ -50,6 +50,9 @@ export default function GlobalOrderDetailPage() {
     () => orders.filter((order) => resolveOrderReference(order, reference)),
     [orders, reference]
   );
+  const isSeller = user?.role === "seller";
+  const isClient = user?.role === "client";
+  const isSellerView = isSeller || !isClient;
 
   const hasLoaded = ordersQuery.isFetched;
   const hasError = ordersQuery.error;
@@ -90,8 +93,10 @@ export default function GlobalOrderDetailPage() {
               statusLabel={getOrderStatusLabel}
               formatAmount={formatAmount}
               formatOrderDate={formatOrderDate}
-              isSellerView={false}
+              showSellerActions={isSellerView}
+              isSellerView={isSellerView}
               showAccordion={false}
+              refetchOrders={ordersQuery.refetch}
             />
           )}
         </div>
