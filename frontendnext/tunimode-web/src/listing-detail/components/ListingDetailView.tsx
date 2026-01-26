@@ -21,6 +21,14 @@ import type { useListingAdminActions } from "@/src/hooks/listing-detail/useListi
 import type { useListingPermissions } from "@/src/listing-detail/hooks/useListingPermissions";
 import type { useListingUIState } from "@/src/listing-detail/hooks/useListingUIState";
 
+type ListingDetailUIState = ReturnType<typeof useListingUIState>;
+type ListingDetailPermissions = ReturnType<typeof useListingPermissions>;
+type ListingDetailFavoritesState = ReturnType<typeof useFavoritesState>;
+type ListingDetailVariantSelection = ReturnType<typeof useVariantSelection>;
+type ListingDetailOrderFlow = ReturnType<typeof useOrderFlow>;
+type ListingDetailOfferFlow = ReturnType<typeof useOfferFlow>;
+type ListingDetailAdminActions = ReturnType<typeof useListingAdminActions>;
+
 type ListingDetailViewProps = {
   categoryTrail: CategoryCrumb[];
   galleryImages: string[];
@@ -28,13 +36,13 @@ type ListingDetailViewProps = {
   user: User | null;
   seller: User | undefined;
   safeDisplayValues: SafeListingDisplayValues;
-  uiState: ReturnType<typeof useListingUIState>;
-  permissions: ReturnType<typeof useListingPermissions>;
-  favoritesState: ReturnType<typeof useFavoritesState>;
-  variantSelection: ReturnType<typeof useVariantSelection>;
-  orderFlow: ReturnType<typeof useOrderFlow>;
-  offerFlow: ReturnType<typeof useOfferFlow>;
-  adminActions: ReturnType<typeof useListingAdminActions>;
+  uiState: ListingDetailUIState;
+  permissions: ListingDetailPermissions;
+  favoritesState: ListingDetailFavoritesState;
+  variantSelection: ListingDetailVariantSelection;
+  orderFlow: ListingDetailOrderFlow;
+  offerFlow: ListingDetailOfferFlow;
+  adminActions: ListingDetailAdminActions;
   showSellerListings: boolean;
   activeSellerListings: Listing[];
   onToggleFavoriteListing: () => void;
@@ -64,6 +72,16 @@ export default function ListingDetailView({
   actionError,
   onRefetchListing,
 }: ListingDetailViewProps) {
+  const handleOfferModalClose = () => {
+    offerFlow.closeOfferModal();
+    offerFlow.clearError();
+  };
+
+  const handleEditSuccess = () => {
+    onRefetchListing();
+    adminActions.closeEditModal();
+  };
+
   return (
     <main className="bg-background text-foreground min-h-screen">
       <AppHeader />
@@ -137,6 +155,7 @@ export default function ListingDetailView({
         ) : null}
       </div>
 
+      {/* Modals */}
       <OrderModal
         isOpen={orderFlow.isOrderModalOpen}
         listing={listing}
@@ -164,10 +183,7 @@ export default function ListingDetailView({
         isOpen={offerFlow.isOfferModalOpen}
         listing={listing}
         quantity={orderFlow.formState.orderQuantity}
-        onClose={() => {
-          offerFlow.closeOfferModal();
-          offerFlow.clearError();
-        }}
+        onClose={handleOfferModalClose}
         onSubmit={offerFlow.handleSubmitOffer}
         proposedTotal={offerFlow.proposedTotalAmount}
         setProposedTotal={offerFlow.setProposedTotalAmount}
@@ -191,10 +207,7 @@ export default function ListingDetailView({
         open={adminActions.isEditModalOpen}
         listing={listing}
         onClose={adminActions.closeEditModal}
-        onSuccess={() => {
-          onRefetchListing();
-          adminActions.closeEditModal();
-        }}
+        onSuccess={handleEditSuccess}
       />
     </main>
   );
