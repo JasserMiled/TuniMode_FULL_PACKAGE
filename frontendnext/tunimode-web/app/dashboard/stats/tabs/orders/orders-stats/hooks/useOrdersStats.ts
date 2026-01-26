@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { normalizeOrdersBuckets } from "../../../utils/utilsStats";
+import { normalizeOrdersBuckets } from "../../../../utils/utilsStats";
 import { getOrdersStats } from "../../orders.selectors";
 import { OrdersBucket } from "../domain/types";
 

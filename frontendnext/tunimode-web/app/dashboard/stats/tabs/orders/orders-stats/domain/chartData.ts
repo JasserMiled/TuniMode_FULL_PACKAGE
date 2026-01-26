@@ -1,4 +1,4 @@
-import { formatStatus, totalFromCounts } from "../../../utils/utilsStats";
+import { formatStatus, totalFromCounts } from "../../../../utils/utilsStats";
 import { OrdersBucket, OrdersChartDatum } from "./types";
 
 export const getChartData = (displayBuckets: OrdersBucket[]) =>

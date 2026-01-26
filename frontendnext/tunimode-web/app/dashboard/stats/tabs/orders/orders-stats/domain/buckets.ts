@@ -1,4 +1,4 @@
-import { normalizeOrdersBuckets } from "../../../utils/utilsStats";
+import { normalizeOrdersBuckets } from "../../../../utils/utilsStats";
 import { getPeriodLabels } from "./dateUtils";
 import { OrdersBucket, OrdersPeriod } from "./types";
 
