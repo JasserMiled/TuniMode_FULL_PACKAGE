@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { authClient } from "@/src/services/authClient";
+import { listingsClient, type CityNode } from "@/src/services/listingsClient";
 import { resolveImageUrl } from "@/src/services/normalizers";
 import { useAuth } from "@/src/context/AuthContext";
 
@@ -19,6 +20,10 @@ export function useAccountSettings() {
   const [description, setDescription] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [cityId, setCityId] = useState<number | null>(null);
+  const [cityOptions, setCityOptions] = useState<CityNode[]>([]);
+  const [citiesLoading, setCitiesLoading] = useState(false);
+  const [citiesError, setCitiesError] = useState<string | null>(null);
 
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
@@ -54,6 +59,7 @@ export function useAccountSettings() {
     setDescription(user?.description ?? "");
     setEmail(user?.email ?? "");
     setPhone(user?.phone ?? "");
+    setCityId(user?.cityId ?? null);
     setShippingPrice(
       user?.shippingPrice !== null && user?.shippingPrice !== undefined
         ? String(user.shippingPrice)
@@ -105,6 +111,31 @@ export function useAccountSettings() {
     };
   }, [avatarFile]);
 
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadCities = async () => {
+      setCitiesLoading(true);
+      setCitiesError(null);
+      try {
+        const cities = await listingsClient.fetchCities();
+        if (!isMounted) return;
+        setCityOptions(cities);
+      } catch (err) {
+        if (!isMounted) return;
+        setCitiesError("Impossible de charger les villes.");
+      } finally {
+        if (isMounted) setCitiesLoading(false);
+      }
+    };
+
+    void loadCities();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   const handleAvatarSelect = (file: File | null) => {
     if (!file) return;
 
@@ -125,6 +156,7 @@ export function useAccountSettings() {
   const hasGeneralChanges =
     name !== (user?.name ?? "") ||
     address !== (user?.address ?? "") ||
+    cityId !== (user?.cityId ?? null) ||
     description !== (user?.description ?? "") ||
     !!avatarFile;
 
@@ -168,6 +200,7 @@ export function useAccountSettings() {
       const updated = await authClient.updateProfile({
         name,
         address,
+        cityId,
         description: user?.role === "seller" ? description : undefined,
         avatarUrl: avatarUrlToSend,
       });
@@ -337,6 +370,10 @@ export function useAccountSettings() {
     isSaving,
     name,
     address,
+    cityId,
+    cityOptions,
+    citiesLoading,
+    citiesError,
     description,
     email,
     phone,
@@ -362,6 +399,7 @@ export function useAccountSettings() {
     passwordPromptError,
     setName,
     setAddress,
+    setCityId,
     setDescription,
     setEmail,
     setPhone,

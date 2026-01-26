@@ -129,6 +129,11 @@ const updateMeSchema = z
     last_name: optionalTrimmedString,
     name: optionalTrimmedString,
     address: optionalTrimmedString,
+    city_id: z.preprocess((val) => {
+      if (val === undefined || val === null || val === "") return val;
+      const parsed = Number(val);
+      return Number.isNaN(parsed) ? val : parsed;
+    }, z.number().int().positive().optional().nullable()),
     email: emailSchema.optional().nullable(),
     phone: optionalTrimmedString,
     current_password: z.string().optional(),
@@ -327,6 +332,7 @@ router.put("/me", authRequired, validate(updateMeSchema), async (req, res) => {
       last_name,
       name,
       address,
+      city_id,
       email,
       phone,
       current_password,
@@ -445,6 +451,7 @@ router.put("/me", authRequired, validate(updateMeSchema), async (req, res) => {
       last_name,
       name,
       address,
+      city_id,
       email,
       phone,
       avatar_url,

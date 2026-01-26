@@ -101,6 +101,7 @@ export const authClient = {
   async updateProfile(payload: {
     name?: string;
     address?: string;
+    cityId?: number | null;
     email?: string;
     phone?: string;
     currentPassword?: string;
@@ -121,6 +122,7 @@ export const authClient = {
       json: {
         name: payload.name,
         address: payload.address,
+        city_id: payload.cityId,
         email: payload.email,
         phone: payload.phone,
         current_password: payload.currentPassword,
