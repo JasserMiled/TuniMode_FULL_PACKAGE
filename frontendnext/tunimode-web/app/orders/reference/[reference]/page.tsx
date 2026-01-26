@@ -5,33 +5,53 @@ import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import AppHeader from "@/src/components/AppHeader";
 import { Protected } from "@/src/components/app/Protected";
-import { clientOrdersQueryOptions } from "@/src/services/queries";
+import { useAuth } from "@/src/context/AuthContext";
+import { clientOrdersQueryOptions, sellerOrdersQueryOptions } from "@/src/services/queries";
 import { formatAmount, formatOrderDate } from "../../utils/formatters";
 import { getOrderStatusLabel } from "@/src/utils/orderStatus";
 import { OrdersList } from "../../components/OrdersList";
 import type { Order } from "@/src/models/Order";
 
-const resolveOrderReference = (order: Order) =>
-  order.orderReference ?? `ORD-${order.id}`;
+const resolveOrderReference = (order: Order, reference: string) => {
+  const primaryReference = order.orderReference ?? `ORD-${order.id}`;
+  return (
+    primaryReference === reference || order.sellerOrderReference === reference
+  );
+};
 
 export default function GlobalOrderDetailPage() {
+  const { user, isAuthLoading } = useAuth();
   const params = useParams<{ reference: string }>();
   const reference = useMemo(
     () => decodeURIComponent(params?.reference ?? ""),
     [params?.reference]
   );
 
+  const orderQueryOptions = useMemo(() => {
+    if (user?.role === "seller") {
+      return sellerOrdersQueryOptions;
+    }
+    if (user?.role === "client") {
+      return clientOrdersQueryOptions;
+    }
+    return null;
+  }, [user?.role]);
+
+  const isRoleSupported = Boolean(orderQueryOptions);
+
   const ordersQuery = useQuery({
-    ...clientOrdersQueryOptions,
+    queryKey: orderQueryOptions?.queryKey ?? ["orders", "reference", reference],
+    queryFn: orderQueryOptions?.queryFn ?? (() => Promise.resolve([])),
+    enabled: isRoleSupported && !isAuthLoading,
   });
 
   const orders = (ordersQuery.data ?? []) as Order[];
   const matchingOrders = useMemo(
-    () => orders.filter((order) => resolveOrderReference(order) === reference),
+    () => orders.filter((order) => resolveOrderReference(order, reference)),
     [orders, reference]
   );
 
-  const hasLoaded = !ordersQuery.isLoading;
+  const hasLoaded = ordersQuery.isFetched;
   const hasError = ordersQuery.error;
 
   return (
@@ -49,6 +69,11 @@ export default function GlobalOrderDetailPage() {
             </p>
           </div>
 
+          {!isRoleSupported && !isAuthLoading && (
+            <p className="text-red-600">
+              Cette section est réservée aux comptes client ou vendeur.
+            </p>
+          )}
           {ordersQuery.isLoading && <p>Chargement...</p>}
           {hasError && (
             <p className="text-red-600">
