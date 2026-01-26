@@ -371,6 +371,11 @@ export function OrdersList({
                         </span>
                       );
                     })()}
+                    {!isSellerView && vendor.orders[0]?.sellerOrderReference && (
+                      <span className="text-gray-600">
+                        — Réf. vendeur : {vendor.orders[0].sellerOrderReference}
+                      </span>
+                    )}
                     <span>
                       — Statut : {statusLabel(vendor.status)} Total vendeur :{" "}
                       {formatCurrency(formatAmount, vendor.totalAmount)}
