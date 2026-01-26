@@ -1,4 +1,5 @@
 import { type SyntheticEvent, useMemo, useState } from "react";
+import Link from "next/link";
 import { Order, OrderItem } from "@/src/models/Order";
 import { Listing } from "@/src/models/Listing";
 import ListingCard from "@/src/components/ListingCard";
@@ -373,7 +374,14 @@ export function OrdersList({
                     })()}
                     {!isSellerView && vendor.orders[0]?.sellerOrderReference && (
                       <span className="text-gray-600">
-                        — Réf. vendeur : {vendor.orders[0].sellerOrderReference}
+                        — Réf. vendeur :{" "}
+                        <Link
+                          href={`/orders/${vendor.orders[0].id}`}
+                          onClick={stopPropagation}
+                          className="font-semibold text-blue-700 hover:underline"
+                        >
+                          {vendor.orders[0].sellerOrderReference}
+                        </Link>
                       </span>
                     )}
                     <span>
