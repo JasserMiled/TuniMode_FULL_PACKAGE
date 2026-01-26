@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback } from "react";
 import type { Listing } from "@/src/models/Listing";
 import { useAuth } from "@/src/context/AuthContext";
 import { useListingForm } from "@/src/components/listings/new/hooks/useListingForm";
@@ -8,6 +8,10 @@ import { useListingLookups } from "@/src/components/listings/new/hooks/useListin
 import { useListingImages } from "@/src/components/listings/new/hooks/useListingImages";
 import { useListingValidation } from "@/src/components/listings/new/hooks/useListingValidation";
 import { useSubmitListing } from "@/src/components/listings/new/hooks/useSubmitListing";
+import { useListingFulfillmentGuard } from "@/src/components/listings/new/hooks/useListingFulfillmentGuard";
+import { useListingColorSync } from "@/src/components/listings/new/hooks/useListingColorSync";
+import { useListingSubmitFlow } from "@/src/components/listings/new/hooks/useListingSubmitFlow";
+import { toggleSizeSelection } from "@/src/components/listings/new/domain/sizes";
 import BasicInfoSection from "@/src/components/listings/new/sections/BasicInfoSection";
 import CategorySection from "@/src/components/listings/new/sections/CategorySection";
 import SizesSection from "@/src/components/listings/new/sections/SizesSection";
@@ -34,7 +38,6 @@ export default function NewListingForm({
 }: NewListingFormProps) {
   const { user } = useAuth();
   const { values, resetForm, updateField } = useListingForm({ open, listing });
-  const [configurationError, setConfigurationError] = useState<string | null>(null);
   const { cityOptions, colorOptions, sizeOptions, loading, errors } = useListingLookups({
     open,
     categoryId: values.categoryId,
@@ -46,41 +49,16 @@ export default function NewListingForm({
     onSizesChange: (sizes) => updateField("sizes", sizes),
     onCityIdChange: (cityId) => updateField("cityId", cityId),
   });
-  useEffect(() => {
-    if (values.colors.length === 0) {
-      if (values.selectedColor !== null) {
-        updateField("selectedColor", null);
-      }
-      return;
-    }
-
-    const stillValid = values.selectedColor
-      ? values.colors.includes(values.selectedColor)
-      : false;
-    if (!stillValid) {
-      updateField("selectedColor", values.colors[0]);
-    }
-  }, [updateField, values.colors, values.selectedColor]);
-
-  useEffect(() => {
-    const colorSet = new Set(values.colors);
-    const filteredImages = values.images.filter((image) => {
-      if (image.color === null) {
-        return values.colors.length === 0;
-      }
-      return colorSet.has(image.color);
-    });
-    if (filteredImages.length !== values.images.length) {
-      updateField("images", filteredImages);
-    }
-  }, [updateField, values.colors, values.images]);
-
-  const selectedColors = useMemo(
-    () => colorOptions.filter((color) => values.colors.includes(color.id)),
-    [colorOptions, values.colors]
-  );
-  const selectedColorLabel =
-    colorOptions.find((color) => color.id === values.selectedColor)?.name ?? null;
+  const { hasFulfillmentConfig, configurationError, setConfigurationError, clearConfigurationError } =
+    useListingFulfillmentGuard({ user });
+  const { selectedColors, selectedColorLabel } = useListingColorSync({
+    colors: values.colors,
+    selectedColor: values.selectedColor,
+    images: values.images,
+    colorOptions,
+    onSelectedColorChange: (color) => updateField("selectedColor", color),
+    onImagesChange: (images) => updateField("images", images),
+  });
 
   const { error: validationError, validate, clearError } = useListingValidation();
   const {
@@ -90,21 +68,6 @@ export default function NewListingForm({
     error: submitError,
     clearStatus,
   } = useSubmitListing({ listing, onSuccess });
-
-  const hasFulfillmentConfig =
-    user?.role !== "seller"
-      ? true
-      : user.deliveryAvailable !== null &&
-        user.deliveryAvailable !== undefined &&
-        user.pickupOnSite !== null &&
-        user.pickupOnSite !== undefined &&
-        (user.deliveryAvailable || user.pickupOnSite);
-
-  useEffect(() => {
-    if (hasFulfillmentConfig) {
-      setConfigurationError(null);
-    }
-  }, [hasFulfillmentConfig]);
 
   const {
     uploading,
@@ -119,37 +82,19 @@ export default function NewListingForm({
   });
 
   const handleToggleSize = useCallback(
-    (size: string) => {
-      const updated = values.sizes.includes(size)
-        ? values.sizes.filter((entry) => entry !== size)
-        : [...values.sizes, size];
-      updateField("sizes", updated);
-    },
+    (size: string) => updateField("sizes", toggleSizeSelection(values.sizes, size)),
     [updateField, values.sizes]
   );
-
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
-    clearError();
-    clearStatus();
-    setConfigurationError(null);
-
-    if (!hasFulfillmentConfig) {
-      setConfigurationError(
-        "Configurez la livraison et le retrait dans les paramètres vendeur avant de publier."
-      );
-      return;
-    }
-
-    if (!validate(values)) {
-      return;
-    }
-
-    const ok = await submit(values);
-    if (ok) {
-      resetForm();
-    }
-  };
+  const { handleSubmit } = useListingSubmitFlow({
+    values,
+    hasFulfillmentConfig,
+    validate,
+    submit,
+    resetForm,
+    clearValidationError: clearError,
+    clearStatus,
+    setConfigurationError,
+  });
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -249,7 +194,7 @@ export default function NewListingForm({
             resetForm();
             clearError();
             clearStatus();
-            setConfigurationError(null);
+            clearConfigurationError();
           }}
           className="px-5 py-2 border border-[#660033] text-[#660033] rounded-md"
         >
