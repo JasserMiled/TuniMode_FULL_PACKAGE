@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Listing } from "@/src/models/Listing";
+import { OrderItem } from "@/src/models/Order";
 import { Review } from "@/src/models/Review";
 import { Protected } from "@/src/components/app/Protected";
 import { useAuth } from "@/src/context/AuthContext";
@@ -75,6 +76,68 @@ export default function OrderDetailPage() {
   const listingError = listingQuery.error
     ? resolveListingErrorMessage(extractError(listingQuery.error))
     : null;
+
+  const toOrderItems = (orderValue: typeof order): OrderItem[] => {
+    if (!orderValue) return [];
+    if (orderValue.items && orderValue.items.length > 0) {
+      return orderValue.items;
+    }
+
+    return [
+      {
+        variantId: orderValue.listingId,
+        listingId: orderValue.listingId,
+        listingTitle: orderValue.listingTitle,
+        listingReferenceCode: orderValue.listingReferenceCode,
+        quantity: orderValue.quantity,
+        unitPrice: orderValue.totalAmount,
+        totalPrice: orderValue.totalAmount,
+        color: orderValue.color,
+        size: orderValue.size,
+      },
+    ];
+  };
+
+  const getItemLabel = (item: OrderItem) => {
+    const sizeLabel = item.size ? item.size : null;
+    const colorLabel = item.color?.name ? item.color.name : null;
+    const variantLabel = [sizeLabel, colorLabel].filter(Boolean).join(" / ");
+
+    return variantLabel
+      ? `${item.listingTitle} (${variantLabel})`
+      : item.listingTitle;
+  };
+
+  const buildListingStub = (item: OrderItem): Listing => ({
+    id: item.listingId,
+    sellerId: 0,
+    userId: 0,
+    title: item.listingTitle,
+    description: null,
+    price: Number(item.unitPrice ?? item.totalPrice ?? 0),
+    imageUrl: null,
+    imageUrls: [],
+    sizes: [],
+    colors: [],
+    gender: null,
+    condition: null,
+    categoryId: null,
+    city: null,
+    deliveryAvailable: false,
+    pickupOnSite: false,
+    acceptOffers: false,
+    shippingPrice: null,
+    freeShippingThreshold: null,
+    categoryName: null,
+    sellerName: null,
+    status: null,
+    isDeleted: false,
+    referenceCode: item.listingReferenceCode ?? null,
+    sellerRating: null,
+    sellerReviewsCount: null,
+    createdAt: null,
+    variants: [],
+  });
 
   const reviewsQuery = useQuery({
     ...orderReviewsQueryOptions(order?.id ?? null),
@@ -264,17 +327,26 @@ export default function OrderDetailPage() {
 
   const sellerUserId = listing?.userId ?? order?.sellerId ?? null;
   const sellerName = listing?.sellerName ?? order?.sellerName ?? undefined;
+  const orderItems = toOrderItems(order);
+  const hasMultipleItems = orderItems.length > 1;
+  const primaryItem = orderItems[0];
+  const itemsTotalQuantity = orderItems.reduce(
+    (total, item) => total + Number(item.quantity ?? 0),
+    0
+  );
   const displayOrderReference =
-    user?.role === "seller"
-      ? order?.sellerOrderReference ?? order?.orderReference
-      : order?.orderReference;
+    order?.sellerOrderReference ?? order?.orderReference;
   const safeOrderReference = sanitizeText(displayOrderReference);
   const safeListingReference = sanitizeText(
-    listing?.referenceCode ?? order?.listingReferenceCode
+    primaryItem?.listingReferenceCode ?? listing?.referenceCode ?? order?.listingReferenceCode
   );
   const safeSellerName = sanitizeText(sellerName);
-  const safeOrderColor = order?.color ?? null;
-  const safeOrderSize = sanitizeText(order?.size);
+  const safeOrderColor = !hasMultipleItems
+    ? order?.color ?? primaryItem?.color ?? null
+    : null;
+  const safeOrderSize = !hasMultipleItems
+    ? sanitizeText(order?.size ?? primaryItem?.size)
+    : null;
   const isOfferOrder = order?.orderType === "OFFER_ORDER";
   const referenceTotal = order?.defaultTotalAmount ?? order?.totalAmount ?? 0;
   const proposedTotal = order?.proposedTotalAmount ?? order?.totalAmount ?? 0;
@@ -338,12 +410,45 @@ export default function OrderDetailPage() {
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <div className="md:col-span-1">
                 <div className="space-y-3 rounded-2xl bg-gray-50 p-4">
-                  {listing && !listing.isDeleted ? (
-                    <div className="flex justify-center md:justify-start">
-                      <div className="max-w-[240px] origin-top scale-[0.9]">
-                        <ListingCard listing={listing} />
-                      </div>
-                    </div>
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm font-semibold text-gray-700">Articles</p>
+                    <p className="text-xs text-gray-500">
+                      {itemsTotalQuantity} article
+                      {itemsTotalQuantity > 1 ? "s" : ""}
+                    </p>
+                  </div>
+                  {orderItems.length > 0 ? (
+                    <ul className="space-y-3">
+                      {orderItems.map((item) => {
+                        const resolvedListing =
+                          listing && listing.id === item.listingId ? listing : buildListingStub(item);
+                        return (
+                          <li key={`${item.listingId}-${item.variantId}`}>
+                            <div className="flex items-start gap-3">
+                              <div className="shrink-0">
+                                <ListingCard listing={resolvedListing} miniature />
+                              </div>
+                              <div className="space-y-1 text-sm text-gray-700">
+                                <p className="font-medium text-gray-800">
+                                  {getItemLabel(item)}
+                                </p>
+                                <p className="text-xs text-gray-500">
+                                  Quantité : {item.quantity}
+                                </p>
+                                {item.listingReferenceCode && (
+                                  <p className="text-xs text-gray-500">
+                                    Réf. annonce :{" "}
+                                    <span className="font-medium text-gray-700">
+                                      {item.listingReferenceCode}
+                                    </span>
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
                   ) : (
                     <p className="text-sm text-gray-600">
                       {listingError ??
@@ -405,7 +510,7 @@ export default function OrderDetailPage() {
                         <p>
                           Référence annonce :{" "}
                           <span className="font-medium text-gray-800">
-                            {safeListingReference || "—"}
+                            {hasMultipleItems ? "Voir articles" : safeListingReference || "—"}
                           </span>
                         </p>
                         <p>
@@ -443,7 +548,7 @@ export default function OrderDetailPage() {
                         <p>
                           Quantité :{" "}
                           <span className="font-medium text-gray-800">
-                            {order.quantity}
+                            {itemsTotalQuantity}
                           </span>
                         </p>
                         <p>
@@ -456,7 +561,11 @@ export default function OrderDetailPage() {
                         </p>
                         <div className="flex items-center gap-2">
                           <span className="text-gray-600">Couleur :</span>
-                          {safeOrderColor ? (
+                          {hasMultipleItems ? (
+                            <span className="font-medium text-gray-800">
+                              Voir articles
+                            </span>
+                          ) : safeOrderColor ? (
                             <ColorBadge color={safeOrderColor} />
                           ) : (
                             <span className="font-medium text-gray-800">—</span>
@@ -465,7 +574,7 @@ export default function OrderDetailPage() {
                         <p>
                           Taille :{" "}
                           <span className="font-medium text-gray-800">
-                            {safeOrderSize || "—"}
+                            {hasMultipleItems ? "Voir articles" : safeOrderSize || "—"}
                           </span>
                         </p>
                       </div>
