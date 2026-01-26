@@ -42,17 +42,13 @@ const OrderGroupComponent = ({
     <span className="flex flex-wrap items-center gap-2">
       <span>
         Commande #
-        {!isSellerView ? (
-          <Link
-            href={`/orders/reference/${encodeURIComponent(orderGroup.reference)}`}
-            onClick={onStopPropagation}
-            className="font-semibold text-blue-700 hover:underline"
-          >
-            {orderGroup.reference}
-          </Link>
-        ) : (
-          <span>{orderGroup.reference}</span>
-        )}{" "}
+        <Link
+          href={`/orders/reference/${encodeURIComponent(orderGroup.reference)}`}
+          onClick={onStopPropagation}
+          className="font-semibold text-blue-700 hover:underline"
+        >
+          {orderGroup.reference}
+        </Link>{" "}
         — Date : {formatOrderDate(orderGroup.createdAt)} TOTAL :{" "}
         {formatCurrency(formatAmount, orderGroup.totalAmount)}
       </span>

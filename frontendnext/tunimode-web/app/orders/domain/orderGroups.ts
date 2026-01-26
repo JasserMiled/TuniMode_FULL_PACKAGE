@@ -22,8 +22,8 @@ export type OrderGroup = {
 const getOrderReference = (order: Order, isSellerView: boolean) => {
   if (isSellerView) {
     return (
-      order.sellerOrderReference ??
       order.orderReference ??
+      order.sellerOrderReference ??
       `ORD-${order.id}`
     );
   }
