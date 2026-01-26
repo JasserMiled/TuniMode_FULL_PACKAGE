@@ -339,7 +339,19 @@ export function OrdersList({
           <summary className="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-neutral-800">
             <span className="flex flex-wrap items-center gap-2">
               <span>
-                Commande #{orderGroup.reference} — Date :{" "}
+                Commande #
+                {!isSellerView ? (
+                  <Link
+                    href={`/orders/reference/${encodeURIComponent(orderGroup.reference)}`}
+                    onClick={stopPropagation}
+                    className="font-semibold text-blue-700 hover:underline"
+                  >
+                    {orderGroup.reference}
+                  </Link>
+                ) : (
+                  <span>{orderGroup.reference}</span>
+                )}{" "}
+                — Date :{" "}
                 {formatOrderDate(orderGroup.createdAt)} TOTAL :{" "}
                 {formatCurrency(formatAmount, orderGroup.totalAmount)}
               </span>
