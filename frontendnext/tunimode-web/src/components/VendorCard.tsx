@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Button from "@/src/components/Button";
 import RatingStars from "@/src/components/RatingStars";
 import useUserProfile from "@/src/hooks/useUserProfile";
+import { useCityPathLabel } from "@/src/hooks/useCityPathLabel";
 import { CheckBadgeIcon, Cog6ToothIcon } from "@heroicons/react/24/solid";
 import { sanitizeText } from "@/src/utils/sanitize";
 
@@ -46,6 +47,8 @@ export default function VendorCard({
   const [sellerVerified, setSellerVerified] = useState<boolean>(isVerified);
 
   const profile = useUserProfile({ userId, validateId: true });
+  const cityLabel = useCityPathLabel(profile?.cityId);
+  const fullAddress = [sellerAddress, cityLabel.value].filter(Boolean).join(", ");
 
   // Fetch basic profile + avatar
   useEffect(() => {
@@ -56,11 +59,6 @@ export default function VendorCard({
     setSellerRating(profile.rating ?? null);
     setSellerReviews(profile.reviewsCount ?? 0);
     setSellerVerified(Boolean(profile.isVerified));
-	console.log("verified:", {
-  prop: isVerified,
-  profile: profile?.isVerified,
-  computed: sellerVerified,
-});
   }, [profile]);
 
   // FETCH REVIEWS TO COMPUTE RATING  ← MISSING BEFORE
@@ -161,7 +159,7 @@ export default function VendorCard({
           )}
 
           <p className="text-neutral-500">
-            📍 {sellerAddress ?? "Adresse non renseignée"}
+            📍 {fullAddress || "Adresse non renseignée"}
           </p>
         </div>
       </div>
