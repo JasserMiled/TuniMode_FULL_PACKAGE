@@ -18,6 +18,7 @@ export function ProfileHeader({
 }: ProfileHeaderProps) {
   const safeUserName = sanitizeText(user.name);
   const safeAddress = sanitizeText(user.address);
+  const safeCity = sanitizeText(user.city);
 
   if (user.role === "seller") {
     return (
@@ -29,6 +30,8 @@ export function ProfileHeader({
         rating={user.rating ?? null}
         reviewsCount={user.reviewsCount ?? 0}
         address={safeAddress}
+        city={safeCity}
+        cityId={user.cityId ?? null}
         showEditButton={isCurrentUser}
         avatarSize={80}
         padding="p-5"
@@ -44,6 +47,8 @@ export function ProfileHeader({
       rating={user.rating ?? null}
       reviewsCount={user.reviewsCount ?? fallbackReviewsCount}
       address={safeAddress}
+      city={safeCity}
+      cityId={user.cityId ?? null}
       avatarSize={80}
       padding="p-5"
       showEditButton={isCurrentUser}

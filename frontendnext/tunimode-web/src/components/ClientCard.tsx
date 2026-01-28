@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Button from "@/src/components/Button";
 import RatingStars from "@/src/components/RatingStars";
 import useUserProfile from "@/src/hooks/useUserProfile";
+import { useCityPathLabel } from "@/src/hooks/useCityPathLabel";
 import { sanitizeText } from "@/src/utils/sanitize";
 import { Cog6ToothIcon } from "@heroicons/react/24/solid";
 
@@ -15,6 +16,8 @@ type Props = {
   rating?: number | null;
   reviewsCount?: number;
   address?: string | null;
+  city?: string | null;
+  cityId?: number | null;
   avatarSize?: number;
   padding?: string;
   showEditButton?: boolean;
@@ -27,6 +30,8 @@ export default function ClientCard({
   rating,
   reviewsCount = 0,
   address,
+  city,
+  cityId,
   avatarSize = 80,
   padding = "p-5",
   showEditButton = false,
@@ -38,8 +43,13 @@ export default function ClientCard({
   const [clientRating, setClientRating] = useState<number | null>(rating ?? null);
   const [clientReviews, setClientReviews] = useState<number>(reviewsCount);
   const [clientAddress, setClientAddress] = useState<string>(sanitizeText(address));
+  const [clientCity, setClientCity] = useState<string>(sanitizeText(city));
 
   const profile = useUserProfile({ userId: clientId });
+  const resolvedCityId = cityId ?? profile?.cityId ?? null;
+  const cityLabel = useCityPathLabel(resolvedCityId);
+  const resolvedCityLabel = cityLabel.value ?? clientCity ?? null;
+  const fullAddress = [clientAddress, resolvedCityLabel].filter(Boolean).join(", ");
 
   /* Fetch profile */
   useEffect(() => {
@@ -49,6 +59,7 @@ export default function ClientCard({
     setClientRating(profile.rating ?? null);
     setClientReviews(profile.reviewsCount ?? 0);
     setClientAddress(sanitizeText(profile.address));
+    setClientCity(sanitizeText(profile.city));
   }, [profile]);
 
   /* Sync props updates */
@@ -58,7 +69,8 @@ export default function ClientCard({
     setClientRating(rating ?? null);
     setClientReviews(reviewsCount ?? 0);
     setClientAddress((prev) => sanitizeText(address) || prev);
-  }, [name, avatarUrl, rating, reviewsCount, address]);
+    setClientCity((prev) => sanitizeText(city) || prev);
+  }, [name, avatarUrl, rating, reviewsCount, address, city]);
 
   const goToClientProfile = () => {
     router.push(`/profile/${clientId}`);
@@ -133,6 +145,10 @@ export default function ClientCard({
           ) : (
             <p className="text-neutral-500">Aucun avis</p>
           )}
+
+          <p className="text-neutral-500">
+            📍 {fullAddress || "Adresse non renseignée"}
+          </p>
         </div>
       </div>
 

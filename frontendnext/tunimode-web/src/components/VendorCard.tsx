@@ -17,6 +17,8 @@ type Props = {
   rating?: number | null;
   reviewsCount?: number;
   address?: string | null;
+  city?: string | null;
+  cityId?: number | null;
   showEditButton?: boolean;
   avatarSize?: number;
   padding?: string;
@@ -30,6 +32,8 @@ export default function VendorCard({
   rating,
   reviewsCount,
   address,
+  city,
+  cityId,
   showEditButton = false,
   avatarSize = 80,
   padding = "p-5",
@@ -43,18 +47,24 @@ export default function VendorCard({
   const [sellerAddress, setSellerAddress] = useState<string | null>(
     sanitizeText(address) || null
   );
+  const [sellerCity, setSellerCity] = useState<string | null>(
+    sanitizeText(city) || null
+  );
   const [sellerName, setSellerName] = useState<string>(sanitizeText(name));
   const [sellerVerified, setSellerVerified] = useState<boolean>(isVerified);
 
   const profile = useUserProfile({ userId, validateId: true });
-  const cityLabel = useCityPathLabel(profile?.cityId);
-  const fullAddress = [sellerAddress, cityLabel.value].filter(Boolean).join(", ");
+  const resolvedCityId = cityId ?? profile?.cityId ?? null;
+  const cityLabel = useCityPathLabel(resolvedCityId);
+  const resolvedCityLabel = cityLabel.value ?? sellerCity ?? null;
+  const fullAddress = [sellerAddress, resolvedCityLabel].filter(Boolean).join(", ");
 
   // Fetch basic profile + avatar
   useEffect(() => {
     if (!profile) return;
     setSellerName(sanitizeText(profile.name));
     setSellerAddress(sanitizeText(profile.address));
+    setSellerCity(sanitizeText(profile.city));
     setAvatar(profile.avatarUrl ?? null);
     setSellerRating(profile.rating ?? null);
     setSellerReviews(profile.reviewsCount ?? 0);
@@ -67,8 +77,9 @@ export default function VendorCard({
     setSellerReviews(reviewsCount ?? 0);
     setSellerName((prev) => sanitizeText(name) || prev);
     setSellerAddress((prev) => sanitizeText(address) || prev);
+    setSellerCity((prev) => sanitizeText(city) || prev);
     setSellerVerified(isVerified);
-  }, [address, isVerified, name, rating, reviewsCount]);
+  }, [address, city, isVerified, name, rating, reviewsCount]);
 
   const goToSellerProfile = () => {
     router.push(`/profile/${userId}`);

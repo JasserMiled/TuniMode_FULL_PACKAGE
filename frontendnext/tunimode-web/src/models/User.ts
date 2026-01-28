@@ -17,6 +17,7 @@ export interface User {
   phone?: string | null;
   avatarUrl?: string | null;
   address?: string | null;
+  city?: string | null;
   cityId?: number | null;
   businessName?: string | null;
   description?: string | null;
