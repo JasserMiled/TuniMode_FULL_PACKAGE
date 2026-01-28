@@ -21,12 +21,14 @@ type Props = {
   buckets: OrdersBucket[];
   allTimeBuckets: OrdersBucket[];
   period: OrdersPeriod;
+  onPeriodChange: (period: OrdersPeriod) => void;
 };
 
 export default function OrdersStatsTab({
   buckets,
   allTimeBuckets,
   period,
+  onPeriodChange,
 }: Props) {
   const router = useRouter();
   const { cursorDate, handleCarouselMove } = usePeriodCursor(period);
@@ -65,40 +67,92 @@ export default function OrdersStatsTab({
   };
 
   return (
-    <div className="space-y-6">
-      <OrdersStatsSummary
-        allTimeTotalOrders={allTimeTotalOrders}
-        allTimeStatusKeys={allTimeStatusKeys}
-        allTimeTotalsByStatus={allTimeTotalsByStatus}
-        onStatusClick={handleStatusClick}
-      />
+  <div className="space-y-6">
+    {/* SUMMARY */}
+    <OrdersStatsSummary
+      allTimeTotalOrders={allTimeTotalOrders}
+      allTimeStatusKeys={allTimeStatusKeys}
+      allTimeTotalsByStatus={allTimeTotalsByStatus}
+      onStatusClick={handleStatusClick}
+    />
 
-      {displayBuckets.length === 0 ? (
-        <EmptyState message="Aucune commande à afficher pour cette période." />
-      ) : (
-        <>
-          <OrdersEvolutionChart
-            chartData={chartData}
-            period={period}
-            periodLabel={periodLabel}
-            viewLabel={viewLabel}
-            onMove={handleCarouselMove}
-            formatEvolutionLabel={formatEvolutionLabel}
-            statusColors={STATUS_COLORS}
-          />
+    {/* PERIOD SELECTOR BETWEEN SUMMARY AND CHART */}
 
-          <OrdersStackedBars
-            chartData={chartData}
-            period={period}
-            viewLabel={viewLabel}
-            allStatusKeys={allStatusKeys}
-            totalsByStatus={totalsByStatus}
-            maxBucketTotal={maxBucketTotal}
-            totalOrders={totalOrders}
-            onMove={handleCarouselMove}
-          />
-        </>
-      )}
-    </div>
-  );
+
+<div className="flex flex-col gap-3 text-sm lg:flex-row lg:items-center lg:justify-end">
+  {/* LIGNE 1 : PÉRIODE */}
+  <div className="flex flex-wrap items-center gap-2">
+
+    {(["day", "month", "year"] as OrdersPeriod[]).map((p) => (
+      <button
+        key={p}
+        onClick={() => onPeriodChange(p)}
+        className={`px-3 py-1 rounded-md border ${
+          period === p
+            ? "bg-blue-50 border-blue-500 text-blue-700"
+            : "bg-white border-neutral-200"
+        }`}
+      >
+        {p === "day" && "Par jour"}
+        {p === "month" && "Par mois"}
+        {p === "year" && "Par année"}
+      </button>
+    ))}
+  </div>
+
+  {/* LIGNE 2 : NAVIGATION */}
+  <div className="flex items-center gap-2 lg:ml-3">
+    <button
+      onClick={() => handleCarouselMove(-1)}
+      className="h-8 w-8 flex items-center justify-center rounded-md border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-100"
+    >
+      ◀
+    </button>
+
+    <span className="px-3 py-1 text-sm font-medium text-neutral-800 capitalize">
+      {viewLabel}
+    </span>
+
+    <button
+      onClick={() => handleCarouselMove(1)}
+      className="h-8 w-8 flex items-center justify-center rounded-md border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-100"
+    >
+      ▶
+    </button>
+  </div>
+</div>
+
+
+
+
+    {/* CHARTS */}
+    {displayBuckets.length === 0 ? (
+      <EmptyState message="Aucune commande à afficher pour cette période." />
+    ) : (
+      <>
+        <OrdersEvolutionChart
+          chartData={chartData}
+          period={period}
+          periodLabel={periodLabel}
+          viewLabel={viewLabel}
+          onMove={handleCarouselMove}
+          formatEvolutionLabel={formatEvolutionLabel}
+          statusColors={STATUS_COLORS}
+        />
+
+        <OrdersStackedBars
+          chartData={chartData}
+          period={period}
+          viewLabel={viewLabel}
+          allStatusKeys={allStatusKeys}
+          totalsByStatus={totalsByStatus}
+          maxBucketTotal={maxBucketTotal}
+          totalOrders={totalOrders}
+          onMove={handleCarouselMove}
+        />
+      </>
+    )}
+  </div>
+);
+
 }

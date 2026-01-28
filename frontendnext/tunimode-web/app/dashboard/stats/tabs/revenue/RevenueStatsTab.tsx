@@ -35,6 +35,8 @@ type Props = {
   buckets: RevenueBucket[];
   byListing: RevenueByListing[];
   period: "day" | "month" | "year" | "all";
+  onPeriodChange: (period: "day" | "month" | "year") => void;
+
 };
 
 const COLORS = [
@@ -56,6 +58,7 @@ export default function RevenueStatsTab({
   buckets,
   byListing,
   period,
+  onPeriodChange,
 }: Props) {
   const [anchorDate, setAnchorDate] = useState(() => new Date());
   const periodLabel = {
@@ -183,6 +186,61 @@ export default function RevenueStatsTab({
           </div>
         </div>
       </div>
+{isCarouselPeriod && (
+  <div className="flex justify-end items-center gap-3 text-sm">
+    <span className="text-neutral-600">Période :</span>
+
+    {(["day", "month", "year"] as const).map((p) => (
+      <button
+        key={p}
+onClick={() => {
+  onPeriodChange(p);      // 🔥 change vraiment la période
+  setAnchorDate(new Date()); // reset navigation
+}}
+        className={`px-3 py-1 rounded-md border ${
+          period === p
+            ? "bg-blue-50 border-blue-500 text-blue-700"
+            : "bg-white border-neutral-200"
+        }`}
+      >
+        {p === "day" && "Par jour"}
+        {p === "month" && "Par mois"}
+        {p === "year" && "Par année"}
+      </button>
+    ))}
+
+    {/* UNIQUE NAVIGATION */}
+    <div className="flex items-center gap-2 ml-3">
+      <button
+        onClick={() => {
+          const next = new Date(anchorDate.getTime());
+          if (period === "day") next.setUTCMonth(next.getUTCMonth() - 1);
+          else next.setUTCFullYear(next.getUTCFullYear() - 1);
+          setAnchorDate(next);
+        }}
+        className="h-8 w-8 flex items-center justify-center rounded-md border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-100"
+      >
+        ◀
+      </button>
+
+      <span className="px-3 py-1 text-sm font-medium text-neutral-800 capitalize">
+        {rangeLabel}
+      </span>
+
+      <button
+        onClick={() => {
+          const next = new Date(anchorDate.getTime());
+          if (period === "day") next.setUTCMonth(next.getUTCMonth() + 1);
+          else next.setUTCFullYear(next.getUTCFullYear() + 1);
+          setAnchorDate(next);
+        }}
+        className="h-8 w-8 flex items-center justify-center rounded-md border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-100"
+      >
+        ▶
+      </button>
+    </div>
+  </div>
+)}
 
       <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -192,37 +250,7 @@ export default function RevenueStatsTab({
               Suivi des revenus sur {periodLabel}.
             </p>
           </div>
-          {isCarouselPeriod && (
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                className="inline-flex items-center justify-center rounded-md border border-neutral-200 bg-white px-3 py-1 text-sm text-neutral-700 hover:bg-neutral-50"
-                onClick={() => {
-                  const next = new Date(anchorDate.getTime());
-                  if (period === "day") next.setUTCMonth(next.getUTCMonth() - 1);
-                  else next.setUTCFullYear(next.getUTCFullYear() - 1);
-                  setAnchorDate(next);
-                }}
-              >
-                ◀
-              </button>
-              <span className="text-sm font-medium text-neutral-700 capitalize">
-                {rangeLabel}
-              </span>
-              <button
-                type="button"
-                className="inline-flex items-center justify-center rounded-md border border-neutral-200 bg-white px-3 py-1 text-sm text-neutral-700 hover:bg-neutral-50"
-                onClick={() => {
-                  const next = new Date(anchorDate.getTime());
-                  if (period === "day") next.setUTCMonth(next.getUTCMonth() + 1);
-                  else next.setUTCFullYear(next.getUTCFullYear() + 1);
-                  setAnchorDate(next);
-                }}
-              >
-                ▶
-              </button>
-            </div>
-          )}
+          
         </div>
 
         {revenueSeries.length === 0 ? (

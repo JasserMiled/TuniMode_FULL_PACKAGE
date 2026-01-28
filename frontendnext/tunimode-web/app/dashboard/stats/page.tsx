@@ -35,7 +35,6 @@ export default function Page() {
     { key: "day", label: "Par jour" },
     { key: "month", label: "Par mois" },
     { key: "year", label: "Par année" },
-    { key: "all", label: "Toute la période" },
   ];
 
   const statsQuery = useQuery({
@@ -131,61 +130,27 @@ export default function Page() {
                 <section className="space-y-4">
                   <div className="flex flex-wrap justify-between items-center gap-3">
                     <h2 className="text-lg font-semibold">Commandes</h2>
-                    <div className="flex items-center gap-2 text-sm">
-                      <span className="text-neutral-600">Période :</span>
-                      {periodOptions.map((option) => (
-                        <button
-                          key={option.key}
-                          onClick={() => setPeriod(option.key)}
-                          className={`px-3 py-1 rounded-md border ${
-                            period === option.key
-                              ? "bg-blue-50 border-blue-500 text-blue-700"
-                              : "bg-white border-neutral-200"
-                          }`}
-                        >
-                          {option.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                                      </div>
 
                   <OrdersStatsTab
                     buckets={stats.orders?.buckets ?? []}
                     allTimeBuckets={allStats?.orders?.buckets ?? []}
                     period={stats.orders?.period ?? period}
+					onPeriodChange={setPeriod}
                   />
                 </section>
               )}
 
               {!loading && stats && activeTab === "revenue" && (
                 <section className="space-y-4">
-                  <div className="flex flex-wrap justify-between items-center gap-3">
-                    <h2 className="text-lg font-semibold">Revenus</h2>
-                    <div className="flex items-center gap-2 text-sm">
-                      <span className="text-neutral-600">Période :</span>
-                      {periodOptions.map((option) => (
-                        <button
-                          key={option.key}
-                          onClick={() => setPeriod(option.key)}
-                          className={`px-3 py-1 rounded-md border ${
-                            period === option.key
-                              ? "bg-blue-50 border-blue-500 text-blue-700"
-                              : "bg-white border-neutral-200"
-                          }`}
-                        >
-                          {option.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <RevenueStatsTab
+                                   <RevenueStatsTab
                     total={allStats?.revenues?.total ?? 0}
                     confirmedGross={allStats?.revenues?.confirmedGross ?? 0}
                     confirmedNet={allStats?.revenues?.confirmedNet ?? 0}
                     buckets={stats.revenues?.buckets ?? []}
                     byListing={stats.revenues?.byListing ?? []}
                     period={stats.revenues?.period ?? period}
+					onPeriodChange={(p) => setPeriod(p)}
                   />
                 </section>
               )}

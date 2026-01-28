@@ -5,6 +5,7 @@ import CityTreePicker from "@/src/components/CityTreePicker";
 import type { CityNode } from "@/src/services/listingsClient";
 import { Input } from "../ui/Input";
 import { Button } from "../ui/Button";
+import { inputBaseClassName } from "../ui/Input";
 
 interface GeneralTabProps {
   name: string;
@@ -110,20 +111,24 @@ export default function GeneralTab({
         />
       </div>
 
-      <div className="space-y-2">
-        <label className="text-sm font-semibold">Ville</label>
-        <CityTreePicker
-          value={cityId}
-          onChange={onCityChange}
-          options={cityOptions}
-          placeholder="Sélectionner une ville"
-          disabled={citiesLoading}
-        />
-        {citiesLoading && (
-          <p className="text-xs text-neutral-500">Chargement des villes...</p>
-        )}
-        {citiesError && <p className="text-xs text-red-600">{citiesError}</p>}
-      </div>
+ <div className="space-y-2">
+  <label className="text-sm font-semibold">Ville</label>
+
+  <div className={`${inputBaseClassName} flex items-center`}>
+    <CityTreePicker
+      value={cityId}
+      onChange={onCityChange}
+      options={cityOptions}
+      placeholder="Sélectionner une ville"
+      disabled={citiesLoading}
+    />
+  </div>
+
+  {citiesLoading && (
+    <p className="text-xs text-neutral-500">Chargement des villes...</p>
+  )}
+  {citiesError && <p className="text-xs text-red-600">{citiesError}</p>}
+</div>
 
       {isSeller && (
         <div>

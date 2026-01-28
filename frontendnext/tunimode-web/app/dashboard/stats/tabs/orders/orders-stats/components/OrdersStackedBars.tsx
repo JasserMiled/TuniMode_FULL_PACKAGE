@@ -55,15 +55,6 @@ export default function OrdersStackedBars({
             </div>
           ))}
         </div>
-
-        <div className="flex items-center gap-3">
-          {period !== "all" && (
-            <OrdersPeriodNavigator viewLabel={viewLabel} onMove={onMove} />
-          )}
-          <div className="px-3 py-1 rounded-md bg-blue-50 border border-blue-100 text-blue-700 font-semibold">
-            Total commandes : {totalOrders}
-          </div>
-        </div>
       </div>
 
       {/* STACKED BARS */}
@@ -75,11 +66,11 @@ export default function OrdersStackedBars({
           >
             <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
             <XAxis dataKey="label" tick={{ fontSize: 12 }} />
-            <YAxis
-              allowDecimals={false}
-              domain={[0, Math.max(maxBucketTotal, 1)]}
-              tick={{ fontSize: 12 }}
-            />
+    <YAxis
+      allowDecimals={false}
+      tick={{ fontSize: 12 }}
+      width={32}
+    />
             <Tooltip
               formatter={(value, name) => [
                 typeof value === "number" ? value : Number(value) || 0,
@@ -91,13 +82,13 @@ export default function OrdersStackedBars({
               const normalizedStatus = status.toLowerCase();
 
               return (
-                <Bar
-                  key={status}
-                  dataKey={status}
-                  stackId="orders"
-                  fill={STATUS_COLORS[normalizedStatus] ?? "#9ca3af"}
-                  radius={[4, 4, 0, 0]}
-                />
+<Bar
+  key={status}
+  dataKey={status}
+  stackId="orders"
+  fill={STATUS_COLORS[normalizedStatus] ?? "#9ca3af"}
+  radius={0}
+/>
               );
             })}
           </BarChart>

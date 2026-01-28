@@ -14,7 +14,7 @@ type OrderItemsListProps = {
 const formatCurrency = (
   formatAmount: OrderItemsListProps["formatAmount"],
   value: number
-) => `${formatAmount(value)} €`;
+) => `${formatAmount(value)} DT`;
 
 const getItemLabel = (item: OrderItem) => {
   const sizeLabel = item.size ? item.size : null;
@@ -78,7 +78,24 @@ const OrderItemsListComponent = ({
             <div className="w-[100px] shrink-0" onClick={onStopPropagation}>
               <ListingCard listing={buildListingStub(item)} miniature />
             </div>
-            <span>{getItemLabel(item)}</span>
+            <div className="flex flex-col">
+  <span className="font-semibold">
+    {item.listingTitle}
+  </span>
+
+  {item.size && (
+    <span className="text-sm text-neutral-600">
+      Taille : {item.size}
+    </span>
+  )}
+
+  {item.color?.name && (
+    <span className="text-sm text-neutral-600">
+      Couleur : {item.color.name}
+    </span>
+  )}
+</div>
+
           </div>
           <span>
             x{item.quantity} {formatCurrency(formatAmount, getItemTotal(item))}

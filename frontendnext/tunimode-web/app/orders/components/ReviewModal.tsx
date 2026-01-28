@@ -15,7 +15,7 @@ type ReviewModalProps = {
 };
 
 const getReviewActionLabel = (isSellerView: boolean) =>
-  isSellerView ? "Évaluer le client" : "Évaluer le vendeur";
+  isSellerView ? "Évaluer client" : "Évaluer vendeur";
 
 export const ReviewModal = ({
   order,

@@ -34,4 +34,4 @@ export const canEvaluateOrderReview = (
 };
 
 export const getReviewActionLabel = (role?: string | null) =>
-  role === "seller" ? "Évaluer le client" : "Évaluer le vendeur";
+  role === "seller" ? "Évaluer client" : "Évaluer vendeur";

@@ -77,11 +77,18 @@ export default function CityTreePicker({
   );
 
   return (
-    <section ref={cityRef} className="relative">
+    <section ref={cityRef} className="relative w-full">
       <button
         type="button"
         onClick={() => setCityOpen((open) => !open)}
-        className="w-full border border-neutral-300 rounded-md px-3 py-2 text-sm bg-white flex justify-between items-center"
+        className="
+  w-full
+  px-0 py-0
+  text-sm
+  bg-transparent
+  border-none
+  flex justify-between items-center
+"
         disabled={disabled}
       >
         <span className="truncate">
