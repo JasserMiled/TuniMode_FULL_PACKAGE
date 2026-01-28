@@ -35,7 +35,9 @@ export type CityPathLabelState = {
   error: string | null;
 };
 
-export const useCityPathLabel = (cityId?: number | null): CityPathLabelState => {
+export const useCityPathLabel = (
+  cityId?: number | string | null
+): CityPathLabelState => {
   const [value, setValue] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +45,9 @@ export const useCityPathLabel = (cityId?: number | null): CityPathLabelState => 
   useEffect(() => {
     let ignore = false;
 
-    if (cityId === undefined || cityId === null) {
+    const normalizedId = Number(cityId);
+
+    if (!Number.isFinite(normalizedId)) {
       setValue(null);
       setError(null);
       setLoading(false);
@@ -57,17 +61,17 @@ export const useCityPathLabel = (cityId?: number | null): CityPathLabelState => 
       try {
         const cities = await loadCities();
         if (ignore) return;
-        const path = findCityPath(cities, cityId);
+        const path = findCityPath(cities, normalizedId);
         if (path?.length) {
           setValue(path.map((city) => city.name).join(", "));
         } else {
-          setValue(`Ville #${cityId}`);
+          setValue(`Ville #${normalizedId}`);
         }
       } catch (e: any) {
         if (ignore) return;
         const message = e?.message ?? "Ville inconnue";
         setError(message);
-        setValue(`Ville #${cityId}`);
+        setValue(`Ville #${normalizedId}`);
       } finally {
         if (!ignore) setLoading(false);
       }
