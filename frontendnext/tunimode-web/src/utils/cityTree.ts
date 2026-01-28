@@ -15,3 +15,18 @@ export const flattenCityTree = (nodes: CityNode[]): CityNode[] => {
 
   return result;
 };
+
+export const findCityPath = (
+  nodes: CityNode[],
+  targetId: number,
+  trail: CityNode[] = []
+): CityNode[] | null => {
+  for (const node of nodes) {
+    if (node.id === targetId) return [...trail, node];
+    if (node.children?.length) {
+      const found = findCityPath(node.children, targetId, [...trail, node]);
+      if (found) return found;
+    }
+  }
+  return null;
+};
