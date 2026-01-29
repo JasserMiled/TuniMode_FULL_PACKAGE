@@ -21,8 +21,10 @@ export const findCityPath = (
   targetId: number,
   trail: CityNode[] = []
 ): CityNode[] | null => {
+  const normalizedTarget = Number(targetId);
   for (const node of nodes) {
-    if (node.id === targetId) return [...trail, node];
+    const nodeId = Number(node.id);
+    if (Number.isFinite(nodeId) && nodeId === normalizedTarget) return [...trail, node];
     if (node.children?.length) {
       const found = findCityPath(node.children, targetId, [...trail, node]);
       if (found) return found;
