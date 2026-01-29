@@ -51,11 +51,14 @@ router.get("/users/:id", async (req, res) => {
   u.reviews_count,
   u.phone,
   u.address,
+  u.city_id,
+  ct.name AS city,
   u.avatar_url,
   s.is_verified AS is_verified   -- ✅ ICI
 FROM users u
 LEFT JOIN sellers s ON s.user_id = u.id
 LEFT JOIN clients c ON c.user_id = u.id
+LEFT JOIN cities ct ON ct.id = u.city_id
 WHERE u.id = $1
 
       `,
