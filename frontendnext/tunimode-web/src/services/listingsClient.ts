@@ -1,6 +1,7 @@
 import { FavoriteCollections } from "@/src/models/Favorite";
 import { Category } from "@/src/models/Category";
 import { Listing } from "@/src/models/Listing";
+import type { ListingImageInput } from "@/src/components/listings/new/domain/listing";
 import type { Color } from "@/src/models/Color";
 import {
   API_BASE_URL,
@@ -125,7 +126,7 @@ export const listingsClient = {
     cityId?: number | null;
     acceptOffers?: boolean;
     status?: string;
-    images?: string[];
+    images?: ListingImageInput[];
   }): Promise<boolean> {
     const res = await apiFetch(`${API_BASE_URL}/api/listings/${payload.id}`, {
       method: "PUT",
@@ -169,7 +170,7 @@ export const listingsClient = {
     condition?: string;
     categoryId?: number;
     cityId?: number | null;
-    images?: string[];
+    images?: ListingImageInput[];
     acceptOffers?: boolean;
   }): Promise<boolean> {
     const res = await apiFetch(`${API_BASE_URL}/api/listings`, {
