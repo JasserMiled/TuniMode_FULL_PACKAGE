@@ -10,4 +10,4 @@ export type OrdersChartDatum = {
   total: number;
   completed: number;
   returned: number;
-} & Record<string, number>;
+} & Record<string, number | string>;
