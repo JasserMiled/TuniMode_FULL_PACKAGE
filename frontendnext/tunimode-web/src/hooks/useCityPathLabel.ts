@@ -63,7 +63,13 @@ export const useCityPathLabel = (
         if (ignore) return;
         const path = findCityPath(cities, normalizedId);
         if (path?.length) {
-          setValue(path.map((city) => city.name).join(", "));
+          setValue(
+            path
+              .slice()
+              .reverse()
+              .map((city) => city.name)
+              .join(", ")
+          );
         } else {
           setValue(`Ville #${normalizedId}`);
         }
