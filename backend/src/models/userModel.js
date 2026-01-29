@@ -13,6 +13,7 @@ const accountCte = `
       u.avatar_url,
       u.address,
       u.city_id,
+      ct.name AS city,
       u.role,
       u.is_blocked,
       u.created_at,
@@ -33,6 +34,7 @@ const accountCte = `
     FROM users u
     LEFT JOIN sellers s ON s.user_id = u.id
     LEFT JOIN clients c ON c.user_id = u.id
+    LEFT JOIN cities ct ON ct.id = u.city_id
   )
 `;
 
@@ -46,6 +48,7 @@ const baseUserFields = [
   "a.avatar_url",
   "a.address",
   "a.city_id",
+  "a.city",
   "a.role",
   "a.is_blocked",
   "a.created_at",
