@@ -91,8 +91,8 @@ const normalizeNumberArray = (value) => {
     .filter((entry) => Number.isInteger(entry) && entry > 0);
 };
 
-const resolveCityName = async ({ cityId, city }, executor = db) => {
-  if (cityId === null || city === null) return null;
+const resolveCityData = async ({ cityId, city }, executor = db) => {
+  if (cityId === null || city === null) return { cityId: null, cityName: null };
 
   if (cityId !== undefined) {
     const parsedId = Number(cityId);
@@ -103,41 +103,41 @@ const resolveCityName = async ({ cityId, city }, executor = db) => {
     }
 
     const result = await executor.query(
-      "SELECT name FROM cities WHERE id = $1",
+      "SELECT id, name FROM cities WHERE id = $1",
       [parsedId]
     );
-    const cityName = result.rows[0]?.name;
-    if (!cityName) {
+    const cityRow = result.rows[0];
+    if (!cityRow?.name) {
       const err = new Error("Ville introuvable.");
       err.statusCode = 400;
       throw err;
     }
-    return cityName;
+    return { cityId: cityRow.id, cityName: cityRow.name };
   }
 
   if (city !== undefined) {
     const normalizedCity = String(city).trim();
-    if (!normalizedCity) return null;
+    if (!normalizedCity) return { cityId: null, cityName: null };
     const result = await executor.query(
-      "SELECT name FROM cities WHERE LOWER(name) = LOWER($1) ORDER BY parent_id NULLS LAST LIMIT 1",
+      "SELECT id, name FROM cities WHERE LOWER(name) = LOWER($1) ORDER BY parent_id NULLS LAST LIMIT 1",
       [normalizedCity]
     );
-    const cityName = result.rows[0]?.name;
-    if (!cityName) {
+    const cityRow = result.rows[0];
+    if (!cityRow?.name) {
       const err = new Error("Ville introuvable.");
       err.statusCode = 400;
       throw err;
     }
-    return cityName;
+    return { cityId: cityRow.id, cityName: cityRow.name };
   }
 
-  return null;
+  return { cityId: null, cityName: null };
 };
 
-const resolveUserCityName = async (userId, executor = db) => {
+const resolveUserCityData = async (userId, executor = db) => {
   const result = await executor.query(
     `
-    SELECT ct.name AS city
+    SELECT u.city_id, ct.name AS city
     FROM users u
     LEFT JOIN cities ct ON ct.id = u.city_id
     WHERE u.id = $1
@@ -145,7 +145,10 @@ const resolveUserCityName = async (userId, executor = db) => {
     [userId]
   );
 
-  return result.rows[0]?.city || "Tunisie";
+  return {
+    cityId: result.rows[0]?.city_id ?? null,
+    cityName: result.rows[0]?.city ?? null,
+  };
 };
 
 const resolveCityFilterNames = async ({ cityId, city }, executor = db) => {
@@ -629,10 +632,12 @@ router.post(
         const resolvedColors = await getColorsByIds(parsedColors);
         const colorById = new Map(resolvedColors.map((color) => [color.id, color]));
         const gender = await deriveGenderFromCategory(category_id, client);
-        const resolvedCity =
+        const resolvedCityData =
           city_id !== undefined || city !== undefined
-            ? await resolveCityName({ cityId: city_id, city }, client)
-            : await resolveUserCityName(req.user.id, client);
+            ? city_id === null || city === null
+              ? await resolveUserCityData(req.user.id, client)
+              : await resolveCityData({ cityId: city_id, city }, client)
+            : await resolveUserCityData(req.user.id, client);
 
         const countRes = await client.query(
           "SELECT COUNT(*) FROM listings WHERE seller_id = $1",
@@ -677,8 +682,8 @@ router.post(
           `
           INSERT INTO listings
           (seller_id, title, description, price, sizes, colors, gender, condition,
-           category_id, city, delivery_available, pickup_on_site, accept_offers, reference_code)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+           category_id, city, city_id, delivery_available, pickup_on_site, accept_offers, reference_code)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
           RETURNING *
           `,
           [
@@ -691,7 +696,8 @@ router.post(
             gender,
             condition,
             category_id || null,
-            resolvedCity,
+            resolvedCityData.cityName,
+            resolvedCityData.cityId,
             Boolean(seller.delivery_available),
             Boolean(seller.pickup_on_site),
             accept_offers ?? true,
@@ -892,11 +898,16 @@ router.put(
       const normalizedStatus = status ?? existing.status;
 
       let resolvedCity = existing.city;
+      let resolvedCityId = existing.city_id ?? null;
       if (city_id !== undefined || city !== undefined) {
         if (city_id === null || city === null) {
-          resolvedCity = null;
+          const userCityData = await resolveUserCityData(req.user.id);
+          resolvedCity = userCityData.cityName;
+          resolvedCityId = userCityData.cityId;
         } else {
-          resolvedCity = await resolveCityName({ cityId: city_id, city });
+          const cityData = await resolveCityData({ cityId: city_id, city });
+          resolvedCity = cityData.cityName;
+          resolvedCityId = cityData.cityId;
         }
       }
 
@@ -917,13 +928,14 @@ router.put(
              condition = $6,
              category_id = $7,
              city = $8,
-             delivery_available = $9,
-             pickup_on_site = $10,
-             accept_offers = $11,
-             gender = $12,
-             status = $13,
+             city_id = $9,
+             delivery_available = $10,
+             pickup_on_site = $11,
+             accept_offers = $12,
+             gender = $13,
+             status = $14,
              updated_at = NOW()
-         WHERE id = $14
+         WHERE id = $15
          RETURNING *`,
         [
           title ?? existing.title,
@@ -934,6 +946,7 @@ router.put(
           condition ?? existing.condition,
           parsedCategoryId,
           resolvedCity,
+          resolvedCityId,
           Boolean(seller.delivery_available),
           Boolean(seller.pickup_on_site),
           acceptOffers,
