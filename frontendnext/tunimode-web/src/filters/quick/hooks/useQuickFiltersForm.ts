@@ -7,8 +7,10 @@ import type {
   QuickFiltersSelection,
 } from "@/src/filters/quick/domain/quickFilters";
 
-const toFormValues = (selection: QuickFiltersSelection): QuickFiltersFormValues => ({
-  cityId: selection.cityId ?? null,
+const toFormValues = (
+  selection: QuickFiltersSelection
+): QuickFiltersFormValues => ({
+  cityIds: selection.cityIds ?? [],
   minPrice: selection.minPrice?.toString() ?? "",
   maxPrice: selection.maxPrice?.toString() ?? "",
   categoryId: selection.categoryId ?? null,
@@ -18,7 +20,7 @@ const toFormValues = (selection: QuickFiltersSelection): QuickFiltersFormValues 
 });
 
 const emptyValues: QuickFiltersFormValues = {
-  cityId: null,
+  cityIds: [],
   minPrice: "",
   maxPrice: "",
   categoryId: null,
