@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { CityNode } from "@/src/services/listingsClient";
 
 type Props = {
-  value: number | null;
-  onChange: (id: number | null) => void;
+  value: number[];
+  onChange: (ids: number[]) => void;
   options: CityNode[];
   placeholder?: string;
   autoOpen?: boolean;
@@ -23,6 +23,7 @@ export default function CityTreePicker({
   const [cityOpen, setCityOpen] = useState(false);
   const [cityPath, setCityPath] = useState<CityNode[]>([]);
   const cityRef = useRef<HTMLDivElement | null>(null);
+  const selectedIds = useMemo(() => new Set(value), [value]);
 
   const findCityPath = (
     nodes: CityNode[],
@@ -39,14 +40,23 @@ export default function CityTreePicker({
     return null;
   };
 
-  useEffect(() => {
-    if (!value) {
-      setCityPath([]);
-      return;
-    }
-    const path = findCityPath(options, value);
-    setCityPath(path ?? []);
-  }, [value, options]);
+  const cityLabelMap = useMemo(() => {
+    const map = new Map<number, string>();
+    const walk = (nodes: CityNode[]) => {
+      nodes.forEach((node) => {
+        map.set(node.id, node.name);
+        if (node.children?.length) walk(node.children);
+      });
+    };
+    walk(options);
+    return map;
+  }, [options]);
+
+  const selectionLabel = useMemo(() => {
+    if (value.length === 0) return placeholder;
+    if (value.length === 1) return cityLabelMap.get(value[0]) ?? placeholder;
+    return `${value.length} villes sélectionnées`;
+  }, [cityLabelMap, placeholder, value]);
 
   useEffect(() => {
     if (!cityOpen) return;
@@ -68,6 +78,26 @@ export default function CityTreePicker({
       setCityOpen(true);
     }
   }, [autoOpen]);
+
+  useEffect(() => {
+    if (!value.length) {
+      setCityPath([]);
+      return;
+    }
+
+    const path = findCityPath(options, value[0]);
+    if (!path) {
+      setCityPath([]);
+      return;
+    }
+
+    const lastNode = path.at(-1);
+    if (lastNode?.children?.length) {
+      setCityPath(path);
+    } else {
+      setCityPath(path.slice(0, -1));
+    }
+  }, [options, value]);
 
   const currentCities = useMemo(
     () =>
@@ -92,11 +122,7 @@ export default function CityTreePicker({
         "
         disabled={disabled}
       >
-        <span className="truncate">
-          {cityPath.length === 0
-            ? placeholder
-            : cityPath.map((city) => city.name).join(" › ")}
-        </span>
+        <span className="truncate">{selectionLabel}</span>
         <span className="text-neutral-400">▾</span>
       </button>
 
@@ -122,12 +148,17 @@ export default function CityTreePicker({
             <button
               className="w-full flex items-center justify-between px-3 py-2 text-sm hover:bg-neutral-100"
               onClick={() => {
-                onChange(cityPath.at(-1)?.id ?? null);
-                setCityOpen(false);
+                onChange([]);
               }}
             >
               <span>Tous</span>
-              <span className="w-4 h-4 rounded-full border border-neutral-400" />
+              <span
+                className={`w-4 h-4 rounded-full border ${
+                  value.length === 0
+                    ? "bg-[#660033] border-[#660033]"
+                    : "border-neutral-400"
+                }`}
+              />
             </button>
           )}
 
@@ -140,9 +171,13 @@ export default function CityTreePicker({
                 if (city.children?.length) {
                   setCityPath((path) => [...path, city]);
                 } else {
-                  onChange(city.id);
-                  setCityPath((path) => [...path, city]);
-                  setCityOpen(false);
+                  const next = new Set(selectedIds);
+                  if (next.has(city.id)) {
+                    next.delete(city.id);
+                  } else {
+                    next.add(city.id);
+                  }
+                  onChange(Array.from(next));
                 }
               }}
             >
@@ -150,7 +185,13 @@ export default function CityTreePicker({
               {city.children?.length ? (
                 <span className="text-neutral-400">›</span>
               ) : (
-                <span className="w-4 h-4 rounded-full border border-neutral-400" />
+                <span
+                  className={`w-4 h-4 rounded-full border ${
+                    selectedIds.has(city.id)
+                      ? "bg-[#660033] border-[#660033]"
+                      : "border-neutral-400"
+                  }`}
+                />
               )}
             </button>
           ))}

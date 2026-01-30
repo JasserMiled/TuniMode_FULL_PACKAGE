@@ -4,11 +4,11 @@ import CityTreePicker from "@/src/components/CityTreePicker";
 import type { CityNode } from "@/src/services/listingsClient";
 
 type CitySectionProps = {
-  value: number | null;
+  value: number[];
   options: CityNode[];
   loading: boolean;
   error: string | null;
-  onChange: (value: number | null) => void;
+  onChange: (value: number[]) => void;
 };
 
 export default function CitySection({

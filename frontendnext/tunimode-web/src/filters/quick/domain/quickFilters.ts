@@ -1,5 +1,5 @@
 export type QuickFiltersSelection = {
-  cityId?: number | null;
+  cityIds?: number[];
   minPrice?: number | null;
   maxPrice?: number | null;
   categoryId?: number | null;
@@ -9,7 +9,7 @@ export type QuickFiltersSelection = {
 };
 
 export type QuickFiltersFormValues = {
-  cityId: number | null;
+  cityIds: number[];
   minPrice: string;
   maxPrice: string;
   categoryId: number | null;
@@ -28,7 +28,7 @@ const parsePrice = (value: string): number | null => {
 export const normalizeSelection = (
   values: QuickFiltersFormValues
 ): QuickFiltersSelection => ({
-  cityId: values.cityId ?? null,
+  cityIds: values.cityIds ?? [],
   minPrice: parsePrice(values.minPrice),
   maxPrice: parsePrice(values.maxPrice),
   categoryId: values.categoryId ?? null,
