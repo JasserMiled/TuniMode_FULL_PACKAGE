@@ -107,6 +107,7 @@ CREATE OR REPLACE FUNCTION enforce_city_hierarchy()
 RETURNS TRIGGER AS $$
 DECLARE
     parent_parent_id INTEGER;
+    grandparent_id INTEGER;
 BEGIN
     IF NEW.parent_id IS NULL THEN
         RETURN NEW;
@@ -122,7 +123,13 @@ BEGIN
         RETURN NEW;
     END IF;
 
-    RAISE EXCEPTION 'Les villes ne peuvent avoir que deux niveaux.';
+    SELECT parent_id INTO grandparent_id FROM cities WHERE id = parent_parent_id;
+
+    IF grandparent_id IS NULL THEN
+        RETURN NEW;
+    END IF;
+
+    RAISE EXCEPTION 'Les villes ne peuvent avoir que trois niveaux.';
 END;
 $$ LANGUAGE plpgsql;
 
