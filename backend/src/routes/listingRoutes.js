@@ -134,6 +134,20 @@ const resolveCityName = async ({ cityId, city }, executor = db) => {
   return null;
 };
 
+const resolveUserCityName = async (userId, executor = db) => {
+  const result = await executor.query(
+    `
+    SELECT ct.name AS city
+    FROM users u
+    LEFT JOIN cities ct ON ct.id = u.city_id
+    WHERE u.id = $1
+    `,
+    [userId]
+  );
+
+  return result.rows[0]?.city || "Tunisie";
+};
+
 const resolveCityFilterNames = async ({ cityId, city }, executor = db) => {
   if (cityId === null || city === null) return [];
 
@@ -615,10 +629,10 @@ router.post(
         const resolvedColors = await getColorsByIds(parsedColors);
         const colorById = new Map(resolvedColors.map((color) => [color.id, color]));
         const gender = await deriveGenderFromCategory(category_id, client);
-        const resolvedCity = await resolveCityName(
-          { cityId: city_id, city },
-          client
-        );
+        const resolvedCity =
+          city_id !== undefined || city !== undefined
+            ? await resolveCityName({ cityId: city_id, city }, client)
+            : await resolveUserCityName(req.user.id, client);
 
         const countRes = await client.query(
           "SELECT COUNT(*) FROM listings WHERE seller_id = $1",

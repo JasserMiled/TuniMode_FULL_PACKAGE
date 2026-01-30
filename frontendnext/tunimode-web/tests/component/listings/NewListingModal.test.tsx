@@ -70,7 +70,6 @@ describe("NewListingModal", () => {
     await userEvent.type(screen.getByLabelText(/Titre/i), "Robe test");
     await userEvent.type(screen.getByLabelText(/Description/i), "Belle robe");
     await userEvent.type(screen.getByLabelText(/Prix/i), "150");
-    await userEvent.type(screen.getByLabelText(/Ville/i), "Tunis");
 
     await userEvent.selectOptions(
       screen.getByLabelText(/Catégorie/i),

@@ -1,34 +1,21 @@
 "use client";
 
-import CityTreePicker from "@/src/components/CityTreePicker";
-import type { CityNode } from "@/src/services/listingsClient";
-
 type BasicInfoSectionProps = {
   title: string;
   price: string;
   condition: string;
-  cityId: number | null;
-  cityOptions: CityNode[];
-  citiesLoading: boolean;
-  citiesError: string | null;
   onTitleChange: (value: string) => void;
   onPriceChange: (value: string) => void;
   onConditionChange: (value: string) => void;
-  onCityChange: (value: number | null) => void;
 };
 
 export default function BasicInfoSection({
   title,
   price,
   condition,
-  cityId,
-  cityOptions,
-  citiesLoading,
-  citiesError,
   onTitleChange,
   onPriceChange,
   onConditionChange,
-  onCityChange,
 }: BasicInfoSectionProps) {
   return (
     <>
@@ -69,21 +56,6 @@ export default function BasicInfoSection({
           <option value="bon etat">Bon état</option>
           <option value="usage">Usagé</option>
         </select>
-      </div>
-
-      <div className="space-y-2">
-        <label className="text-sm font-medium text-neutral-700">Ville</label>
-        <CityTreePicker
-          value={cityId}
-          onChange={onCityChange}
-          options={cityOptions}
-          placeholder="Sélectionner une ville"
-          disabled={citiesLoading}
-        />
-        {citiesLoading && (
-          <p className="text-xs text-neutral-500">Chargement des villes...</p>
-        )}
-        {citiesError && <p className="text-xs text-red-600">{citiesError}</p>}
       </div>
     </>
   );

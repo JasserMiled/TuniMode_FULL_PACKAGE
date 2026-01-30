@@ -8,7 +8,6 @@ const defaultValues: ListingFormValues = {
   title: "",
   description: "",
   price: "",
-  cityId: null,
   condition: "neuf",
   acceptOffers: true,
   categoryId: null,
@@ -21,11 +20,6 @@ const defaultValues: ListingFormValues = {
 type UseListingFormArgs = {
   open: boolean;
   listing?: Listing | null;
-};
-
-const getListingCityId = (listing?: Listing | null) => {
-  const listingWithCityId = listing as Listing & { cityId?: number | null };
-  return listingWithCityId?.cityId ?? null;
 };
 
 export const useListingForm = ({ open, listing }: UseListingFormArgs) => {
@@ -64,7 +58,6 @@ export const useListingForm = ({ open, listing }: UseListingFormArgs) => {
         title: listing.title ?? "",
         description: listing.description ?? "",
         price: listing.price ? String(listing.price) : "",
-        cityId: getListingCityId(listing),
         condition: listing.condition ?? "neuf",
         acceptOffers: Boolean(listing.acceptOffers ?? true),
         categoryId: listing.categoryId ?? null,

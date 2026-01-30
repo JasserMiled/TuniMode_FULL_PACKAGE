@@ -1,9 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { listingsClient, type CityNode } from "@/src/services/listingsClient";
+import { useEffect, useMemo, useState } from "react";
+import { listingsClient } from "@/src/services/listingsClient";
 import type { Color } from "@/src/models/Color";
-import { flattenCityTree } from "@/src/utils/cityTree";
 
 const normalizeSelection = (selected: string[], options: string[]) =>
   selected.filter((value) => options.includes(value));
@@ -16,11 +15,8 @@ type UseListingLookupsArgs = {
   categoryId: number | null;
   colors: number[];
   sizes: string[];
-  cityId: number | null;
-  listingCityName?: string | null;
   onColorsChange: (colors: number[]) => void;
   onSizesChange: (sizes: string[]) => void;
-  onCityIdChange: (cityId: number | null) => void;
 };
 
 export const useListingLookups = ({
@@ -28,40 +24,19 @@ export const useListingLookups = ({
   categoryId,
   colors,
   sizes,
-  cityId,
-  listingCityName,
   onColorsChange,
   onSizesChange,
-  onCityIdChange,
 }: UseListingLookupsArgs) => {
-  const [cityOptions, setCityOptions] = useState<CityNode[]>([]);
   const [colorOptions, setColorOptions] = useState<Color[]>([]);
   const [sizeOptions, setSizeOptions] = useState<string[]>([]);
 
-  const [citiesLoading, setCitiesLoading] = useState(false);
   const [colorsLoading, setColorsLoading] = useState(false);
   const [sizesLoading, setSizesLoading] = useState(false);
 
-  const [citiesError, setCitiesError] = useState<string | null>(null);
   const [colorsError, setColorsError] = useState<string | null>(null);
   const [sizesError, setSizesError] = useState<string | null>(null);
 
   const [sizesLoadedCategoryId, setSizesLoadedCategoryId] = useState<number | null>(null);
-
-  /* -------------------- Cities -------------------- */
-
-  useEffect(() => {
-    if (!open || cityOptions.length > 0) return;
-
-    setCitiesLoading(true);
-    setCitiesError(null);
-
-    listingsClient
-      .fetchCities()
-      .then(setCityOptions)
-      .catch(() => setCitiesError("Impossible de charger les villes."))
-      .finally(() => setCitiesLoading(false));
-  }, [open, cityOptions.length]);
 
   /* -------------------- Colors -------------------- */
 
@@ -126,46 +101,25 @@ export const useListingLookups = ({
     };
   }, [open, categoryId, sizesLoadedCategoryId]);
 
-  /* -------------------- City from listing -------------------- */
-
-  const setCityFromListing = useCallback(() => {
-    if (!listingCityName || cityId) return;
-    const flattenedCities = flattenCityTree(cityOptions);
-    const matched = flattenedCities.find(
-      (option) => option.name.toLowerCase() === listingCityName.toLowerCase()
-    );
-    if (matched) {
-      onCityIdChange(matched.id);
-    }
-  }, [cityId, cityOptions, listingCityName, onCityIdChange]);
-
-  useEffect(() => {
-    if (!open || cityOptions.length === 0) return;
-    setCityFromListing();
-  }, [open, cityOptions.length, setCityFromListing]);
-
   /* -------------------- Memoized states -------------------- */
 
   const loading = useMemo(
     () => ({
-      cities: citiesLoading,
       colors: colorsLoading,
       sizes: sizesLoading,
     }),
-    [citiesLoading, colorsLoading, sizesLoading]
+    [colorsLoading, sizesLoading]
   );
 
   const errors = useMemo(
     () => ({
-      cities: citiesError,
       colors: colorsError,
       sizes: sizesError,
     }),
-    [citiesError, colorsError, sizesError]
+    [colorsError, sizesError]
   );
 
   return {
-    cityOptions,
     colorOptions,
     sizeOptions,
     loading,

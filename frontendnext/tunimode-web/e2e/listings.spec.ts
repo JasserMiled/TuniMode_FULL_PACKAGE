@@ -54,7 +54,6 @@ test("seller creates a listing and sees it in dashboard", async ({ page }) => {
   await page.getByLabel("Titre").fill("Chemise");
   await page.getByLabel("Description").fill("Chemise légère");
   await page.getByLabel("Prix (TND)").fill("99");
-  await page.getByLabel("Ville").fill("Tunis");
   await page.getByLabel("Catégorie").selectOption("1");
   await page.getByRole("button", { name: "M" }).click();
   await page.getByRole("button", { name: "Rouge" }).click();
