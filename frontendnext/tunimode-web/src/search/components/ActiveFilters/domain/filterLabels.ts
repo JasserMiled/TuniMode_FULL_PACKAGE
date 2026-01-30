@@ -60,7 +60,7 @@ export const formatPriceRange = (minPrice?: number, maxPrice?: number): string |
 
 export const formatBoolean = (value?: boolean): string | null => {
   if (value === undefined) return null;
-  return value ? "Disponible" : "Non disponible";
+  return value ? "Livraison" : "Retrait";
 };
 
 export const normalizeQuery = (query?: string): string | null => {
