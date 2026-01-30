@@ -87,11 +87,11 @@ export default function QuickFiltersForm({
       />
 
       <CitySection
-        value={values.cityId}
+        value={values.cityIds}
         options={cityOptions}
         loading={citiesLoading}
         error={citiesError}
-        onChange={(value) => onChange("cityId", value)}
+        onChange={(value) => onChange("cityIds", value)}
       />
     </div>
   );
