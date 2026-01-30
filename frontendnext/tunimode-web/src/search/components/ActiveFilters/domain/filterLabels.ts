@@ -27,7 +27,7 @@ export type FilterLabelState = {
 
 export type FilterLabels = {
   category: FilterLabelState;
-  city: FilterLabelState;
+  city: string;
   sizes: string;
   colors: string;
   gender: string;
@@ -77,11 +77,8 @@ export const buildFilterList = (
   const normalizedQuery = normalizeQuery(filters.query);
   if (normalizedQuery) list.push({ key: "query", label: "Recherche", value: normalizedQuery });
 
-  if (filters.cityId !== undefined && filters.cityId !== null) {
-    const value = labels.city.loading
-      ? "Chargement..."
-      : labels.city.error ?? labels.city.value ?? `Ville #${filters.cityId}`;
-    list.push({ key: "city", label: "Ville", value });
+  if (filters.cityIds?.length) {
+    list.push({ key: "city", label: "Ville", value: labels.city });
   }
 
   const price = formatPriceRange(filters.minPrice, filters.maxPrice);
@@ -109,7 +106,7 @@ export const buildFilterList = (
     list.push({ key: "gender", label: "Genre", value: labels.gender });
   }
 
-  if (filters.condition) {
+  if (filters.conditions?.length) {
     list.push({ key: "condition", label: "État", value: labels.condition });
   }
 

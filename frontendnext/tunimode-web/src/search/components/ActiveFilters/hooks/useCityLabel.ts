@@ -30,21 +30,21 @@ const loadCities = async (): Promise<CityNode[]> => {
 };
 
 export type CityLabelState = {
-  value: string | null;
+  values: string[];
   loading: boolean;
   error: string | null;
 };
 
-export const useCityLabel = (cityId?: number | null): CityLabelState => {
-  const [value, setValue] = useState<string | null>(null);
+export const useCityLabels = (cityIds: number[] = []): CityLabelState => {
+  const [values, setValues] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let ignore = false;
 
-    if (cityId === undefined || cityId === null) {
-      setValue(null);
+    if (!cityIds.length) {
+      setValues([]);
       setError(null);
       setLoading(false);
       return () => {};
@@ -58,13 +58,14 @@ export const useCityLabel = (cityId?: number | null): CityLabelState => {
         const cities = await loadCities();
         if (ignore) return;
         const flattenedCities = flattenCityTree(cities);
-        const found = flattenedCities.find((city) => city.id === cityId);
-        setValue(found?.name ?? `Ville #${cityId}`);
+        const cityById = new Map(flattenedCities.map((city) => [city.id, city.name]));
+        const nextValues = cityIds.map((cityId) => cityById.get(cityId) ?? `Ville #${cityId}`);
+        setValues(nextValues);
       } catch (e: any) {
         if (ignore) return;
         const message = e?.message ?? "Ville inconnue";
         setError(message);
-        setValue(`Ville #${cityId}`);
+        setValues(cityIds.map((cityId) => `Ville #${cityId}`));
       } finally {
         if (!ignore) setLoading(false);
       }
@@ -75,7 +76,7 @@ export const useCityLabel = (cityId?: number | null): CityLabelState => {
     return () => {
       ignore = true;
     };
-  }, [cityId]);
+  }, [cityIds]);
 
-  return { value, loading, error };
+  return { values, loading, error };
 };

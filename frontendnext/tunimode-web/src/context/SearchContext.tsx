@@ -11,14 +11,14 @@ import {
 export type SearchFilters = {
   query: string;
   gender?: string;
-  cityId?: number;
+  cityIds?: number[];
   minPrice?: number;
   maxPrice?: number;
   categoryId?: number;
   sizes?: string[];
   colors?: number[];
   deliveryAvailable?: boolean;
-  condition?: string;
+  conditions?: string[];
   sort?: "price_asc" | "price_desc";
 };
 

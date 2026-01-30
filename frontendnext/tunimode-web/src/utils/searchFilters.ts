@@ -26,7 +26,7 @@ export const buildResultsUrl = (filters: SearchFilters) => {
   const params = new URLSearchParams();
 
   if (filters.query?.trim()) params.set("q", filters.query.trim());
-  if (filters.cityId !== undefined) params.set("city_id", String(filters.cityId));
+  if (filters.cityIds?.length) params.set("city_id", filters.cityIds.join(","));
   if (filters.minPrice !== undefined) params.set("min_price", String(filters.minPrice));
   if (filters.maxPrice !== undefined) params.set("max_price", String(filters.maxPrice));
   if (filters.categoryId !== undefined) params.set("category_id", String(filters.categoryId));
@@ -34,7 +34,7 @@ export const buildResultsUrl = (filters: SearchFilters) => {
   if (filters.colors?.length) params.set("colors", filters.colors.join(","));
   if (filters.deliveryAvailable !== undefined)
     params.set("delivery_available", String(filters.deliveryAvailable));
-  if (filters.condition) params.set("condition", filters.condition);
+  if (filters.conditions?.length) params.set("condition", filters.conditions.join(","));
   if (filters.sort) params.set("sort", filters.sort);
 
   const qs = params.toString();
@@ -49,38 +49,40 @@ export const filtersFromParams = (
   const minPrice = toNumber(params.get("min_price") ?? params.get("minPrice"));
   const maxPrice = toNumber(params.get("max_price") ?? params.get("maxPrice"));
   const categoryId = toNumber(params.get("category_id") ?? params.get("categoryId"));
-  const cityId = toNumber(params.get("city_id") ?? params.get("cityId"));
+  const cityIds = toNumberList(
+    params.get("city_id") ?? params.get("cityId") ?? params.get("city_ids")
+  );
   const sizes = toList(params.get("sizes"), fallback.sizes ?? []);
   const colors = toNumberList(params.get("colors"), fallback.colors ?? []);
   const deliveryParam = params.get("delivery_available") ?? params.get("delivery");
   const deliveryAvailable =
     deliveryParam === null ? fallback.deliveryAvailable : deliveryParam === "true";
-  const condition = params.get("condition") ?? fallback.condition;
+  const conditions = toList(params.get("condition"), fallback.conditions ?? []);
   const sort = params.get("sort") ?? fallback.sort;
 
   return {
     query: queryParam ?? "",
-    cityId: cityId ?? fallback.cityId,
+    cityIds: cityIds.length ? cityIds : fallback.cityIds ?? [],
     minPrice: minPrice ?? fallback.minPrice,
     maxPrice: maxPrice ?? fallback.maxPrice,
     categoryId: categoryId ?? fallback.categoryId,
     sizes,
     colors,
     deliveryAvailable,
-    condition,
+    conditions,
     sort: sort === "price_asc" || sort === "price_desc" ? sort : fallback.sort,
   };
 };
 
 export const toApiFilterParams = (filters: SearchFilters) => ({
   query: filters.query?.trim() || undefined,
-  cityId: filters.cityId ?? undefined,
+  cityIds: filters.cityIds?.length ? filters.cityIds : undefined,
   minPrice: filters.minPrice ?? undefined,
   maxPrice: filters.maxPrice ?? undefined,
   categoryId: filters.categoryId ?? undefined,
   sizes: filters.sizes?.length ? filters.sizes : undefined,
   colors: filters.colors?.length ? filters.colors : undefined,
   deliveryAvailable: filters.deliveryAvailable ?? undefined,
-  condition: filters.condition ?? undefined,
+  conditions: filters.conditions?.length ? filters.conditions : undefined,
   sort: filters.sort ?? undefined,
 });

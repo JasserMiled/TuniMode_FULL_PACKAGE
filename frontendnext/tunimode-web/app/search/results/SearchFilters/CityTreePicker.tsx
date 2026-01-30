@@ -4,14 +4,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { CityNode } from "@/src/services/listingsClient";
 
 type Props = {
-  value: number | null;
+  value: number[];
   options: CityNode[];
-  onChange: (id: number | null) => void;
+  onChange: (ids: number[]) => void;
 };
 
 export default function CityTreePicker({ value, options, onChange }: Props) {
   const [cityPath, setCityPath] = useState<CityNode[]>([]);
   const cityRef = useRef<HTMLDivElement | null>(null);
+  const selectedIds = useMemo(() => new Set(value), [value]);
 
   const findCityPath = (
     nodes: CityNode[],
@@ -29,18 +30,18 @@ export default function CityTreePicker({ value, options, onChange }: Props) {
   };
 
   useEffect(() => {
-    if (!value) {
+    if (!value.length) {
       setCityPath([]);
       return;
     }
-    const path = findCityPath(options, value);
+    const path = findCityPath(options, value[0]);
     setCityPath(path ?? []);
   }, [value, options]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (cityRef.current && !cityRef.current.contains(e.target as Node)) {
-        onChange(value);
+        onChange([...value]);
       }
     };
 
@@ -80,11 +81,15 @@ export default function CityTreePicker({ value, options, onChange }: Props) {
       <button
         className="w-full flex items-center justify-between px-4 py-3 text-sm hover:bg-neutral-100"
         onClick={() => {
-          onChange(cityPath.at(-1)?.id ?? null);
+          onChange([]);
         }}
       >
         <span>Tous</span>
-        <span className="w-4 h-4 rounded-full border border-neutral-400" />
+        <span
+          className={`w-4 h-4 rounded-full border ${
+            value.length === 0 ? "bg-[#660033] border-[#660033]" : "border-neutral-400"
+          }`}
+        />
       </button>
 
       {currentCities.map((city) => (
@@ -95,7 +100,13 @@ export default function CityTreePicker({ value, options, onChange }: Props) {
             if (city.children?.length) {
               setCityPath((path) => [...path, city]);
             } else {
-              onChange(city.id);
+              const next = new Set(selectedIds);
+              if (next.has(city.id)) {
+                next.delete(city.id);
+              } else {
+                next.add(city.id);
+              }
+              onChange(Array.from(next));
             }
           }}
         >
@@ -103,7 +114,13 @@ export default function CityTreePicker({ value, options, onChange }: Props) {
           {city.children?.length ? (
             <span className="text-neutral-400 text-lg">›</span>
           ) : (
-            <span className="w-4 h-4 rounded-full border border-neutral-400" />
+            <span
+              className={`w-4 h-4 rounded-full border ${
+                selectedIds.has(city.id)
+                  ? "bg-[#660033] border-[#660033]"
+                  : "border-neutral-400"
+              }`}
+            />
           )}
         </button>
       ))}
