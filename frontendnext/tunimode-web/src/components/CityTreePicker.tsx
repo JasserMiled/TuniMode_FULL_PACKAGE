@@ -10,6 +10,8 @@ type Props = {
   placeholder?: string;
   autoOpen?: boolean;
   disabled?: boolean;
+  alwaysOpen?: boolean;
+  showTrigger?: boolean;
 };
 
 export default function CityTreePicker({
@@ -19,11 +21,14 @@ export default function CityTreePicker({
   placeholder = "Toutes les villes",
   autoOpen = false,
   disabled = false,
+  alwaysOpen = false,
+  showTrigger = true,
 }: Props) {
   const [cityOpen, setCityOpen] = useState(false);
   const [cityPath, setCityPath] = useState<CityNode[]>([]);
   const cityRef = useRef<HTMLDivElement | null>(null);
   const selectedIds = useMemo(() => new Set(value), [value]);
+  const isOpen = alwaysOpen ? true : cityOpen;
 
   const findCityPath = (
     nodes: CityNode[],
@@ -59,7 +64,7 @@ export default function CityTreePicker({
   }, [cityLabelMap, placeholder, value]);
 
   useEffect(() => {
-    if (!cityOpen) return;
+    if (alwaysOpen || !cityOpen) return;
 
     const handleClickOutside = (e: MouseEvent) => {
       if (cityRef.current && !cityRef.current.contains(e.target as Node)) {
@@ -71,13 +76,13 @@ export default function CityTreePicker({
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, [cityOpen]);
+  }, [alwaysOpen, cityOpen]);
 
   useEffect(() => {
-    if (autoOpen) {
+    if (autoOpen && !alwaysOpen) {
       setCityOpen(true);
     }
-  }, [autoOpen]);
+  }, [alwaysOpen, autoOpen]);
 
   useEffect(() => {
     if (!value.length) {
@@ -109,24 +114,26 @@ export default function CityTreePicker({
 
   return (
     <section ref={cityRef} className="relative w-full">
-      <button
-        type="button"
-        onClick={() => setCityOpen((open) => !open)}
-        className="
-          w-full
-          px-0 py-0
-          text-sm
-          bg-transparent
-          border-none
-          flex justify-between items-center
-        "
-        disabled={disabled}
-      >
-        <span className="truncate">{selectionLabel}</span>
-        <span className="text-neutral-400">▾</span>
-      </button>
+      {showTrigger && (
+        <button
+          type="button"
+          onClick={() => setCityOpen((open) => !open)}
+          className="
+            w-full
+            px-0 py-0
+            text-sm
+            bg-transparent
+            border-none
+            flex justify-between items-center
+          "
+          disabled={disabled}
+        >
+          <span className="truncate">{selectionLabel}</span>
+          <span className="text-neutral-400">▾</span>
+        </button>
+      )}
 
-      {cityOpen && (
+      {isOpen && (
         <div className="absolute z-50 mt-1 w-full bg-white border border-neutral-300 rounded-md shadow-lg max-h-64 overflow-y-auto">
           {/* Header */}
           <div className="flex items-center gap-2 px-3 py-2 border-b text-sm font-medium">
