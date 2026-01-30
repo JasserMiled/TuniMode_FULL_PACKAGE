@@ -35,7 +35,17 @@ export default function CityTreePicker({ value, options, onChange }: Props) {
       return;
     }
     const path = findCityPath(options, value[0]);
-    setCityPath(path ?? []);
+    if (!path) {
+      setCityPath([]);
+      return;
+    }
+
+    const lastNode = path.at(-1);
+    if (lastNode?.children?.length) {
+      setCityPath(path);
+    } else {
+      setCityPath(path.slice(0, -1));
+    }
   }, [value, options]);
 
   useEffect(() => {
