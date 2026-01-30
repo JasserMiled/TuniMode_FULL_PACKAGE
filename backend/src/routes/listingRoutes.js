@@ -156,6 +156,33 @@ const resolveCityFilterNames = async ({ city }, executor = db) => {
   return [cityRow.name, ...children.rows.map((row) => row.name)];
 };
 
+const resolveCityFilterNamesByIds = async ({ cityIds }, executor = db) => {
+  if (!Array.isArray(cityIds) || cityIds.length === 0) return [];
+
+  const uniqueIds = [...new Set(cityIds)];
+  const result = await executor.query(
+    "SELECT id, name, parent_id FROM cities WHERE id = ANY($1)",
+    [uniqueIds]
+  );
+  if (!result.rows.length) return [];
+
+  const parentIds = result.rows
+    .filter((row) => row.parent_id === null)
+    .map((row) => row.id);
+  const childResult =
+    parentIds.length > 0
+      ? await executor.query(
+          "SELECT name FROM cities WHERE parent_id = ANY($1) ORDER BY name ASC",
+          [parentIds]
+        )
+      : { rows: [] };
+
+  const names = new Set();
+  result.rows.forEach((row) => names.add(row.name));
+  childResult.rows.forEach((row) => names.add(row.name));
+  return Array.from(names);
+};
+
 const generateSku = (listingId, size, color) => {
   const normalizePart = (value) => {
     if (value === null || value === undefined || value === "") return "UNIQUE";
@@ -262,6 +289,8 @@ router.get("/", async (req, res) => {
       q,
       category_id,
       city,
+      city_id,
+      city_ids,
       min_price,
       max_price,
       gender,
@@ -317,7 +346,17 @@ router.get("/", async (req, res) => {
       idx++;
     }
 
-    if (city !== undefined) {
+    const parsedCityIds = normalizeNumberArray(city_id ?? city_ids);
+    if (parsedCityIds.length) {
+      const resolvedCities = await resolveCityFilterNamesByIds({
+        cityIds: parsedCityIds,
+      });
+      if (resolvedCities.length) {
+        conditions.push(`LOWER(l.city) = ANY($${idx})`);
+        params.push(resolvedCities.map((entry) => entry.toLowerCase()));
+        idx++;
+      }
+    } else if (city !== undefined) {
       const resolvedCities = await resolveCityFilterNames({ city });
       if (resolvedCities.length) {
         conditions.push(`LOWER(l.city) = ANY($${idx})`);
@@ -366,9 +405,10 @@ router.get("/", async (req, res) => {
       idx++;
     }
 
-    if (condition) {
-      conditions.push(`LOWER(l.condition) = $${idx}`);
-      params.push(condition.toLowerCase());
+    const parsedConditions = normalizeStringArray(condition);
+    if (parsedConditions.length) {
+      conditions.push(`LOWER(l.condition) = ANY($${idx})`);
+      params.push(parsedConditions.map((entry) => entry.toLowerCase()));
       idx++;
     }
 

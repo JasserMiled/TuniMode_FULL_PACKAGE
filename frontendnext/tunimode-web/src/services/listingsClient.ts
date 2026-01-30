@@ -23,14 +23,14 @@ export const listingsClient = {
   async fetchListings(params: {
     query?: string;
     gender?: string;
-    cityId?: number;
+    cityIds?: number[];
     minPrice?: number;
     maxPrice?: number;
     categoryId?: number;
     sizes?: string[];
     colors?: number[];
     deliveryAvailable?: boolean;
-    condition?: string;
+    conditions?: string[];
     sort?: "price_asc" | "price_desc";
     limit?: number;
     offset?: number;
@@ -38,13 +38,13 @@ export const listingsClient = {
     const queryParams = new URLSearchParams();
     if (params.query) queryParams.set("q", params.query.trim());
     if (params.gender) queryParams.set("gender", params.gender.trim().toLowerCase());
-    if (params.cityId !== undefined) queryParams.set("city_id", String(params.cityId));
+    if (params.cityIds?.length) queryParams.set("city_id", params.cityIds.join(","));
     if (params.minPrice !== undefined) queryParams.set("min_price", String(params.minPrice));
     if (params.maxPrice !== undefined) queryParams.set("max_price", String(params.maxPrice));
     if (params.categoryId !== undefined) queryParams.set("category_id", String(params.categoryId));
     if (params.sizes?.length) queryParams.set("sizes", params.sizes.join(","));
     if (params.colors?.length) queryParams.set("colors", params.colors.join(","));
-    if (params.condition) queryParams.set("condition", params.condition);
+    if (params.conditions?.length) queryParams.set("condition", params.conditions.join(","));
     if (params.sort) queryParams.set("sort", params.sort);
     if (params.limit !== undefined) queryParams.set("limit", String(params.limit));
     if (params.offset !== undefined) queryParams.set("offset", String(params.offset));

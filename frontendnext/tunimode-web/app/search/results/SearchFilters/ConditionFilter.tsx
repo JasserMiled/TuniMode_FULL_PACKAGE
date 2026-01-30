@@ -15,11 +15,23 @@ const conditionOptions: ConditionOption[] = [
 ];
 
 type ConditionFilterProps = {
-  value?: string;
-  onChange: (value?: string) => void;
+  value: string[];
+  onChange: (value: string[]) => void;
 };
 
 const ConditionFilter = ({ value, onChange }: ConditionFilterProps) => {
+  const selected = new Set(value);
+
+  const toggleValue = (nextValue: string) => {
+    const next = new Set(selected);
+    if (next.has(nextValue)) {
+      next.delete(nextValue);
+    } else {
+      next.add(nextValue);
+    }
+    onChange(Array.from(next));
+  };
+
   return (
     <section className="w-64 bg-white border border-neutral-200 rounded-xl shadow-xl overflow-hidden">
       <button
@@ -27,18 +39,18 @@ const ConditionFilter = ({ value, onChange }: ConditionFilterProps) => {
         className="w-full flex items-center justify-between px-4 py-3 text-sm hover:bg-neutral-100"
         onClick={(event) => {
           event.stopPropagation();
-          onChange(undefined);
+          onChange([]);
         }}
       >
         <span>Tous les états</span>
         <span
           className={`w-4 h-4 rounded-full border ${
-            !value ? "bg-[#660033] border-[#660033]" : "border-neutral-400"
+            value.length === 0 ? "bg-[#660033] border-[#660033]" : "border-neutral-400"
           }`}
         />
       </button>
       {conditionOptions.map((option) => {
-        const checked = option.value === value;
+        const checked = selected.has(option.value);
 
         return (
           <button
@@ -47,7 +59,7 @@ const ConditionFilter = ({ value, onChange }: ConditionFilterProps) => {
             className="w-full flex items-center justify-between px-4 py-3 text-sm hover:bg-neutral-100"
             onClick={(event) => {
               event.stopPropagation();
-              onChange(option.value);
+              toggleValue(option.value);
             }}
           >
             <span>{option.label}</span>
