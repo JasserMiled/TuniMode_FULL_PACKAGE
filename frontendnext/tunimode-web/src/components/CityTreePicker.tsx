@@ -58,8 +58,9 @@ export default function CityTreePicker({
     };
 
     document.addEventListener("mousedown", handleClickOutside);
-    return () =>
+    return () => {
       document.removeEventListener("mousedown", handleClickOutside);
+    };
   }, [cityOpen]);
 
   useEffect(() => {
@@ -82,13 +83,13 @@ export default function CityTreePicker({
         type="button"
         onClick={() => setCityOpen((open) => !open)}
         className="
-  w-full
-  px-0 py-0
-  text-sm
-  bg-transparent
-  border-none
-  flex justify-between items-center
-"
+          w-full
+          px-0 py-0
+          text-sm
+          bg-transparent
+          border-none
+          flex justify-between items-center
+        "
         disabled={disabled}
       >
         <span className="truncate">
@@ -101,12 +102,12 @@ export default function CityTreePicker({
 
       {cityOpen && (
         <div className="absolute z-50 mt-1 w-full bg-white border border-neutral-300 rounded-md shadow-lg max-h-64 overflow-y-auto">
+          {/* Header */}
           <div className="flex items-center gap-2 px-3 py-2 border-b text-sm font-medium">
             {cityPath.length > 0 && (
               <button
                 onClick={() => {
-                  const p = cityPath.slice(0, -1);
-                  setCityPath(p);
+                  setCityPath((p) => p.slice(0, -1));
                 }}
                 className="text-[#660033] text-xl font-bold"
               >
@@ -116,17 +117,21 @@ export default function CityTreePicker({
             <span>{cityPath.at(-1)?.name ?? "Villes"}</span>
           </div>
 
-          <button
-            className="w-full flex items-center justify-between px-3 py-2 text-sm hover:bg-neutral-100"
-            onClick={() => {
-              onChange(cityPath.at(-1)?.id ?? null);
-              setCityOpen(false);
-            }}
-          >
-            <span>Tous</span>
-            <span className="w-4 h-4 rounded-full border border-neutral-400" />
-          </button>
+          {/* "Tous" — visible uniquement hors niveau racine */}
+          {cityPath.length > 0 && (
+            <button
+              className="w-full flex items-center justify-between px-3 py-2 text-sm hover:bg-neutral-100"
+              onClick={() => {
+                onChange(cityPath.at(-1)?.id ?? null);
+                setCityOpen(false);
+              }}
+            >
+              <span>Tous</span>
+              <span className="w-4 h-4 rounded-full border border-neutral-400" />
+            </button>
+          )}
 
+          {/* Cities */}
           {currentCities.map((city) => (
             <button
               key={city.id}

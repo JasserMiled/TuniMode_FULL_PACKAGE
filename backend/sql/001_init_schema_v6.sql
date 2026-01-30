@@ -97,7 +97,8 @@ CREATE TABLE IF NOT EXISTS cities (
     slug VARCHAR(255) NOT NULL,
     parent_id BIGINT REFERENCES cities(id) ON DELETE SET NULL ON UPDATE NO ACTION
 );
-
+ALTER TABLE cities
+ADD CONSTRAINT cities_slug_unique UNIQUE (slug);
 CREATE INDEX IF NOT EXISTS idx_cities_parent_id ON cities (parent_id);
 CREATE INDEX IF NOT EXISTS idx_cities_name ON cities (name);
 CREATE INDEX IF NOT EXISTS idx_cities_slug ON cities (slug);
@@ -200,8 +201,8 @@ CREATE TABLE IF NOT EXISTS listings (
     title VARCHAR(255) NOT NULL,
     description TEXT,
     price NUMERIC(12,2) NOT NULL CHECK (price > 0),
-    currency CHAR(3) NOT NULL DEFAULT 'DT'
-        CHECK (currency ~ '^[A-Z]{3}$'),
+    currency VARCHAR(3) NOT NULL DEFAULT 'DT'
+        CHECK (currency ~ '^[A-Z]{2}$'),
     sizes TEXT[] NOT NULL DEFAULT ARRAY[]::text[],
     colors INTEGER[] NOT NULL DEFAULT ARRAY[]::INTEGER[],
     gender VARCHAR(10) CHECK (gender IN ('homme','femme','enfant','unisexe') OR gender IS NULL),
@@ -244,8 +245,8 @@ CREATE TABLE IF NOT EXISTS listing_variants (
     size TEXT,
     color_id BIGINT REFERENCES colors(id) ON DELETE SET NULL ON UPDATE NO ACTION,
     price NUMERIC(12,2) NOT NULL CHECK (price > 0),
-    currency CHAR(3) NOT NULL DEFAULT 'DT'
-        CHECK (currency ~ '^[A-Z]{3}$'),
+    currency VARCHAR(3) NOT NULL DEFAULT 'DT'
+        CHECK (currency ~ '^[A-Z]{2}$'),
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
     UNIQUE (listing_id, size, color_id)
@@ -309,8 +310,8 @@ CREATE TABLE IF NOT EXISTS offers (
       'WAITING_FOR_BUYER_CONFIRMATION'
     )),
   last_price NUMERIC(12,2) NOT NULL CHECK (last_price > 0),
-  currency CHAR(3) NOT NULL DEFAULT 'DT'
-    CHECK (currency ~ '^[A-Z]{3}$'),
+  currency VARCHAR(3) NOT NULL DEFAULT 'DT'
+    CHECK (currency ~ '^[A-Z]{2}$'),
   color_id BIGINT REFERENCES colors(id) ON DELETE SET NULL ON UPDATE NO ACTION,
   expires_at TIMESTAMP,
   created_at TIMESTAMP NOT NULL DEFAULT NOW(),
@@ -355,8 +356,8 @@ CREATE TABLE IF NOT EXISTS cart_items (
     REFERENCES users(id) ON DELETE CASCADE ON UPDATE NO ACTION,
   quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity > 0),
   price NUMERIC(12,2) NOT NULL CHECK (price > 0),
-  currency CHAR(3) NOT NULL DEFAULT 'DT'
-    CHECK (currency ~ '^[A-Z]{3}$'),
+  currency VARCHAR(3) NOT NULL DEFAULT 'DT'
+    CHECK (currency ~ '^[A-Z]{2}$'),
   offer_id BIGINT REFERENCES offers(id) ON DELETE SET NULL ON UPDATE NO ACTION,
   color_id BIGINT REFERENCES colors(id) ON DELETE SET NULL ON UPDATE NO ACTION,
   created_at TIMESTAMP NOT NULL DEFAULT NOW(),
@@ -398,8 +399,8 @@ CREATE TABLE IF NOT EXISTS orders (
         REFERENCES users(id) ON DELETE CASCADE ON UPDATE NO ACTION,
     reference TEXT NOT NULL,
     total_amount NUMERIC(12,2) NOT NULL CHECK (total_amount > 0),
-    currency CHAR(3) NOT NULL DEFAULT 'DT'
-        CHECK (currency ~ '^[A-Z]{3}$'),
+    currency VARCHAR(3) NOT NULL DEFAULT 'DT'
+        CHECK (currency ~ '^[A-Z]{2}$'),
     status TEXT NOT NULL DEFAULT 'pending'
       CHECK (LOWER(status) IN (
         'pending',
@@ -437,8 +438,8 @@ CREATE TABLE IF NOT EXISTS seller_orders (
     shipping_price NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (shipping_price >= 0),
     subtotal_products NUMERIC(12,2) NOT NULL CHECK (subtotal_products >= 0),
     total_amount NUMERIC(12,2) NOT NULL CHECK (total_amount > 0),
-    currency CHAR(3) NOT NULL DEFAULT 'DT'
-        CHECK (currency ~ '^[A-Z]{3}$'),
+    currency VARCHAR(3) NOT NULL DEFAULT 'DT'
+        CHECK (currency ~ '^[A-Z]{2}$'),
     seller_protection_fee NUMERIC(12,2) NOT NULL DEFAULT 0,
     platform_fee NUMERIC(12,2) NOT NULL DEFAULT 0,
     seller_net_amount NUMERIC(12,2) NOT NULL DEFAULT 0,
@@ -483,8 +484,8 @@ CREATE TABLE IF NOT EXISTS order_items (
     quantity INTEGER NOT NULL CHECK (quantity > 0),
     unit_price NUMERIC(12,2) NOT NULL CHECK (unit_price > 0),
     total_price NUMERIC(12,2) NOT NULL CHECK (total_price > 0),
-    currency CHAR(3) NOT NULL DEFAULT 'DT'
-        CHECK (currency ~ '^[A-Z]{3}$'),
+    currency VARCHAR(3) NOT NULL DEFAULT 'DT'
+        CHECK (currency ~ '^[A-Z]{2}$'),
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     CONSTRAINT order_items_total_price_chk
       CHECK (total_price = unit_price * quantity)
