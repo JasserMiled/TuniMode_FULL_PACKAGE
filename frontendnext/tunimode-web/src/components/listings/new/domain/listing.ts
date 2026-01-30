@@ -2,7 +2,6 @@ export type ListingFormValues = {
   title: string;
   description: string;
   price: string;
-  cityId: number | null;
   condition: string;
   acceptOffers: boolean;
   categoryId: number | null;
@@ -35,7 +34,6 @@ export type ListingPayload = {
   title: string;
   description: string;
   price: number;
-  cityId: number | null;
   condition: string;
   acceptOffers: boolean;
   categoryId: number | null;
@@ -118,7 +116,6 @@ export const normalizePayload = (
     title: values.title.trim(),
     description: values.description.trim(),
     price: Number.isNaN(parsedPrice) ? 0 : parsedPrice,
-    cityId: values.cityId,
     condition: values.condition.trim(),
     acceptOffers: values.acceptOffers,
     categoryId: values.categoryId,

@@ -38,16 +38,13 @@ export default function NewListingForm({
 }: NewListingFormProps) {
   const { user } = useAuth();
   const { values, resetForm, updateField } = useListingForm({ open, listing });
-  const { cityOptions, colorOptions, sizeOptions, loading, errors } = useListingLookups({
+  const { colorOptions, sizeOptions, loading, errors } = useListingLookups({
     open,
     categoryId: values.categoryId,
     colors: values.colors,
     sizes: values.sizes,
-    cityId: values.cityId,
-    listingCityName: listing?.city,
     onColorsChange: (colors) => updateField("colors", colors),
     onSizesChange: (sizes) => updateField("sizes", sizes),
-    onCityIdChange: (cityId) => updateField("cityId", cityId),
   });
   const { hasFulfillmentConfig, configurationError, setConfigurationError, clearConfigurationError } =
     useListingFulfillmentGuard({ user });
@@ -109,14 +106,9 @@ export default function NewListingForm({
           title={values.title}
           price={values.price}
           condition={values.condition}
-          cityId={values.cityId}
-          cityOptions={cityOptions}
-          citiesLoading={loading.cities}
-          citiesError={errors.cities}
           onTitleChange={(value) => updateField("title", value)}
           onPriceChange={(value) => updateField("price", value)}
           onConditionChange={(value) => updateField("condition", value)}
-          onCityChange={(value) => updateField("cityId", value)}
         />
       </div>
 
