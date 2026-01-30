@@ -12,6 +12,7 @@ export function useVariantSelection(listing?: Listing) {
     () => listing?.sizes ?? [],
     [listing]
   );
+  const hasSizes = availableSizes.length > 0;
 
   const availableColors = useMemo(() => {
     if (!listing) return [];
@@ -34,32 +35,42 @@ export function useVariantSelection(listing?: Listing) {
 
   const selectedVariantId = useMemo(() => {
     if (!listing?.variants?.length) return null;
-    if (!selectedSize || !selectedColor) return null;
+    const hasColors = (listing.colors ?? []).length > 0;
+    if (hasSizes && hasColors && (!selectedSize || !selectedColor)) return null;
+    if (hasSizes && !hasColors && !selectedSize) return null;
+    if (!hasSizes && hasColors && !selectedColor) return null;
 
     const sizeKey = normalize(selectedSize);
     const match = listing.variants.find(
-      (variant) =>
-        normalize(variant.size) === sizeKey &&
-        variant.color?.id === Number(selectedColor)
+      (variant) => {
+        const sizeMatches = hasSizes
+          ? normalize(variant.size) === sizeKey
+          : true;
+        const colorMatches = hasColors
+          ? variant.color?.id === Number(selectedColor)
+          : true;
+        return sizeMatches && colorMatches;
+      }
     );
 
     return match?.id ?? null;
-  }, [listing, selectedSize, selectedColor]);
+  }, [listing, selectedSize, selectedColor, hasSizes]);
 
   /**
    * ✅ Sélection par défaut (UNE SEULE SOURCE DE VÉRITÉ)
    */
   useEffect(() => {
     if (!listing) return;
+    const hasColors = (listing.colors ?? []).length > 0;
 
     let nextSize = selectedSize;
     let nextColor = selectedColor;
 
-    if (!nextSize && availableSizes.length > 0) {
+    if (!nextSize && hasSizes) {
       nextSize = availableSizes[0];
     }
 
-    if (!nextColor && availableColors.length > 0) {
+    if (!nextColor && hasColors && availableColors.length > 0) {
       nextColor = String(availableColors[0].id);
     }
 
