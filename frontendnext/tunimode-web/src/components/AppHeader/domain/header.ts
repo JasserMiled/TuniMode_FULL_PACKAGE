@@ -17,7 +17,7 @@ export const buildSearchFilters = (
 
   return {
     ...baseFilters,
-    cityId: selection.cityId ?? undefined,
+    cityIds: selection.cityId ? [selection.cityId] : [],
     minPrice: selection.minPrice ?? undefined,
     maxPrice: selection.maxPrice ?? undefined,
     categoryId: selection.categoryId ?? undefined,
@@ -30,7 +30,7 @@ export const buildSearchFilters = (
 export const normalizeQuickFilters = (
   lastSearch: SearchFilters
 ): QuickFiltersSelection => ({
-  cityId: lastSearch.cityId ?? null,
+  cityId: lastSearch.cityIds?.[0] ?? null,
   minPrice: lastSearch.minPrice ?? null,
   maxPrice: lastSearch.maxPrice ?? null,
   categoryId: lastSearch.categoryId ?? null,

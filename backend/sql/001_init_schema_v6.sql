@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS users (
         CHECK (LOWER(role) IN ('seller','client','admin','support','superadmin','finance','readonly')),
     avatar_url TEXT,
     address TEXT,
-    city_id BIGINT,
+    city_id BIGINT NOT NULL DEFAULT 1,
     date_of_birth DATE,
     is_blocked BOOLEAN NOT NULL DEFAULT FALSE,
     rating NUMERIC(3,1),
@@ -201,7 +201,7 @@ CREATE TABLE IF NOT EXISTS listings (
     gender VARCHAR(10) CHECK (gender IN ('homme','femme','enfant','unisexe') OR gender IS NULL),
     condition VARCHAR(50),
     city VARCHAR(100),
-    city_id BIGINT REFERENCES cities(id) ON DELETE SET NULL ON UPDATE NO ACTION,
+    city_id BIGINT NOT NULL REFERENCES cities(id) ON DELETE SET NULL ON UPDATE NO ACTION,
     delivery_available BOOLEAN NOT NULL DEFAULT FALSE,
     pickup_on_site BOOLEAN NOT NULL DEFAULT TRUE,
     accept_offers BOOLEAN NOT NULL DEFAULT TRUE,
@@ -228,6 +228,51 @@ CREATE INDEX IF NOT EXISTS idx_listings_category_id ON listings (category_id);
 CREATE INDEX IF NOT EXISTS idx_listings_city_id ON listings (city_id);
 CREATE INDEX IF NOT EXISTS idx_listings_sizes_gin ON listings USING GIN (sizes);
 CREATE INDEX IF NOT EXISTS idx_listings_colors_gin ON listings USING GIN (colors);
+
+CREATE OR REPLACE FUNCTION set_listing_city_from_seller()
+RETURNS TRIGGER AS $$
+DECLARE
+    seller_city_id BIGINT;
+BEGIN
+    SELECT city_id INTO seller_city_id
+    FROM users
+    WHERE id = NEW.seller_id;
+
+    IF seller_city_id IS NULL THEN
+        RAISE EXCEPTION 'Seller % must have a city_id before creating or updating listings.', NEW.seller_id;
+    END IF;
+
+    NEW.city_id := seller_city_id;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS listings_set_city_id ON listings;
+CREATE TRIGGER listings_set_city_id
+BEFORE INSERT OR UPDATE ON listings
+FOR EACH ROW
+EXECUTE FUNCTION set_listing_city_from_seller();
+
+CREATE OR REPLACE FUNCTION sync_listings_city_on_user_update()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.city_id IS NULL THEN
+        RAISE EXCEPTION 'User % must have a city_id.', NEW.id;
+    END IF;
+
+    UPDATE listings
+    SET city_id = NEW.city_id
+    WHERE seller_id = NEW.id;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS users_sync_listings_city_id ON users;
+CREATE TRIGGER users_sync_listings_city_id
+AFTER UPDATE OF city_id ON users
+FOR EACH ROW
+EXECUTE FUNCTION sync_listings_city_on_user_update();
 
 CREATE TABLE IF NOT EXISTS listing_variants (
     id BIGSERIAL PRIMARY KEY,

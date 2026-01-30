@@ -187,10 +187,9 @@ const SearchFiltersPanel = ({
           style={{ left: dropdownPos.left, top: dropdownPos.top + 8 }}
         >
           <ConditionFilter
-            value={filters.condition}
-            onChange={(condition) => {
-              onUpdateFilters({ condition });
-              toggleDropdown("condition");
+            value={filters.conditions ?? []}
+            onChange={(conditions) => {
+              onUpdateFilters({ conditions });
             }}
           />
         </div>
@@ -234,9 +233,9 @@ const SearchFiltersPanel = ({
           style={{ left: dropdownPos.left, top: dropdownPos.top + 8 }}
         >
           <CityFilter
-            value={filters.cityId ?? null}
+            value={filters.cityIds ?? []}
             options={cityOptions}
-            onChange={(value) => onUpdateFilters({ cityId: value ?? undefined })}
+            onChange={(value) => onUpdateFilters({ cityIds: value })}
           />
         </div>
       )}

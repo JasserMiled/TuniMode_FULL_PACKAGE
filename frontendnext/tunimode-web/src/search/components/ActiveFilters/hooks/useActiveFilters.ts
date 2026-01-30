@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import type { SearchFilters } from "@/src/context/SearchContext";
 import type { Color } from "@/src/models/Color";
 import { useCategoryLabel } from "./useCategoryLabel";
-import { useCityLabel } from "./useCityLabel";
+import { useCityLabels } from "./useCityLabel";
 import { useFilterFormatting } from "./useFilterFormatting";
 import { buildFilterList, type ActiveFilterItem } from "../domain/filterLabels";
 
@@ -14,7 +14,7 @@ export const useActiveFilters = (
   colorOptions: Color[]
 ): ActiveFilterItem[] => {
   const categoryLabel = useCategoryLabel(filters.categoryId);
-  const cityLabel = useCityLabel(filters.cityId);
+  const cityLabel = useCityLabels(filters.cityIds ?? []);
   const { formatText, formatList, sanitizeValue } = useFilterFormatting();
   const colorLabelById = useMemo(
     () =>
@@ -47,15 +47,26 @@ export const useActiveFilters = (
   );
 
   const formattedCondition = useMemo(() => {
-    if (!filters.condition) return "";
+    if (!filters.conditions?.length) return "";
     const labels: Record<string, string> = {
       neuf: "Neuf",
       "comme neuf": "Comme neuf",
       "bon etat": "Bon état",
       usage: "Usagé",
     };
-    return labels[filters.condition] ?? formatText(filters.condition);
-  }, [filters.condition, formatText]);
+    return formatList(
+      filters.conditions.map((condition) => labels[condition] ?? formatText(condition))
+    );
+  }, [filters.conditions, formatList, formatText]);
+
+  const formattedCities = useMemo(() => {
+    if (!filters.cityIds?.length) return "";
+    if (cityLabel.loading) return "Chargement...";
+    const list = cityLabel.values.length
+      ? cityLabel.values
+      : filters.cityIds.map((cityId) => `Ville #${cityId}`);
+    return formatList(list);
+  }, [cityLabel.loading, cityLabel.values, filters.cityIds, formatList]);
 
   const formattedSort = useMemo(() => {
     if (!filters.sort) return "";
@@ -65,7 +76,7 @@ export const useActiveFilters = (
   return useMemo(() => {
     const list = buildFilterList(filters, {
       category: categoryLabel,
-      city: cityLabel,
+      city: cityLabel.error ? cityLabel.error : formattedCities,
       sizes: formattedSizes,
       colors: formattedColors,
       gender: formattedGender,
@@ -79,10 +90,11 @@ export const useActiveFilters = (
     }));
   }, [
     categoryLabel,
-    cityLabel,
+    cityLabel.error,
     filters,
     formattedColors,
     formattedCondition,
+    formattedCities,
     formattedGender,
     formattedSizes,
     formattedSort,

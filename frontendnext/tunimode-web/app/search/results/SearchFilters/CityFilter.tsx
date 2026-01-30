@@ -5,9 +5,9 @@ import CityTreePicker from "./CityTreePicker";
 import type { CityNode } from "@/src/services/listingsClient";
 
 type CityFilterProps = {
-  value: number | null;
+  value: number[];
   options: CityNode[];
-  onChange: (value: number | null) => void;
+  onChange: (value: number[]) => void;
 };
 
 const CityFilter = ({ value, options, onChange }: CityFilterProps) => {

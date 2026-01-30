@@ -17,14 +17,14 @@ export type FilterPillKey = FilterKey;
 export type SearchApiParams = {
   query?: string;
   gender?: string;
-  cityId?: number;
+  cityIds?: number[];
   minPrice?: number;
   maxPrice?: number;
   categoryId?: number;
   sizes?: string[];
   colors?: number[];
   deliveryAvailable?: boolean;
-  condition?: string;
+  conditions?: string[];
   sort?: "price_asc" | "price_desc";
 };
 
@@ -57,10 +57,10 @@ export const normalizeFilters = (
       [];
   }
 
-  if (options.availableCityIds && filters.cityId !== undefined) {
-    if (!options.availableCityIds.includes(filters.cityId)) {
-      next.cityId = undefined;
-    }
+  if (options.availableCityIds && filters.cityIds?.length) {
+    next.cityIds = filters.cityIds.filter((cityId) =>
+      options.availableCityIds?.includes(cityId)
+    );
   }
 
   return next;
@@ -74,7 +74,7 @@ export const removeFilter = (filters: SearchFilters, key: FilterKey): SearchFilt
       next.query = "";
       break;
     case "city":
-      next.cityId = undefined;
+      next.cityIds = [];
       break;
     case "price":
       next.minPrice = undefined;
@@ -96,7 +96,7 @@ export const removeFilter = (filters: SearchFilters, key: FilterKey): SearchFilt
       next.gender = undefined;
       break;
     case "condition":
-      next.condition = undefined;
+      next.conditions = [];
       break;
     case "sort":
       next.sort = undefined;
@@ -111,14 +111,14 @@ export const removeFilter = (filters: SearchFilters, key: FilterKey): SearchFilt
 export const buildApiParams = (filters: SearchFilters): SearchApiParams => ({
   query: filters.query?.trim() || undefined,
   gender: filters.gender ?? undefined,
-  cityId: filters.cityId ?? undefined,
+  cityIds: filters.cityIds?.length ? filters.cityIds : undefined,
   minPrice: filters.minPrice ?? undefined,
   maxPrice: filters.maxPrice ?? undefined,
   categoryId: filters.categoryId ?? undefined,
   sizes: filters.sizes?.length ? filters.sizes : undefined,
   colors: filters.colors?.length ? filters.colors : undefined,
   deliveryAvailable: filters.deliveryAvailable ?? undefined,
-  condition: filters.condition ?? undefined,
+  conditions: filters.conditions?.length ? filters.conditions : undefined,
   sort: filters.sort ?? undefined,
 });
 
@@ -126,7 +126,7 @@ export const buildResultsUrl = (filters: SearchFilters) => {
   const params = new URLSearchParams();
 
   if (filters.query?.trim()) params.set("q", filters.query.trim());
-  if (filters.cityId !== undefined) params.set("city_id", String(filters.cityId));
+  if (filters.cityIds?.length) params.set("city_id", filters.cityIds.join(","));
   if (filters.minPrice !== undefined) params.set("min_price", String(filters.minPrice));
   if (filters.maxPrice !== undefined) params.set("max_price", String(filters.maxPrice));
   if (filters.categoryId !== undefined)
@@ -135,7 +135,7 @@ export const buildResultsUrl = (filters: SearchFilters) => {
   if (filters.colors?.length) params.set("colors", filters.colors.join(","));
   if (filters.deliveryAvailable !== undefined)
     params.set("delivery_available", String(filters.deliveryAvailable));
-  if (filters.condition) params.set("condition", filters.condition);
+  if (filters.conditions?.length) params.set("condition", filters.conditions.join(","));
   if (filters.sort) params.set("sort", filters.sort);
 
   const qs = params.toString();

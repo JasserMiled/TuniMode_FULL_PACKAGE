@@ -35,25 +35,27 @@ const filtersFromParams = (
   const minPrice = toNumber(params.get("min_price") ?? params.get("minPrice"));
   const maxPrice = toNumber(params.get("max_price") ?? params.get("maxPrice"));
   const categoryId = toNumber(params.get("category_id") ?? params.get("categoryId"));
-  const cityId = toNumber(params.get("city_id") ?? params.get("cityId"));
+  const cityIds = toNumberList(
+    params.get("city_id") ?? params.get("cityId") ?? params.get("city_ids")
+  );
   const sizes = toList(params.get("sizes"), fallback.sizes ?? []);
   const colors = toNumberList(params.get("colors"), fallback.colors ?? []);
   const deliveryParam = params.get("delivery_available") ?? params.get("delivery");
   const deliveryAvailable =
     deliveryParam === null ? fallback.deliveryAvailable : deliveryParam === "true";
-  const condition = params.get("condition") ?? fallback.condition;
+  const conditions = toList(params.get("condition"), fallback.conditions ?? []);
   const sort = params.get("sort") ?? fallback.sort;
 
   return {
     query: queryParam ?? "",
-    cityId: cityId ?? fallback.cityId,
+    cityIds: cityIds.length ? cityIds : fallback.cityIds ?? [],
     minPrice: minPrice ?? fallback.minPrice,
     maxPrice: maxPrice ?? fallback.maxPrice,
     categoryId: categoryId ?? fallback.categoryId,
     sizes,
     colors,
     deliveryAvailable,
-    condition,
+    conditions,
     sort: sort === "price_asc" || sort === "price_desc" ? sort : fallback.sort,
   };
 };

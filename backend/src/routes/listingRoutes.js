@@ -91,53 +91,29 @@ const normalizeNumberArray = (value) => {
     .filter((entry) => Number.isInteger(entry) && entry > 0);
 };
 
-const resolveCityData = async ({ cityId, city }, executor = db) => {
-  if (cityId === null || city === null) return { cityId: null, cityName: null };
+const resolveCityName = async ({ city }, executor = db) => {
+  if (city === null) return { cityName: null };
+  if (city === undefined) return { cityName: null };
 
-  if (cityId !== undefined) {
-    const parsedId = Number(cityId);
-    if (!Number.isFinite(parsedId) || parsedId <= 0) {
-      const err = new Error("Ville invalide.");
-      err.statusCode = 400;
-      throw err;
-    }
-
-    const result = await executor.query(
-      "SELECT id, name FROM cities WHERE id = $1",
-      [parsedId]
-    );
-    const cityRow = result.rows[0];
-    if (!cityRow?.name) {
-      const err = new Error("Ville introuvable.");
-      err.statusCode = 400;
-      throw err;
-    }
-    return { cityId: cityRow.id, cityName: cityRow.name };
+  const normalizedCity = String(city).trim();
+  if (!normalizedCity) return { cityName: null };
+  const result = await executor.query(
+    "SELECT name FROM cities WHERE LOWER(name) = LOWER($1) ORDER BY parent_id NULLS LAST LIMIT 1",
+    [normalizedCity]
+  );
+  const cityRow = result.rows[0];
+  if (!cityRow?.name) {
+    const err = new Error("Ville introuvable.");
+    err.statusCode = 400;
+    throw err;
   }
-
-  if (city !== undefined) {
-    const normalizedCity = String(city).trim();
-    if (!normalizedCity) return { cityId: null, cityName: null };
-    const result = await executor.query(
-      "SELECT id, name FROM cities WHERE LOWER(name) = LOWER($1) ORDER BY parent_id NULLS LAST LIMIT 1",
-      [normalizedCity]
-    );
-    const cityRow = result.rows[0];
-    if (!cityRow?.name) {
-      const err = new Error("Ville introuvable.");
-      err.statusCode = 400;
-      throw err;
-    }
-    return { cityId: cityRow.id, cityName: cityRow.name };
-  }
-
-  return { cityId: null, cityName: null };
+  return { cityName: cityRow.name };
 };
 
-const resolveUserCityData = async (userId, executor = db) => {
+const resolveUserCityName = async (userId, executor = db) => {
   const result = await executor.query(
     `
-    SELECT u.city_id, ct.name AS city
+    SELECT ct.name AS city
     FROM users u
     LEFT JOIN cities ct ON ct.id = u.city_id
     WHERE u.id = $1
@@ -146,73 +122,65 @@ const resolveUserCityData = async (userId, executor = db) => {
   );
 
   return {
-    cityId: result.rows[0]?.city_id ?? null,
     cityName: result.rows[0]?.city ?? null,
   };
 };
 
-const resolveCityFilterNames = async ({ cityId, city }, executor = db) => {
-  if (cityId === null || city === null) return [];
+const resolveCityFilterNames = async ({ city }, executor = db) => {
+  if (city === null) return [];
+  if (city === undefined) return [];
 
-  if (cityId !== undefined) {
-    const parsedId = Number(cityId);
-    if (!Number.isFinite(parsedId) || parsedId <= 0) {
-      const err = new Error("Ville invalide.");
-      err.statusCode = 400;
-      throw err;
-    }
+  const normalizedCity = String(city).trim();
+  if (!normalizedCity) return [];
 
-    const result = await executor.query(
-      "SELECT id, name, parent_id FROM cities WHERE id = $1",
-      [parsedId]
-    );
-    const cityRow = result.rows[0];
-    if (!cityRow) {
-      const err = new Error("Ville introuvable.");
-      err.statusCode = 400;
-      throw err;
-    }
-
-    if (cityRow.parent_id) {
-      return [cityRow.name];
-    }
-
-    const children = await executor.query(
-      "SELECT name FROM cities WHERE parent_id = $1 ORDER BY name ASC",
-      [cityRow.id]
-    );
-
-    return [cityRow.name, ...children.rows.map((row) => row.name)];
+  const result = await executor.query(
+    "SELECT id, name, parent_id FROM cities WHERE LOWER(name) = LOWER($1) ORDER BY parent_id NULLS LAST LIMIT 1",
+    [normalizedCity]
+  );
+  const cityRow = result.rows[0];
+  if (!cityRow) {
+    const err = new Error("Ville introuvable.");
+    err.statusCode = 400;
+    throw err;
   }
 
-  if (city !== undefined) {
-    const normalizedCity = String(city).trim();
-    if (!normalizedCity) return [];
-
-    const result = await executor.query(
-      "SELECT id, name, parent_id FROM cities WHERE LOWER(name) = LOWER($1) ORDER BY parent_id NULLS LAST LIMIT 1",
-      [normalizedCity]
-    );
-    const cityRow = result.rows[0];
-    if (!cityRow) {
-      const err = new Error("Ville introuvable.");
-      err.statusCode = 400;
-      throw err;
-    }
-
-    if (cityRow.parent_id) {
-      return [cityRow.name];
-    }
-
-    const children = await executor.query(
-      "SELECT name FROM cities WHERE parent_id = $1 ORDER BY name ASC",
-      [cityRow.id]
-    );
-
-    return [cityRow.name, ...children.rows.map((row) => row.name)];
+  if (cityRow.parent_id) {
+    return [cityRow.name];
   }
 
-  return [];
+  const children = await executor.query(
+    "SELECT name FROM cities WHERE parent_id = $1 ORDER BY name ASC",
+    [cityRow.id]
+  );
+
+  return [cityRow.name, ...children.rows.map((row) => row.name)];
+};
+
+const resolveCityFilterNamesByIds = async ({ cityIds }, executor = db) => {
+  if (!Array.isArray(cityIds) || cityIds.length === 0) return [];
+
+  const uniqueIds = [...new Set(cityIds)];
+  const result = await executor.query(
+    "SELECT id, name, parent_id FROM cities WHERE id = ANY($1)",
+    [uniqueIds]
+  );
+  if (!result.rows.length) return [];
+
+  const parentIds = result.rows
+    .filter((row) => row.parent_id === null)
+    .map((row) => row.id);
+  const childResult =
+    parentIds.length > 0
+      ? await executor.query(
+          "SELECT name FROM cities WHERE parent_id = ANY($1) ORDER BY name ASC",
+          [parentIds]
+        )
+      : { rows: [] };
+
+  const names = new Set();
+  result.rows.forEach((row) => names.add(row.name));
+  childResult.rows.forEach((row) => names.add(row.name));
+  return Array.from(names);
 };
 
 const generateSku = (listingId, size, color) => {
@@ -294,11 +262,6 @@ const listingBaseSchema = z.object({
   colors: colorArrayInput,
   condition: z.string().trim().min(1),
   category_id: categoryIdSchema,
-  city_id: z.preprocess((val) => {
-    if (val === "" || val === null || val === undefined) return null;
-    const num = Number(val);
-    return Number.isNaN(num) ? val : num;
-  }, z.number().int().positive().nullable().optional()),
   city: z.preprocess((val) => {
     if (val === undefined) return val;
     if (val === null) return null;
@@ -327,6 +290,7 @@ router.get("/", async (req, res) => {
       category_id,
       city,
       city_id,
+      city_ids,
       min_price,
       max_price,
       gender,
@@ -382,11 +346,18 @@ router.get("/", async (req, res) => {
       idx++;
     }
 
-    if (city_id !== undefined || city !== undefined) {
-      const resolvedCities = await resolveCityFilterNames({
-        cityId: city_id !== undefined ? city_id : undefined,
-        city,
+    const parsedCityIds = normalizeNumberArray(city_id ?? city_ids);
+    if (parsedCityIds.length) {
+      const resolvedCities = await resolveCityFilterNamesByIds({
+        cityIds: parsedCityIds,
       });
+      if (resolvedCities.length) {
+        conditions.push(`LOWER(l.city) = ANY($${idx})`);
+        params.push(resolvedCities.map((entry) => entry.toLowerCase()));
+        idx++;
+      }
+    } else if (city !== undefined) {
+      const resolvedCities = await resolveCityFilterNames({ city });
       if (resolvedCities.length) {
         conditions.push(`LOWER(l.city) = ANY($${idx})`);
         params.push(resolvedCities.map((entry) => entry.toLowerCase()));
@@ -434,9 +405,10 @@ router.get("/", async (req, res) => {
       idx++;
     }
 
-    if (condition) {
-      conditions.push(`LOWER(l.condition) = $${idx}`);
-      params.push(condition.toLowerCase());
+    const parsedConditions = normalizeStringArray(condition);
+    if (parsedConditions.length) {
+      conditions.push(`LOWER(l.condition) = ANY($${idx})`);
+      params.push(parsedConditions.map((entry) => entry.toLowerCase()));
       idx++;
     }
 
@@ -619,7 +591,6 @@ router.post(
         colors,
         condition,
         category_id,
-        city_id,
         city,
         accept_offers,
         images,
@@ -632,12 +603,12 @@ router.post(
         const resolvedColors = await getColorsByIds(parsedColors);
         const colorById = new Map(resolvedColors.map((color) => [color.id, color]));
         const gender = await deriveGenderFromCategory(category_id, client);
-        const resolvedCityData =
-          city_id !== undefined || city !== undefined
-            ? city_id === null || city === null
-              ? await resolveUserCityData(req.user.id, client)
-              : await resolveCityData({ cityId: city_id, city }, client)
-            : await resolveUserCityData(req.user.id, client);
+        const resolvedCity =
+          city !== undefined
+            ? city === null
+              ? await resolveUserCityName(req.user.id, client)
+              : await resolveCityName({ city }, client)
+            : await resolveUserCityName(req.user.id, client);
 
         const countRes = await client.query(
           "SELECT COUNT(*) FROM listings WHERE seller_id = $1",
@@ -682,8 +653,8 @@ router.post(
           `
           INSERT INTO listings
           (seller_id, title, description, price, sizes, colors, gender, condition,
-           category_id, city, city_id, delivery_available, pickup_on_site, accept_offers, reference_code)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+           category_id, city, delivery_available, pickup_on_site, accept_offers, reference_code)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
           RETURNING *
           `,
           [
@@ -696,8 +667,7 @@ router.post(
             gender,
             condition,
             category_id || null,
-            resolvedCityData.cityName,
-            resolvedCityData.cityId,
+            resolvedCity.cityName,
             Boolean(seller.delivery_available),
             Boolean(seller.pickup_on_site),
             accept_offers ?? true,
@@ -850,7 +820,6 @@ router.put(
         colors,
         condition,
         category_id,
-        city_id,
         city,
         accept_offers,
         status,
@@ -898,16 +867,13 @@ router.put(
       const normalizedStatus = status ?? existing.status;
 
       let resolvedCity = existing.city;
-      let resolvedCityId = existing.city_id ?? null;
-      if (city_id !== undefined || city !== undefined) {
-        if (city_id === null || city === null) {
-          const userCityData = await resolveUserCityData(req.user.id);
+      if (city !== undefined) {
+        if (city === null) {
+          const userCityData = await resolveUserCityName(req.user.id);
           resolvedCity = userCityData.cityName;
-          resolvedCityId = userCityData.cityId;
         } else {
-          const cityData = await resolveCityData({ cityId: city_id, city });
+          const cityData = await resolveCityName({ city });
           resolvedCity = cityData.cityName;
-          resolvedCityId = cityData.cityId;
         }
       }
 
@@ -928,14 +894,13 @@ router.put(
              condition = $6,
              category_id = $7,
              city = $8,
-             city_id = $9,
-             delivery_available = $10,
-             pickup_on_site = $11,
-             accept_offers = $12,
-             gender = $13,
-             status = $14,
+             delivery_available = $9,
+             pickup_on_site = $10,
+             accept_offers = $11,
+             gender = $12,
+             status = $13,
              updated_at = NOW()
-         WHERE id = $15
+         WHERE id = $14
          RETURNING *`,
         [
           title ?? existing.title,
@@ -946,7 +911,6 @@ router.put(
           condition ?? existing.condition,
           parsedCategoryId,
           resolvedCity,
-          resolvedCityId,
           Boolean(seller.delivery_available),
           Boolean(seller.pickup_on_site),
           acceptOffers,
