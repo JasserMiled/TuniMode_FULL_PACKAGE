@@ -56,6 +56,12 @@ export default function GeneralTab({
   onAvatarError,
   onSave,
 }: GeneralTabProps) {
+  const selectedCityIds = cityId ? [cityId] : [];
+  const handleCityChange = (ids: number[]) => {
+    const nextId = ids.length > 0 ? ids[ids.length - 1] : null;
+    onCityChange(nextId);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4 p-1">
@@ -116,8 +122,8 @@ export default function GeneralTab({
 
   <div className={`${inputBaseClassName} flex items-center`}>
     <CityTreePicker
-      value={cityId}
-      onChange={onCityChange}
+      value={selectedCityIds}
+      onChange={handleCityChange}
       options={cityOptions}
       placeholder="Sélectionner une ville"
       disabled={citiesLoading}
