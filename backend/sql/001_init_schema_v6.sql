@@ -4,13 +4,6 @@
 -- =============================================================
 
 -- Create database if missing (psql-compatible)
-SELECT 'CREATE DATABASE tunimode WITH ENCODING ''UTF8'' LC_COLLATE ''en_US.utf8'' LC_CTYPE ''en_US.utf8'' TEMPLATE template0'
-WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'tunimode');
-\gexec
-\connect tunimode
-
-BEGIN;
-
 -- ----------
 -- Extensions
 -- ----------
