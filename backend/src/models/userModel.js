@@ -119,6 +119,7 @@ async function createUser({
   role,
   phone,
   address,
+  cityId,
   avatarUrl,
   storeName,
   description,
@@ -126,10 +127,11 @@ async function createUser({
 }) {
   const normalizedEmail = String(email).toLowerCase();
   const [resolvedFirstName, resolvedLastName] = resolveNames(firstName, lastName, name);
+  const resolvedCityId = cityId ?? 1;
 
   const userResult = await db.query(
-    `INSERT INTO users (email, password_hash, first_name, last_name, phone, role, avatar_url, address)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    `INSERT INTO users (email, password_hash, first_name, last_name, phone, role, avatar_url, address, city_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      RETURNING id`,
     [
       normalizedEmail,
@@ -140,6 +142,7 @@ async function createUser({
       role,
       avatarUrl || null,
       address || null,
+      resolvedCityId,
     ]
   );
 
