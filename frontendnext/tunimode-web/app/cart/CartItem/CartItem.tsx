@@ -85,7 +85,7 @@ const CartItem = ({
           <ListingCard listing={item.product} miniature />
         </div>
 
-        <div className="flex-1 space-y-1">
+        <div className="flex-3 space-y-3">
 <div className="flex items-center gap-3">
   <h3 className="text-base font-semibold text-gray-900">
     {item.product.title}
@@ -111,7 +111,6 @@ const CartItem = ({
           )}
 
           <div className="flex items-center gap-2 text-sm">
-            <span>Quantité :</span>
             <button
               onClick={() =>
                 onUpdateQuantity(item.variantId, item.quantity - 1)
@@ -133,20 +132,19 @@ const CartItem = ({
             >
               +
             </button>
+			
           </div>
-
+        <div className="flex items-center gap-2 text-md">
+          <p className="text-sm text-gray-500">Total</p>
+          <p className="font-semibold text-gray-900">
+            {totalPrice.toFixed(2)} TND
+          </p>
+        </div>
           {deliveryError && isSelected && (
             <p className="text-sm text-red-600">
               {deliveryError}
             </p>
           )}
-        </div>
-
-        <div className="text-right">
-          <p className="text-sm text-gray-500">Total</p>
-          <p className="font-semibold text-gray-900">
-            {totalPrice.toFixed(2)} TND
-          </p>
         </div>
       </div>
 
