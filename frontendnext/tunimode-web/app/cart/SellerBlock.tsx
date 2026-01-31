@@ -60,6 +60,10 @@ const SellerBlock = ({
 }: SellerBlockProps) => {
   const { data: sellerProfile } = useQuery(userProfileQueryOptions(sellerId));
   const deliveryState = delivery.get(sellerId);
+  const deliveryError = delivery.getError(sellerId);
+  const hasSelectedItem = items.some((item) =>
+    selection.isSelected(item.variantId)
+  );
 
   const hasDelivery = deliveryState.mode === "livraison";
 
@@ -149,6 +153,11 @@ const SellerBlock = ({
           <option value="livraison">Livraison</option>
         </select>
       </div>
+      {hasSelectedItem && deliveryError && (
+        <p className="text-sm text-red-600">
+          {deliveryError}
+        </p>
+      )}
 
       {/* =====================
           ADRESSE (SI LIVRAISON)
