@@ -140,11 +140,6 @@ const CartItem = ({
             {totalPrice.toFixed(2)} TND
           </p>
         </div>
-          {deliveryError && isSelected && (
-            <p className="text-sm text-red-600">
-              {deliveryError}
-            </p>
-          )}
         </div>
       </div>
 
