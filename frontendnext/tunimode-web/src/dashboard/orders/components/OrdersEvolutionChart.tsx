@@ -52,21 +52,21 @@ export default function OrdersEvolutionChart({
                 dataKey="total"
                 stroke="#2563eb"
                 strokeWidth={3}
-                dot={{ r: 4 }}
+                dot={false}
               />
               <Line
                 type="monotone"
                 dataKey="completed"
                 stroke="#22c55e"
                 strokeWidth={3}
-                dot={{ r: 4 }}
+                dot={false}
               />
               <Line
                 type="monotone"
                 dataKey="returned"
                 stroke="#8b5cf6"
                 strokeWidth={3}
-                dot={{ r: 4 }}
+                dot={false}
               />
             </LineChart>
           </ResponsiveContainer>

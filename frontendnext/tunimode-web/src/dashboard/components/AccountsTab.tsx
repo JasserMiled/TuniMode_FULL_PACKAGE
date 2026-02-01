@@ -130,35 +130,35 @@ export default function AccountsTab({
                   dataKey="total"
                   stroke="#2563eb"
                   strokeWidth={3}
-                  dot={{ r: 4 }}
+                  dot={false}
                 />
                 <Line
                   type="monotone"
                   dataKey="sellers"
                   stroke="#22c55e"
                   strokeWidth={2}
-                  dot={{ r: 3 }}
+                  dot={false}
                 />
                 <Line
                   type="monotone"
                   dataKey="buyers"
                   stroke="#f97316"
                   strokeWidth={2}
-                  dot={{ r: 3 }}
+                  dot={false}
                 />
                 <Line
                   type="monotone"
                   dataKey="admins"
                   stroke="#8b5cf6"
                   strokeWidth={2}
-                  dot={{ r: 3 }}
+                  dot={false}
                 />
                 <Line
                   type="monotone"
                   dataKey="support"
                   stroke="#14b8a6"
                   strokeWidth={2}
-                  dot={{ r: 3 }}
+                  dot={false}
                 />
               </LineChart>
             </ResponsiveContainer>

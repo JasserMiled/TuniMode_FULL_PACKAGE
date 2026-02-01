@@ -76,7 +76,7 @@ export default function OrdersEvolutionChart({
       name="created"
       stroke="#2563eb"
       strokeWidth={2.5}
-      dot={{ r: 4 }}
+      dot={false}
     />
     <Line
       type="monotone"
@@ -84,7 +84,7 @@ export default function OrdersEvolutionChart({
       name="completed"
       stroke={statusColors.completed ?? "#7c1d2d"}
       strokeWidth={2.5}
-      dot={{ r: 4 }}
+      dot={false}
     />
     <Line
       type="monotone"
@@ -92,7 +92,7 @@ export default function OrdersEvolutionChart({
       name="returned"
       stroke={statusColors.returned ?? "#f59e0b"}
       strokeWidth={2.5}
-      dot={{ r: 4 }}
+      dot={false}
     />
   </LineChart>
 </ResponsiveContainer>

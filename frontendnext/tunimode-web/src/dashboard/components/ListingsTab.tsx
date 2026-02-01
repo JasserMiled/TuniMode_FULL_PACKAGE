@@ -117,21 +117,21 @@ export default function ListingsTab({
                   dataKey="total"
                   stroke="#2563eb"
                   strokeWidth={3}
-                  dot={{ r: 4 }}
+                  dot={false}
                 />
                 <Line
                   type="monotone"
                   dataKey="active"
                   stroke="#22c55e"
                   strokeWidth={2}
-                  dot={{ r: 3 }}
+                  dot={false}
                 />
                 <Line
                   type="monotone"
                   dataKey="deleted"
                   stroke="#ef4444"
                   strokeWidth={2}
-                  dot={{ r: 3 }}
+                  dot={false}
                 />
               </LineChart>
             </ResponsiveContainer>

@@ -274,8 +274,8 @@ onClick={() => {
                     dataKey="total"
                     stroke="#2563eb"
                     strokeWidth={3}
-                    dot={{ r: 4 }}
-                    activeDot={{ r: 6 }}
+                    dot={false}
+                    activeDot={false}
                   />
                 </LineChart>
               </ResponsiveContainer>
