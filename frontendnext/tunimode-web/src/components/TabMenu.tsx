@@ -12,7 +12,7 @@ export type TabItem<T extends string> = {
 };
 
 export type TabMenuProps<T extends string> = {
-  tabs?: TabItem<T>[]; // ⬅️ optionnel pour éviter crash
+  tabs?: TabItem<T>[];
   activeKey: T;
   onChange: (key: T) => void;
   className?: string;
@@ -21,21 +21,23 @@ export type TabMenuProps<T extends string> = {
 /* ===================== COMPONENT ===================== */
 
 export function TabMenu<T extends string>({
-  tabs = [], // ⬅️ fallback sécurisé
+  tabs = [],
   activeKey,
   onChange,
   className = "",
 }: TabMenuProps<T>) {
   const visibleTabs = tabs.filter((tab) => !tab.hidden);
 
-  // Optionnel : ne rien afficher si aucun onglet
-  if (visibleTabs.length === 0) {
-    return null;
-  }
+  if (visibleTabs.length === 0) return null;
 
   return (
     <div
-      className={`flex border-b border-gray-200 gap-2 ${className}`.trim()}
+      className={`
+        flex gap-2 border-b border-gray-200
+        overflow-x-auto whitespace-nowrap
+        scrollbar-hide
+        ${className}
+      `}
       role="tablist"
     >
       {visibleTabs.map((tab) => {
@@ -48,12 +50,9 @@ export function TabMenu<T extends string>({
             role="tab"
             aria-selected={isActive}
             disabled={isDisabled}
-            onClick={() => {
-              if (!isDisabled) {
-                onChange(tab.key);
-              }
-            }}
+            onClick={() => !isDisabled && onChange(tab.key)}
             className={`
+              flex-shrink-0
               px-6 py-2 font-semibold transition
               ${
                 isActive
