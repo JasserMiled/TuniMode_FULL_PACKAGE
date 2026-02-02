@@ -170,7 +170,7 @@ const SearchResultsPageContent = () => {
               isMobileFiltersOpen ? "translate-y-0" : "translate-y-full"
             }`}
           >
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-2 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-neutral-900">Filtres</h2>
               <button
                 type="button"

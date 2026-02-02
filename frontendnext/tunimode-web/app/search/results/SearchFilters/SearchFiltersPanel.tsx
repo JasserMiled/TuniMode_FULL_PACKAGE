@@ -37,6 +37,7 @@ type SearchFiltersPanelProps = {
   onRemoveFilter: (key: FilterKey) => void;
 };
 
+
 const parsePrice = (value: string) => {
   const trimmed = value.trim();
   const parsed = trimmed ? Number(trimmed) : NaN;
@@ -66,6 +67,30 @@ const SearchFiltersPanel = ({
   );
   const [maxPriceInput, setMaxPriceInput] = useState(
     filters.maxPrice?.toString() ?? ""
+  );
+    const [isMobile, setIsMobile] = useState(false)
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 768);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
+  
+  const dropdownWrapper = (content: React.ReactNode) => (
+    <div
+      ref={dropdownRef}
+      className={isMobile ? "relative mt-2" : "fixed z-50"}
+      style={
+        isMobile
+          ? undefined
+          : {
+              left: dropdownPos?.left,
+              top: (dropdownPos?.top ?? 0) + 8,
+            }
+      }
+    >
+      {content}
+    </div>
   );
 
   useEffect(() => {
@@ -133,128 +158,120 @@ const SearchFiltersPanel = ({
   return (
     <div className="relative bg-white border border-neutral-200 rounded-xl px-4 py-4 shadow-sm space-y-4">
       {/* Pills */}
-      <FilterPills
-        pills={pills}
-        activeKey={activeDropdown}
-        onToggle={(key, rect) => {
-          toggleDropdown(key);
-          if (rect) {
-            setDropdownPos({ left: rect.left, top: rect.bottom });
-          }
-        }}
-      />
-
-      {/* Dropdown Catégorie (style Vinted) */}
-      {activeDropdown === "category" && (
-        <div className="absolute left-4 top-[70px] z-50">
-          <CategoryFilter
-            value={filters.categoryId ?? null}
-            onChange={(value) => {
-              onUpdateFilters({ categoryId: value ?? undefined });
-              toggleDropdown("category"); // ferme après sélection
-            }}
-          />
-        </div>
-      )}
-
-      {/* Autres filtres */}
-      {activeDropdown === "sizes" && dropdownPos && (
-        <div
-          ref={dropdownRef}
-          className="fixed z-50"
-          style={{ left: dropdownPos.left, top: dropdownPos.top + 8 }}
-        >
-          {!filters.categoryId ? (
-            // 👉 Cas : aucune catégorie sélectionnée
-            <div className="w-72 bg-white border border-neutral-200 rounded-xl shadow-xl p-4 text-sm text-neutral-600">
-              Sélectionnez une catégorie pour afficher les tailles.
-            </div>
-          ) : (
-            // 👉 Cas normal : afficher les tailles
-            <SizeFilter
-              options={sizeOptions}
-              value={filters.sizes ?? []}
-              onChange={(sizes) => onUpdateFilters({ sizes })}
-            />
-          )}
-        </div>
-      )}
-
-      {activeDropdown === "condition" && dropdownPos && (
-        <div
-          ref={dropdownRef}
-          className="fixed z-50"
-          style={{ left: dropdownPos.left, top: dropdownPos.top + 8 }}
-        >
-          <ConditionFilter
-            value={filters.conditions ?? []}
-            onChange={(conditions) => {
-              onUpdateFilters({ conditions });
-            }}
-          />
-        </div>
-      )}
-
-      {activeDropdown === "colors" && dropdownPos && (
-        <div
-          ref={dropdownRef}
-          className="fixed z-50"
-          style={{ left: dropdownPos.left, top: dropdownPos.top + 8 }}
-        >
-          <ColorFilter
-            options={colorOptions}
-            value={filters.colors ?? []}
-            onChange={(colors) => onUpdateFilters({ colors })}
-          />
-        </div>
-      )}
-
-      {activeDropdown === "price" && dropdownPos && (
-        <div
-          ref={dropdownRef}
-          className="fixed z-50"
-          style={{ left: dropdownPos.left, top: dropdownPos.top + 8 }}
-        >
-          <div className="bg-white border border-neutral-200 rounded-xl shadow-xl p-4 w-72">
-            <PriceFilter
-              minValue={minPriceInput}
-              maxValue={maxPriceInput}
-              onMinChange={handleMinPriceChange}
-              onMaxChange={handleMaxPriceChange}
+<FilterPills
+  pills={pills}
+  activeKey={activeDropdown}
+  onToggle={(key) => toggleDropdown(key)}
+  renderFloating={(key) => {
+    switch (key) {
+      case "category":
+        return (
+          <div className="absolute left-0 top-full z-50 mt-2 inline-block">
+            <CategoryFilter
+              value={filters.categoryId ?? null}
+              onChange={(value) => {
+                onUpdateFilters({ categoryId: value ?? undefined });
+                toggleDropdown(null);
+              }}
             />
           </div>
-        </div>
-      )}
+        );
 
-      {activeDropdown === "city" && dropdownPos && (
-        <div
-          ref={dropdownRef}
-          className="fixed z-50"
-          style={{ left: dropdownPos.left, top: dropdownPos.top + 8 }}
-        >
-          <CityFilter
-            value={filters.cityIds ?? []}
-            options={cityOptions}
-            onChange={(value) => onUpdateFilters({ cityIds: value })}
-          />
+case "sizes":
+  return (
+<div
+  className="absolute left-0 top-full z-50 mt-2
+             min-w-[260px] max-w-[320px]
+             rounded-xl bg-white shadow-xl"
+  onMouseDown={(e) => e.stopPropagation()}
+>
+      {sizeHelperText ? (
+        <div className="p-4 text-sm text-neutral-600">
+          {sizeHelperText}
         </div>
+      ) : (
+        <SizeFilter
+          options={sizeOptions}
+          value={filters.sizes ?? []}
+          onChange={(sizes) => onUpdateFilters({ sizes })}
+        />
       )}
+    </div>
+  );
 
-      {activeDropdown === "sort" && dropdownPos && (
-        <div
-          ref={dropdownRef}
-          className="fixed z-50"
-          style={{ left: dropdownPos.left, top: dropdownPos.top + 8 }}
-        >
-          <SortFilter
-            value={filters.sort}
-            onChange={(sort) => {
-              onUpdateFilters({ sort });
-              toggleDropdown("sort");
-            }}
-          />
-        </div>
-      )}
+
+      case "condition":
+        return (
+          <div className="absolute left-0 top-full z-50 mt-2 inline-block">
+            <ConditionFilter
+              value={filters.conditions ?? []}
+              onChange={(conditions) =>
+                onUpdateFilters({ conditions })
+              }
+            />
+          </div>
+        );
+
+      case "colors":
+        return (
+          <div className="absolute left-0 top-full z-50 mt-2 inline-block">
+            <ColorFilter
+              options={colorOptions}
+              value={filters.colors ?? []}
+              onChange={(colors) => onUpdateFilters({ colors })}
+            />
+          </div>
+        );
+
+      case "price":
+        return (
+          <div className="absolute left-0 top-full z-50 mt-2 inline-block">
+            <div className="w-72 bg-white rounded-xl shadow-xl p-4">
+              <PriceFilter
+                minValue={minPriceInput}
+                maxValue={maxPriceInput}
+                onMinChange={handleMinPriceChange}
+                onMaxChange={handleMaxPriceChange}
+              />
+            </div>
+          </div>
+        );
+
+      case "city":
+        return (
+          <div className="absolute left-0 top-full z-50 mt-2 inline-block">
+            <CityFilter
+              value={filters.cityIds ?? []}
+              options={cityOptions}
+              onChange={(value) => onUpdateFilters({ cityIds: value })}
+            />
+          </div>
+        );
+
+      case "sort":
+        return (
+          <div className="absolute left-0 top-full z-50 mt-2 inline-block">
+            <SortFilter
+              value={filters.sort}
+              onChange={(sort) => {
+                onUpdateFilters({ sort });
+                toggleDropdown(null);
+              }}
+            />
+          </div>
+        );
+
+      default:
+        return null;
+    }
+  }}
+/>
+
+
+
+
+      
+      
 
       {/* Footer */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
