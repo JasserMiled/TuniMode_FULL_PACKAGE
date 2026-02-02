@@ -32,7 +32,7 @@ const MobileFiltersButton = ({ activeCount, onClick }: MobileFiltersButtonProps)
 
 const SearchResultsPageContent = () => {
   const { filters, setFilters, clearFilters } = useSearchFilters();
-  const { pushFilters } = useSearchRouting();
+  const { pushFilters, clearFiltersUrl } = useSearchRouting();
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
   const [draftFilters, setDraftFilters] = useState(filters);
 
@@ -86,9 +86,9 @@ const SearchResultsPageContent = () => {
   }, [filters, pushFilters]);
 
   const handleClear = useCallback(() => {
-    const nextFilters = clearFilters(true);
-    pushFilters(nextFilters);
-  }, [clearFilters, pushFilters]);
+    clearFilters(false);
+    clearFiltersUrl();
+  }, [clearFilters, clearFiltersUrl]);
 
   const handleMobileOpen = useCallback(() => {
     setDraftFilters(filters);
@@ -107,8 +107,10 @@ const SearchResultsPageContent = () => {
   );
 
   const handleMobileClear = useCallback(() => {
-    setDraftFilters({ query: filters.query ?? "" });
-  }, [filters.query]);
+    clearFilters(false);
+    setDraftFilters({ query: "" });
+    clearFiltersUrl();
+  }, [clearFilters, clearFiltersUrl]);
 
   const handleMobileApply = useCallback(() => {
     handleApplyFilters(draftFilters);
