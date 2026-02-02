@@ -97,9 +97,11 @@ export const useSearchFilters = () => {
     (preserveQuery = true) => {
       const next: SearchFilters = { query: preserveQuery ? filters.query ?? "" : "" };
       setFilters(next);
+      lastSearchRef.current = next;
+      setSearch(next);
       return next;
     },
-    [filters.query]
+    [filters.query, setSearch]
   );
 
   return {
