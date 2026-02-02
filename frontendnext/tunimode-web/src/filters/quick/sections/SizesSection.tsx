@@ -1,5 +1,7 @@
 "use client";
 
+import SizeMultiSelect from "@/src/components/SizeMultiSelect";
+
 type SizesSectionProps = {
   categoryId: number | null;
   value: string[];
@@ -33,31 +35,14 @@ export default function SizesSection({
         <p className="text-xs text-neutral-500">
           Aucune taille pour cette catégorie.
         </p>
-      ) : null}
-
-      <select
-        multiple
-        className="w-full border border-neutral-300 rounded-md px-3 py-2 text-sm bg-white"
-        value={value}
-        onChange={(event) => {
-          const selected = Array.from(event.target.selectedOptions)
-            .map((option) => option.value)
-            .filter(Boolean);
-          onChange(selected);
-        }}
-        disabled={!categoryId || loading || !!error || options.length === 0}
-      >
-        {options.length === 0 && (
-          <option value="" disabled>
-            Aucune taille disponible
-          </option>
-        )}
-        {options.map((size) => (
-          <option key={size} value={size}>
-            {size}
-          </option>
-        ))}
-      </select>
+      ) : (
+        <SizeMultiSelect
+          options={options}
+          value={value}
+          onChange={onChange}
+          placeholder="Toutes"
+        />
+      )}
     </div>
   );
 }
