@@ -16,6 +16,7 @@ export function ProfileHeader({
   isCurrentUser,
   fallbackReviewsCount,
 }: ProfileHeaderProps) {
+
   const safeUserName = sanitizeText(user.name);
   const safeAddress = sanitizeText(user.address);
   const safeCity = sanitizeText(user.city);

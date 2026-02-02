@@ -24,7 +24,9 @@ export default function ProfilePage() {
     useUserProfile(userId);
 
   const isSellerProfile = user?.role === "seller";
-  const isCurrentUser = currentUser?.id === userId;
+  const isCurrentUser =
+  currentUser?.id != null &&
+  String(currentUser.id) === String(userId);
 
   const listingsState = useUserListings(userId, isSellerProfile);
   const reviewsState = useUserReviews(userId);

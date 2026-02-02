@@ -36,6 +36,7 @@ export default function ClientCard({
   padding = "p-5",
   showEditButton = false,
 }: Props) {
+
   const router = useRouter();
 
   const [clientName, setClientName] = useState<string>(sanitizeText(name));

@@ -111,10 +111,12 @@ export default function GeneralTab({
 
       <div>
         <label className="text-sm font-semibold">Adresse</label>
-        <Input
-          value={address}
-          onChange={(event) => onAddressChange(event.target.value)}
-        />
+<Input
+  as="textarea"
+  rows={2}
+  value={address}
+  onChange={(event) => onAddressChange(event.target.value)}
+/>
       </div>
 
  <div className="space-y-2">
@@ -141,7 +143,7 @@ export default function GeneralTab({
           <label className="text-sm font-semibold">Description</label>
           <Input
             as="textarea"
-            rows={4}
+            rows={3}
             value={description}
             onChange={(event) => onDescriptionChange(event.target.value)}
           />
