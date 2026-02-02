@@ -261,8 +261,8 @@ onClick={() => {
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={revenueSeries} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="label" tick={{ fontSize: 12 }} />
-                  <YAxis tick={{ fontSize: 12 }} tickFormatter={(value) => `${value}`} />
+                  <XAxis padding={{ left: 0, right: 0 }} dataKey="label" tick={{ fontSize: 12 }} />
+                  <YAxis width={24} tick={{ fontSize: 12 }} tickFormatter={(value) => `${value}`} />
                   <Tooltip
                     formatter={(value) =>
                       formatCurrency(typeof value === "number" ? value : Number(value ?? 0))

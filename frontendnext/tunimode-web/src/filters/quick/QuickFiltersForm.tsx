@@ -1,8 +1,6 @@
 "use client";
 
-import type {
-  QuickFiltersFormValues,
-} from "@/src/filters/quick/domain/quickFilters";
+import type { QuickFiltersFormValues } from "@/src/filters/quick/domain/quickFilters";
 import CategorySection from "@/src/filters/quick/sections/CategorySection";
 import SizesSection from "@/src/filters/quick/sections/SizesSection";
 import ColorsSection from "@/src/filters/quick/sections/ColorsSection";
@@ -45,7 +43,7 @@ export default function QuickFiltersForm({
   validationError,
 }: QuickFiltersFormProps) {
   return (
-    <div className="px-5 py-4 overflow-y-auto space-y-5">
+    <div className="px-5 py-4 space-y-5 relative">
       {validationError && (
         <p className="text-sm text-red-600">{validationError}</p>
       )}
@@ -75,24 +73,35 @@ export default function QuickFiltersForm({
 
         <DeliverySection
           value={values.deliveryAvailable}
-          onChange={(value) => onChange("deliveryAvailable", value)}
+          onChange={(value) =>
+            onChange("deliveryAvailable", value)
+          }
         />
       </section>
-
+	  
       <BudgetSection
         minPrice={values.minPrice}
         maxPrice={values.maxPrice}
-        onMinPriceChange={(value) => onChange("minPrice", value)}
-        onMaxPriceChange={(value) => onChange("maxPrice", value)}
+        onMinPriceChange={(value) =>
+          onChange("minPrice", value)
+        }
+        onMaxPriceChange={(value) =>
+          onChange("maxPrice", value)
+        }
       />
+	  
+      {/* IMPORTANT POUR LE DROPDOWN */}
+      <div className="relative z-10">
+        <CitySection
+          value={values.cityIds}
+          options={cityOptions}
+          loading={citiesLoading}
+          error={citiesError}
+          onChange={(value) => onChange("cityIds", value)}
+        />
+      </div>
 
-      <CitySection
-        value={values.cityIds}
-        options={cityOptions}
-        loading={citiesLoading}
-        error={citiesError}
-        onChange={(value) => onChange("cityIds", value)}
-      />
+
     </div>
   );
 }

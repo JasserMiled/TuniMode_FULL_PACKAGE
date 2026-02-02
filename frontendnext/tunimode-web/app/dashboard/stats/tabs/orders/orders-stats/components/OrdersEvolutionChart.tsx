@@ -30,7 +30,7 @@ export default function OrdersEvolutionChart({
   statusColors,
 }: Props) {
   return (
-    <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-sm space-y-4">
+    <div className="bg-white border border-neutral-200 rounded-xl p-2 shadow-sm space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm font-semibold text-neutral-900">
@@ -42,11 +42,11 @@ export default function OrdersEvolutionChart({
         </div>
       </div>
 
-      <div className="w-full h-64">
+      <div className="w-full h-64 ">
         <ResponsiveContainer width="100%" height="100%">
   <LineChart
     data={chartData}
-    margin={{ top: 8, right: 0, left: 0, bottom: 8 }}
+    margin={{ top: 8, right: 16, left: 0, bottom: 8 }}
   >
     <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
 
@@ -59,7 +59,7 @@ export default function OrdersEvolutionChart({
     <YAxis
       allowDecimals={false}
       tick={{ fontSize: 12 }}
-      width={32}
+      width={24}
     />
 
     <Tooltip
