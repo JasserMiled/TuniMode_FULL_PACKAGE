@@ -1,19 +1,14 @@
 "use client";
 
-import { useState } from "react";
-
-import MobileFieldTrigger from "@/src/filters/quick/components/MobileFieldTrigger";
-import MobilePopup from "@/src/filters/quick/components/MobilePopup";
 import type { QuickFiltersFormValues } from "@/src/filters/quick/domain/quickFilters";
-import { useIsMobile } from "@/src/filters/quick/hooks/useIsMobile";
-import BudgetSection from "@/src/filters/quick/sections/BudgetSection";
 import CategorySection from "@/src/filters/quick/sections/CategorySection";
-import CitySection from "@/src/filters/quick/sections/CitySection";
+import SizesSection from "@/src/filters/quick/sections/SizesSection";
 import ColorsSection from "@/src/filters/quick/sections/ColorsSection";
 import DeliverySection from "@/src/filters/quick/sections/DeliverySection";
-import SizesSection from "@/src/filters/quick/sections/SizesSection";
-import type { Color } from "@/src/models/Color";
+import BudgetSection from "@/src/filters/quick/sections/BudgetSection";
+import CitySection from "@/src/filters/quick/sections/CitySection";
 import type { CityNode } from "@/src/services/listingsClient";
+import type { Color } from "@/src/models/Color";
 
 type QuickFiltersFormProps = {
   values: QuickFiltersFormValues;
@@ -47,66 +42,16 @@ export default function QuickFiltersForm({
   sizesError,
   validationError,
 }: QuickFiltersFormProps) {
-  const isMobile = useIsMobile();
-  const [activePopup, setActivePopup] = useState<
-    "category" | "colors" | "delivery" | "city" | null
-  >(null);
-
-  const closePopup = () => setActivePopup(null);
-
-  const formatSelectionCount = (count: number) =>
-    `${count} sélectionnée${count > 1 ? "s" : ""}`;
-
-  const categorySummary =
-    values.categoryId === null
-      ? "Toutes les catégories"
-      : "1 sélectionnée";
-  const colorsSummary =
-    values.colors.length === 0
-      ? "Toutes les couleurs"
-      : formatSelectionCount(values.colors.length);
-  const deliverySummary =
-    values.deliveryAvailable === null
-      ? "Tous"
-      : values.deliveryAvailable
-        ? "Livraison"
-        : "Retrait";
-  const citySummary =
-    values.cityIds.length === 0
-      ? "Toutes les villes"
-      : formatSelectionCount(values.cityIds.length);
-
   return (
     <div className="px-5 py-4 space-y-5 relative">
       {validationError && (
         <p className="text-sm text-red-600">{validationError}</p>
       )}
 
-      {isMobile ? (
-        <>
-          <MobileFieldTrigger
-            label="Catégorie"
-            value={categorySummary}
-            onClick={() => setActivePopup("category")}
-          />
-          <MobilePopup
-            title="Catégorie"
-            open={activePopup === "category"}
-            onClose={closePopup}
-            onApply={closePopup}
-          >
-            <CategorySection
-              value={values.categoryId}
-              onChange={(value) => onChange("categoryId", value)}
-            />
-          </MobilePopup>
-        </>
-      ) : (
-        <CategorySection
-          value={values.categoryId}
-          onChange={(value) => onChange("categoryId", value)}
-        />
-      )}
+      <CategorySection
+        value={values.categoryId}
+        onChange={(value) => onChange("categoryId", value)}
+      />
 
       <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <SizesSection
@@ -118,62 +63,20 @@ export default function QuickFiltersForm({
           onChange={(value) => onChange("sizes", value)}
         />
 
-        {isMobile ? (
-          <>
-            <MobileFieldTrigger
-              label="Couleurs"
-              value={colorsSummary}
-              onClick={() => setActivePopup("colors")}
-            />
-            <MobilePopup
-              title="Couleurs"
-              open={activePopup === "colors"}
-              onClose={closePopup}
-              onApply={closePopup}
-            >
-              <ColorsSection
-                value={values.colors}
-                options={colorOptions}
-                loading={colorsLoading}
-                error={colorsError}
-                onChange={(value) => onChange("colors", value)}
-              />
-            </MobilePopup>
-            <MobileFieldTrigger
-              label="Livraison"
-              value={deliverySummary}
-              onClick={() => setActivePopup("delivery")}
-            />
-            <MobilePopup
-              title="Livraison"
-              open={activePopup === "delivery"}
-              onClose={closePopup}
-              onApply={closePopup}
-            >
-              <DeliverySection
-                value={values.deliveryAvailable}
-                onChange={(value) => onChange("deliveryAvailable", value)}
-              />
-            </MobilePopup>
-          </>
-        ) : (
-          <>
-            <ColorsSection
-              value={values.colors}
-              options={colorOptions}
-              loading={colorsLoading}
-              error={colorsError}
-              onChange={(value) => onChange("colors", value)}
-            />
+        <ColorsSection
+          value={values.colors}
+          options={colorOptions}
+          loading={colorsLoading}
+          error={colorsError}
+          onChange={(value) => onChange("colors", value)}
+        />
 
-            <DeliverySection
-              value={values.deliveryAvailable}
-              onChange={(value) =>
-                onChange("deliveryAvailable", value)
-              }
-            />
-          </>
-        )}
+        <DeliverySection
+          value={values.deliveryAvailable}
+          onChange={(value) =>
+            onChange("deliveryAvailable", value)
+          }
+        />
       </section>
 	  
       <BudgetSection
@@ -188,39 +91,15 @@ export default function QuickFiltersForm({
       />
 	  
       {/* IMPORTANT POUR LE DROPDOWN */}
-      {isMobile ? (
-        <>
-          <MobileFieldTrigger
-            label="Ville"
-            value={citySummary}
-            onClick={() => setActivePopup("city")}
-          />
-          <MobilePopup
-            title="Ville"
-            open={activePopup === "city"}
-            onClose={closePopup}
-            onApply={closePopup}
-          >
-            <CitySection
-              value={values.cityIds}
-              options={cityOptions}
-              loading={citiesLoading}
-              error={citiesError}
-              onChange={(value) => onChange("cityIds", value)}
-            />
-          </MobilePopup>
-        </>
-      ) : (
-        <div className="relative z-10">
-          <CitySection
-            value={values.cityIds}
-            options={cityOptions}
-            loading={citiesLoading}
-            error={citiesError}
-            onChange={(value) => onChange("cityIds", value)}
-          />
-        </div>
-      )}
+      <div className="relative z-10">
+        <CitySection
+          value={values.cityIds}
+          options={cityOptions}
+          loading={citiesLoading}
+          error={citiesError}
+          onChange={(value) => onChange("cityIds", value)}
+        />
+      </div>
 
 
     </div>
