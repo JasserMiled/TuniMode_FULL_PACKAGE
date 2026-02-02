@@ -61,7 +61,12 @@ const SearchFiltersPanel = ({
   onClear,
   onRemoveFilter,
 }: SearchFiltersPanelProps) => {
-  const { activeDropdown, toggleDropdown, dropdownRef } = useFilterDropdown();
+  const {
+    activeDropdown,
+    toggleDropdown,
+    dropdownRef,
+    closeDropdown,
+  } = useFilterDropdown();
   const [minPriceInput, setMinPriceInput] = useState(
     filters.minPrice?.toString() ?? ""
   );
@@ -171,7 +176,7 @@ const SearchFiltersPanel = ({
               value={filters.categoryId ?? null}
               onChange={(value) => {
                 onUpdateFilters({ categoryId: value ?? undefined });
-                toggleDropdown(null);
+                closeDropdown();
               }}
             />
           </div>
@@ -255,7 +260,7 @@ case "sizes":
               value={filters.sort}
               onChange={(sort) => {
                 onUpdateFilters({ sort });
-                toggleDropdown(null);
+                closeDropdown();
               }}
             />
           </div>
