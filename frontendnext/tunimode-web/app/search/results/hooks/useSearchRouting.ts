@@ -15,5 +15,9 @@ export const useSearchRouting = () => {
     [router]
   );
 
-  return { pushFilters };
+  const clearFiltersUrl = useCallback(() => {
+    router.replace("/search/results");
+  }, [router]);
+
+  return { pushFilters, clearFiltersUrl };
 };
