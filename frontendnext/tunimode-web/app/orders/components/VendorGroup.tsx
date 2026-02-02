@@ -27,7 +27,7 @@ type VendorGroupProps = {
 const formatCurrency = (
   formatAmount: VendorGroupProps["formatAmount"],
   value: number
-) => `${formatAmount(value)} €`;
+) => `${formatAmount(value)} DT`;
 
 const getReviewActionLabel = (isSellerView: boolean) =>
   isSellerView ? "Évaluer client" : "Évaluer vendeur";
@@ -113,6 +113,7 @@ const VendorGroupComponent = ({
             <UserRatingLink
               userId={participant.userId}
               fallbackName={participant.fallbackName}
+			  layout="column"
             />
           </div>
         ) : (
@@ -172,19 +173,16 @@ const VendorGroupComponent = ({
           <div className="flex items-center gap-2 whitespace-nowrap">
   <StatusBadge label={statusLabel(vendor.status)} />
 
-  {referenceOrder && isOrderReviewed(referenceOrder.id) && (
-    <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
-      Commande évaluée
-    </span>
-  )}
 </div>
-          <span className="font-bold text-neutral-900 whitespace-nowrap">
-            Tot. vendeur : {formatCurrency(formatAmount, vendor.totalAmount)}
-          </span>
+<span className="font-normal text-neutral-900 whitespace-nowrap">
+  Tot. vendeur :{" "}
+  <span className="font-bold">
+    {formatCurrency(formatAmount, vendor.totalAmount)}
+  </span>
+</span>
         </div>
       </div>
 
-      {/* Ligne 3 — Client / Vendeur */}
      {/* Ligne 3 — Client / Vendeur + Review */}
 <div className="grid grid-cols-[16px_1fr] gap-2">
   <span />
@@ -197,6 +195,7 @@ const VendorGroupComponent = ({
       <UserRatingLink
         userId={participant.userId}
         fallbackName={participant.fallbackName}
+		layout="column"
       />
 
       {referenceOrder &&
@@ -213,12 +212,11 @@ const VendorGroupComponent = ({
             {getReviewActionLabel(isSellerView)}
           </button>
         )}
-
-      {referenceOrder && isOrderReviewed(referenceOrder.id) && (
-        <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
-          Commande évaluée
-        </span>
-      )}
+  {referenceOrder && isOrderReviewed(referenceOrder.id) && (
+    <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
+      Commande évaluée
+    </span>
+  )}
     </div>
   ) : (
     <div className="italic text-gray-400">

@@ -10,9 +10,15 @@ type Props = {
   userId: number;
   fallbackName?: string | null;
   className?: string;
+  layout?: "row" | "column";
 };
 
-export default function UserRatingLink({ userId, fallbackName, className }: Props) {
+export default function UserRatingLink({
+  userId,
+  fallbackName,
+  className,
+  layout = "row",
+}: Props) {
   const router = useRouter();
 
   const [name, setName] = useState<string>(fallbackName ?? "");
@@ -33,8 +39,17 @@ export default function UserRatingLink({ userId, fallbackName, className }: Prop
     router.push(`/profile/${userId}`);
   };
 
+  const isColumn = layout === "column";
+
   return (
-    <div className={`flex items-center gap-3 text-sm ${className ?? ""}`}>
+    <div
+      className={`
+        flex
+        ${isColumn ? "flex-col items-start gap-0.5" : "items-center gap-3"}
+        text-sm
+        ${className ?? ""}
+      `}
+    >
       <button
         type="button"
         onClick={handleClick}
@@ -46,7 +61,9 @@ export default function UserRatingLink({ userId, fallbackName, className }: Prop
       {rating !== null ? (
         <div className="flex items-center gap-2 text-xs text-neutral-700">
           <RatingStars rating={rating} />
-          <span className="text-[11px] text-neutral-600">({reviewsCount})</span>
+          <span className="text-[11px] text-neutral-600">
+            ({reviewsCount})
+          </span>
         </div>
       ) : (
         <span className="text-xs text-neutral-500">Aucun avis</span>
