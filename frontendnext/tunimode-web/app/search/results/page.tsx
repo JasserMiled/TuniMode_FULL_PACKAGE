@@ -11,6 +11,7 @@ import { buildFilterPills } from "./domain/pills";
 import SearchHeader from "./SearchHeader";
 import SearchResults from "./SearchResults";
 import SearchFiltersPanel from "./SearchFilters/SearchFiltersPanel";
+import { FunnelIcon } from "@heroicons/react/24/outline";
 
 type MobileFiltersButtonProps = {
   activeCount: number;
@@ -24,6 +25,7 @@ const MobileFiltersButton = ({ activeCount, onClick }: MobileFiltersButtonProps)
     className="md:hidden inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-4 py-2 text-sm font-semibold text-neutral-900 shadow-sm"
     aria-label={`Filtres (${activeCount})`}
   >
+    <FunnelIcon className="h-4 w-4" aria-hidden="true" />
     Filtres ({activeCount})
   </button>
 );
@@ -127,6 +129,9 @@ const SearchResultsPageContent = () => {
       <section className="max-w-6xl mx-auto px-4 pt-10 pb-12 space-y-6">
         <div className="flex items-center justify-between gap-4 md:hidden">
           <SearchHeader query={filters.query} />
+
+        </div>
+		        <div className="flex items-center justify-end gap-4 md:hidden">
           <MobileFiltersButton activeCount={pills.length} onClick={handleMobileOpen} />
         </div>
         <div className="hidden md:block">
