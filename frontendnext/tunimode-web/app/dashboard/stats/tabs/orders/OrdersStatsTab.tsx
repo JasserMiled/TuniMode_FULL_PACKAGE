@@ -79,7 +79,7 @@ export default function OrdersStatsTab({
     {/* PERIOD SELECTOR BETWEEN SUMMARY AND CHART */}
 
 
-<div className="flex flex-col gap-3 text-sm lg:flex-row lg:items-center lg:justify-end">
+<div className="flex flex-col items-center gap-3 text-sm lg:flex-row lg:items-center lg:justify-end">
   {/* LIGNE 1 : PÉRIODE */}
   <div className="flex flex-wrap items-center gap-2">
 

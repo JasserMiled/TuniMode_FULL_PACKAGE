@@ -187,8 +187,8 @@ export default function RevenueStatsTab({
         </div>
       </div>
 {isCarouselPeriod && (
-  <div className="flex justify-end items-center gap-3 text-sm">
-    <span className="text-neutral-600">Période :</span>
+<div className="flex flex-wrap items-center justify-center gap-3 text-sm lg:justify-end">
+
 
     {(["day", "month", "year"] as const).map((p) => (
       <button
