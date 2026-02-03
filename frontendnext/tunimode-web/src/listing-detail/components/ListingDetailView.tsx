@@ -11,6 +11,7 @@ import ListingInfoSection from "@/src/listing-detail/components/ListingInfoSecti
 import ListingActionsSection from "@/src/listing-detail/components/ListingActionsSection";
 import SellerSection from "@/src/listing-detail/components/SellerSection";
 import SellerListingsSection from "@/src/listing-detail/components/SellerListingsSection";
+import PermanentDeleteModal from "@/src/listing-detail/components/PermanentDeleteModal";
 import type { CategoryCrumb } from "@/src/listing-detail/domain/categoryTrail";
 import type { SafeListingDisplayValues } from "@/src/listing-detail/domain/listingDisplay";
 import type { useFavoritesState } from "@/src/hooks/listing-detail/useFavoritesState";
@@ -128,8 +129,10 @@ export default function ListingDetailView({
               orderButtonDisabled={permissions.orderButtonDisabled}
               canShowOfferButton={permissions.canShowOfferButton}
               isDeleting={adminActions.isDeleting}
+              isPermanentDeleting={adminActions.isPermanentDeleting}
               onEdit={adminActions.openEditModal}
               onDelete={adminActions.handleDeleteListing}
+              onPermanentDelete={adminActions.openPermanentDeleteModal}
               onOrder={orderFlow.openOrderModal}
               onOffer={offerFlow.openOfferModal}
               actionError={actionError}
@@ -208,6 +211,14 @@ export default function ListingDetailView({
         listing={listing}
         onClose={adminActions.closeEditModal}
         onSuccess={handleEditSuccess}
+      />
+
+      <PermanentDeleteModal
+        open={adminActions.isPermanentDeleteModalOpen}
+        listingTitle={safeDisplayValues.safeTitle}
+        onClose={adminActions.closePermanentDeleteModal}
+        onConfirm={adminActions.handlePermanentDeleteListing}
+        isDeleting={adminActions.isPermanentDeleting}
       />
     </main>
   );
