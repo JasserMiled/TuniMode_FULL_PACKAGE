@@ -25,7 +25,6 @@ export default function NewListingModal({
 
   const isSeller = Boolean(user && user.role === "seller");
   const isEditMode = Boolean(listing);
-  const isRepublishMode = Boolean(listing?.isDeleted);
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 py-6 overflow-y-auto">
@@ -69,17 +68,13 @@ export default function NewListingModal({
 
             {user && isSeller && (
               <div className="space-y-4">
-                <NewListingHeader
-                  isEditMode={isEditMode}
-                  isRepublishMode={isRepublishMode}
-                />
+                <NewListingHeader isEditMode={isEditMode} />
                 <NewListingForm
                   open={open}
                   listing={listing}
                   onClose={onClose}
                   onSuccess={onSuccess}
                   isEditMode={isEditMode}
-                  isRepublishMode={isRepublishMode}
                 />
               </div>
             )}

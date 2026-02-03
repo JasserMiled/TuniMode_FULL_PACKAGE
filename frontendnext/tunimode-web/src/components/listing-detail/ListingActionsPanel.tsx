@@ -16,10 +16,8 @@ export type ListingActionsPanelProps = {
   orderButtonDisabled: boolean;
   canShowOfferButton: boolean;
   isDeleting: boolean;
-  isPermanentDeleting: boolean;
   onEdit: () => void;
   onDelete: () => void;
-  onDeletePermanently: () => void;
   onOrder: () => void;
   onOffer: () => void;
   actionError: string | null;
@@ -40,10 +38,8 @@ export default function ListingActionsPanel({
   orderButtonDisabled,
   canShowOfferButton,
   isDeleting,
-  isPermanentDeleting,
   onEdit,
   onDelete,
-  onDeletePermanently,
   onOrder,
   onOffer,
   actionError,
@@ -137,15 +133,6 @@ export default function ListingActionsPanel({
               "
             >
               Republier l'annonce
-            </Button>
-            <Button
-              size="md"
-              variant="error"
-              onClick={onDeletePermanently}
-              disabled={isPermanentDeleting}
-              className="w-full py-3"
-            >
-              {isPermanentDeleting ? "Suppression..." : "Supprimer définitivement"}
             </Button>
           </div>
         ) : (
