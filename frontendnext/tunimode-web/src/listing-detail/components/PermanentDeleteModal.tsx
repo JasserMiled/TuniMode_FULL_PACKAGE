@@ -25,7 +25,6 @@ export default function PermanentDeleteModal({
         <div className="p-6 space-y-4">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-red-600">Suppression définitive</p>
               <h2 className="text-xl font-semibold text-neutral-900">
                 Confirmer la suppression
               </h2>
@@ -68,7 +67,7 @@ export default function PermanentDeleteModal({
               className="w-full sm:w-auto"
               disabled={isDeleting}
             >
-              {isDeleting ? "Suppression..." : "Delete Permanently"}
+              {isDeleting ? "Suppression..." : "Supprimer définitivement"}
             </Button>
           </div>
         </div>
