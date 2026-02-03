@@ -119,22 +119,33 @@ export default function SecurityTab({
         </Button>
       </div>
 
-      <div className="flex items-start justify-between rounded-xl bg-red-50 p-4">
-        <Button
-          type="button"
-          variant="danger"
-          onClick={() => onOpenPasswordPrompt("delete")}
-        >
-          Supprimer mon compte
-        </Button>
+  <div className="rounded-xl bg-red-50 p-5 sm:p-4">
+  <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-centre sm:justify-between">
+      {/* Texte */}
+    <div className="text-center sm:order-1 sm:text-left">
+      <h2 className="text-base font-semibold text-red-700 sm:text-lg">
+        Supprimer le compte
+      </h2>
+      <p className="mt-1 text-sm text-red-600">
+        Cette action est irréversible.
+      </p>
+    </div>  
+    {/* Bouton */}
+    <Button
+      type="button"
+      variant="danger"
+      className="px-6 py-2 text-sm sm:order-2"
+      onClick={() => onOpenPasswordPrompt("delete")}
+    >
+      Supprimer mon compte
+    </Button>
 
-        <div className="text-right">
-          <h2 className="text-lg font-semibold text-red-700">
-            Supprimer le compte
-          </h2>
-          <p className="text-sm text-red-700">Cette action est irréversible.</p>
-        </div>
-      </div>
+
+
+  </div>
+</div>
+
+
     </div>
   );
 }
