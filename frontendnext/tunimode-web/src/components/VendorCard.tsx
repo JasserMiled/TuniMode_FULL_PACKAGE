@@ -128,16 +128,22 @@ export default function VendorCard({
 
       {/* LEFT CONTENT */}
       <div className="flex items-center gap-4">
-        <div
-          className="rounded-full bg-neutral-200 overflow-hidden flex items-center justify-center"
-          style={{ width: avatarSize, height: avatarSize }}
-        >
-          {avatar ? (
-            <img src={avatar} className="w-full h-full object-cover" />
-          ) : (
-            <span className="text-3xl">👤</span>
-          )}
-        </div>
+<div
+  className="flex-shrink-0 rounded-full overflow-hidden bg-neutral-200"
+  style={{ width: avatarSize, height: avatarSize }}
+>
+  {avatar ? (
+    <img
+      src={avatar}
+      alt={sellerName}
+      className="w-full h-full object-cover rounded-full"
+    />
+  ) : (
+    <div className="w-full h-full flex items-center justify-center">
+      <span className="text-3xl">👤</span>
+    </div>
+  )}
+</div>
 
         <div>
           <div className="flex items-center gap-2">
