@@ -27,7 +27,6 @@ type NewListingFormProps = {
   onClose: () => void;
   onSuccess?: () => void;
   isEditMode: boolean;
-  isRepublishMode: boolean;
 };
 
 export default function NewListingForm({
@@ -36,7 +35,6 @@ export default function NewListingForm({
   onClose,
   onSuccess,
   isEditMode,
-  isRepublishMode,
 }: NewListingFormProps) {
   const { user } = useAuth();
   const { values, resetForm, updateField } = useListingForm({ open, listing });
@@ -175,14 +173,10 @@ export default function NewListingForm({
         >
           {submitting
             ? isEditMode
-              ? isRepublishMode
-                ? "Republication..."
-                : "Mise à jour..."
+              ? "Mise à jour..."
               : "Publication..."
             : isEditMode
-              ? isRepublishMode
-                ? "Republier l'annonce"
-                : "Mettre à jour l'annonce"
+              ? "Mettre à jour l'annonce"
               : "Publier l'annonce"}
         </button>
         <button
