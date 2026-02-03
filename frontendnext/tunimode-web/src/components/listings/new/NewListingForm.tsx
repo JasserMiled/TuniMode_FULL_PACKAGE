@@ -173,10 +173,14 @@ export default function NewListingForm({
         >
           {submitting
             ? isEditMode
-              ? "Mise à jour..."
+              ? listing?.isDeleted
+                ? "Republication..."
+                : "Mise à jour..."
               : "Publication..."
             : isEditMode
-              ? "Mettre à jour l'annonce"
+              ? listing?.isDeleted
+                ? "Republier l'annonce"
+                : "Mettre à jour l'annonce"
               : "Publier l'annonce"}
         </button>
         <button
