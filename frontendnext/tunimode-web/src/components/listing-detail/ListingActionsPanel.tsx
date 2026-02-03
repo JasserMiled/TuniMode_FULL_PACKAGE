@@ -138,6 +138,15 @@ export default function ListingActionsPanel({
             >
               Republier l'annonce
             </Button>
+            <Button
+              size="md"
+              variant="error"
+              onClick={onPermanentDelete}
+              disabled={isPermanentDeleting}
+              className="w-full py-3"
+            >
+              {isPermanentDeleting ? "Suppression..." : "Delete Permanently"}
+            </Button>
           </div>
         ) : (
           <div className="flex flex-col gap-3 mt-5">
