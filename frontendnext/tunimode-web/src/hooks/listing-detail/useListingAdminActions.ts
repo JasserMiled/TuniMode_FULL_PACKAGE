@@ -17,6 +17,8 @@ export const useListingAdminActions = ({
   const router = useRouter();
   const queryClient = useQueryClient();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isPermanentDeleteModalOpen, setIsPermanentDeleteModalOpen] =
+    useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const deleteListingMutation = useMutation({
@@ -81,11 +83,8 @@ export const useListingAdminActions = ({
 
   const handlePermanentDeleteListing = () => {
     if (!listing || !isOwner) return;
-    const confirmed = window.confirm(
-      "Cette action supprimera définitivement l'annonce et ses données. Continuer ?"
-    );
-    if (!confirmed) return;
     setErrorMessage(null);
+    setIsPermanentDeleteModalOpen(false);
     deleteListingPermanentlyMutation.mutate();
   };
 
@@ -93,6 +92,9 @@ export const useListingAdminActions = ({
     isEditModalOpen,
     openEditModal: () => setIsEditModalOpen(true),
     closeEditModal: () => setIsEditModalOpen(false),
+    isPermanentDeleteModalOpen,
+    openPermanentDeleteModal: () => setIsPermanentDeleteModalOpen(true),
+    closePermanentDeleteModal: () => setIsPermanentDeleteModalOpen(false),
     handleDeleteListing,
     handlePermanentDeleteListing,
     isDeleting: deleteListingMutation.isPending,
