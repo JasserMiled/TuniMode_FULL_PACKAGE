@@ -156,7 +156,7 @@ export default function ListingActionsPanel({
               disabled={isDeleting}
               className="w-full py-3"
             >
-              {isDeleting ? "Suppression..." : "Supprimer"}
+              {isDeleting ? "Suspendre ..." : "Mettre en pause"}
             </Button>
           </div>
         )
