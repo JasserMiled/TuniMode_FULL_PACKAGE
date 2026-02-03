@@ -166,10 +166,10 @@ export default function VendorCard({
               <span>({sellerReviews})</span>
             </div>
           ) : (
-            <p className="text-neutral-500">Aucun avis</p>
+            <p className="text-neutral-500 text-xs sm:text-sm md:text-base">Aucun avis</p>
           )}
 
-          <p className="text-neutral-500">
+          <p className="text-neutral-500 text-xs sm:text-sm md:text-base">
             📍 {fullAddress || "Adresse non renseignée"}
           </p>
         </div>
