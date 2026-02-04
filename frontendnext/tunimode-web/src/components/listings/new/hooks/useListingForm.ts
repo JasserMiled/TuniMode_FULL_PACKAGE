@@ -31,9 +31,22 @@ export const useListingForm = ({ open, listing }: UseListingFormArgs) => {
     if (!open) return;
 
     if (listing) {
-      const imagesByColor = new Map<number | null, { urls: Set<string>; list: ListingFormValues["images"] }>();
+      const imagesByColor = new Map<
+        number | null,
+        { urls: Set<string>; list: ListingFormValues["images"] }
+      >();
+      const variantColorIds = new Set<number>();
+      const variantSizes = new Set<string>();
+
       listing.variants?.forEach((variant) => {
         const colorKey = variant.color?.id ?? null;
+        if (colorKey !== null) {
+          variantColorIds.add(colorKey);
+        }
+        if (variant.size) {
+          variantSizes.add(variant.size);
+        }
+
         const bucket =
           imagesByColor.get(colorKey) ?? { urls: new Set<string>(), list: [] };
 
@@ -50,9 +63,32 @@ export const useListingForm = ({ open, listing }: UseListingFormArgs) => {
         imagesByColor.set(colorKey, bucket);
       });
 
-      const images = Array.from(imagesByColor.values()).flatMap((bucket) => bucket.list);
+      const variantImages = Array.from(imagesByColor.values()).flatMap(
+        (bucket) => bucket.list
+      );
 
-      const colorIds = listing.colors?.map((color) => color.id) ?? [];
+      const colorIds =
+        listing.colors?.length
+          ? listing.colors.map((color) => color.id)
+          : Array.from(variantColorIds.values());
+
+      const sizes =
+        listing.sizes?.length
+          ? listing.sizes
+          : Array.from(variantSizes.values());
+
+      const fallbackImages =
+        variantImages.length > 0
+          ? []
+          : Array.from(
+              new Set([...(listing.imageUrls ?? []), listing.imageUrl].filter(Boolean))
+            ).map((url, index) => ({
+              url,
+              color: colorIds[0] ?? null,
+              sort_order: index,
+            }));
+
+      const images = variantImages.length > 0 ? variantImages : fallbackImages;
 
       setValues({
         title: listing.title ?? "",
@@ -61,7 +97,7 @@ export const useListingForm = ({ open, listing }: UseListingFormArgs) => {
         condition: listing.condition ?? "neuf",
         acceptOffers: Boolean(listing.acceptOffers ?? true),
         categoryId: listing.categoryId ?? null,
-        sizes: listing.sizes ?? [],
+        sizes,
         colors: colorIds,
         images,
         selectedColor: colorIds[0] ?? null,
