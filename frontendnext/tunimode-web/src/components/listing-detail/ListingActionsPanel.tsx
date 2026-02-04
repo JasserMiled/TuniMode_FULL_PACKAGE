@@ -69,7 +69,7 @@ export default function ListingActionsPanel({
     <>
       {actionError && <p className="text-red-600 text-sm">{actionError}</p>}
 
-      {!isOwner && (sizeOptions.length > 0 || colorOptions.length > 0) && (
+      {(sizeOptions.length > 0 || colorOptions.length > 0) && (
         <div className="space-y-4">
           {sizeOptions.length > 0 && (
             <fieldset className="space-y-2">

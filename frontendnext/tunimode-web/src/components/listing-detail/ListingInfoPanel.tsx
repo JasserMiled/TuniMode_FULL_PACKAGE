@@ -55,14 +55,6 @@ export default function ListingInfoPanel({
           <span>{condition || "—"}</span>
         </p>
         <p className="flex justify-between">
-          <span>Tailles</span>
-          <span>{sizes || "—"}</span>
-        </p>
-        <p className="flex justify-between">
-          <span>Couleurs</span>
-          <span>{colors || "—"}</span>
-        </p>
-        <p className="flex justify-between">
           <span>Genre</span>
           <span>{gender || "—"}</span>
         </p>
