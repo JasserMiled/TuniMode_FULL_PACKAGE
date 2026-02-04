@@ -37,11 +37,12 @@ export default function NewListingForm({
   isEditMode,
 }: NewListingFormProps) {
   const { user } = useAuth();
-  const { values, resetForm, updateField } = useListingForm({ open, listing });
+  const { values, resetForm, updateField, colorNames } = useListingForm({ open, listing });
   const { colorOptions, sizeOptions, loading, errors } = useListingLookups({
     open,
     categoryId: values.categoryId,
     colors: values.colors,
+    colorNames,
     sizes: values.sizes,
     onColorsChange: (colors) => updateField("colors", colors),
     onSizesChange: (sizes) => updateField("sizes", sizes),
