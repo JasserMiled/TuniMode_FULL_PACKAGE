@@ -54,7 +54,12 @@ export const useListingLookups = ({
       })
       .catch(() => setColorsError("Impossible de charger les couleurs."))
       .finally(() => setColorsLoading(false));
-  }, [open, colorOptions.length]);
+  }, [open, colorOptions.length, colors, onColorsChange]);
+
+  useEffect(() => {
+    if (!open || colorOptions.length === 0) return;
+    onColorsChange(normalizeColorSelection(colors, colorOptions));
+  }, [open, colors, colorOptions, onColorsChange]);
 
   /* -------------------- Sizes (FIXED) -------------------- */
 
@@ -99,7 +104,13 @@ export const useListingLookups = ({
     return () => {
       active = false;
     };
-  }, [open, categoryId, sizesLoadedCategoryId]);
+  }, [open, categoryId, sizesLoadedCategoryId, sizes, onSizesChange]);
+
+  useEffect(() => {
+    if (!open || !categoryId || sizesLoadedCategoryId !== categoryId) return;
+    if (sizeOptions.length === 0) return;
+    onSizesChange(normalizeSelection(sizes, sizeOptions));
+  }, [open, categoryId, sizesLoadedCategoryId, sizes, sizeOptions, onSizesChange]);
 
   /* -------------------- Memoized states -------------------- */
 
