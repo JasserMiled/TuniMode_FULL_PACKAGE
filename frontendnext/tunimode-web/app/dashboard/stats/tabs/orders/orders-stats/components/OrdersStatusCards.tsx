@@ -21,7 +21,7 @@ export default function OrdersStatusCards({
           key={status}
           type="button"
           onClick={() => onStatusClick(status)}
-          className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-left transition hover:border-neutral-300 hover:bg-neutral-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 cursor-pointer"
+          className="rounded-lg border border-neutral-200 bg-neutral-50 p-2 text-left transition hover:border-neutral-300 hover:bg-neutral-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 cursor-pointer"
         >
           {/* SAME LINE */}
           <div className="flex items-center justify-between">
