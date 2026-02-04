@@ -24,6 +24,7 @@ type UseListingFormArgs = {
 
 export const useListingForm = ({ open, listing }: UseListingFormArgs) => {
   const [values, setValues] = useState<ListingFormValues>(defaultValues);
+  const [colorNames, setColorNames] = useState<string[]>([]);
 
   const isEditMode = useMemo(() => Boolean(listing), [listing]);
 
@@ -77,6 +78,33 @@ export const useListingForm = ({ open, listing }: UseListingFormArgs) => {
           ? listing.sizes
           : Array.from(variantSizes.values());
 
+      const normalizedSizes = Array.from(
+        new Set(
+          sizes
+            .map((size) => size?.toString().trim())
+            .filter((size): size is string => Boolean(size))
+        )
+      );
+
+      const normalizedColorIds = Array.from(
+        new Set(
+          colorIds.filter(
+            (colorId): colorId is number =>
+              Number.isFinite(colorId) && colorId > 0
+          )
+        )
+      );
+
+      const collectedColorNames = new Set<string>();
+      listing.colors?.forEach((color) => {
+        const name = color.name?.trim();
+        if (name) collectedColorNames.add(name);
+      });
+      listing.variants?.forEach((variant) => {
+        const name = variant.color?.name?.trim();
+        if (name) collectedColorNames.add(name);
+      });
+
       const fallbackImages =
         variantImages.length > 0
           ? []
@@ -97,13 +125,15 @@ export const useListingForm = ({ open, listing }: UseListingFormArgs) => {
         condition: listing.condition ?? "neuf",
         acceptOffers: Boolean(listing.acceptOffers ?? true),
         categoryId: listing.categoryId ?? null,
-        sizes,
-        colors: colorIds,
+        sizes: normalizedSizes,
+        colors: normalizedColorIds,
         images,
-        selectedColor: colorIds[0] ?? null,
+        selectedColor: normalizedColorIds[0] ?? null,
       });
+      setColorNames(Array.from(collectedColorNames.values()));
     } else {
       setValues(defaultValues);
+      setColorNames([]);
     }
   }, [listing, open]);
 
@@ -127,5 +157,6 @@ export const useListingForm = ({ open, listing }: UseListingFormArgs) => {
     resetForm,
     updateField,
     setValues,
+    colorNames,
   };
 };

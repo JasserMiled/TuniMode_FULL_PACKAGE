@@ -4,8 +4,20 @@ import { useEffect, useMemo, useState } from "react";
 import { listingsClient } from "@/src/services/listingsClient";
 import type { Color } from "@/src/models/Color";
 
-const normalizeSelection = (selected: string[], options: string[]) =>
-  selected.filter((value) => options.includes(value));
+const normalizeSelection = (selected: string[], options: string[]) => {
+  const optionMap = new Map(
+    options.map((option) => [option.trim().toLowerCase(), option])
+  );
+  const normalized: string[] = [];
+  selected.forEach((value) => {
+    const key = value.trim().toLowerCase();
+    const matched = optionMap.get(key);
+    if (matched && !normalized.includes(matched)) {
+      normalized.push(matched);
+    }
+  });
+  return normalized;
+};
 
 const normalizeColorSelection = (selected: number[], options: Color[]) =>
   selected.filter((value) => options.some((option) => option.id === value));
@@ -13,10 +25,26 @@ const normalizeColorSelection = (selected: number[], options: Color[]) =>
 const arraysEqual = <T>(left: T[], right: T[]) =>
   left.length === right.length && left.every((value, index) => Object.is(value, right[index]));
 
+const resolveColorsByName = (names: string[], options: Color[]) => {
+  if (names.length === 0 || options.length === 0) return [];
+  const optionMap = new Map(
+    options.map((option) => [option.name.trim().toLowerCase(), option.id])
+  );
+  const resolved: number[] = [];
+  names.forEach((name) => {
+    const id = optionMap.get(name.trim().toLowerCase());
+    if (id !== undefined && !resolved.includes(id)) {
+      resolved.push(id);
+    }
+  });
+  return resolved;
+};
+
 type UseListingLookupsArgs = {
   open: boolean;
   categoryId: number | null;
   colors: number[];
+  colorNames?: string[];
   sizes: string[];
   onColorsChange: (colors: number[]) => void;
   onSizesChange: (sizes: string[]) => void;
@@ -26,6 +54,7 @@ export const useListingLookups = ({
   open,
   categoryId,
   colors,
+  colorNames = [],
   sizes,
   onColorsChange,
   onSizesChange,
@@ -54,20 +83,28 @@ export const useListingLookups = ({
       .then((data) => {
         setColorOptions(data);
         const normalizedColors = normalizeColorSelection(colors, data);
-        if (!arraysEqual(colors, normalizedColors)) {
-          onColorsChange(normalizedColors);
+        const resolvedColors =
+          normalizedColors.length > 0
+            ? normalizedColors
+            : resolveColorsByName(colorNames, data);
+        if (!arraysEqual(colors, resolvedColors)) {
+          onColorsChange(resolvedColors);
         }
       })
       .catch(() => setColorsError("Impossible de charger les couleurs."))
       .finally(() => setColorsLoading(false));
-  }, [open, colorOptions.length, colors, onColorsChange]);
+  }, [open, colorOptions.length, colors, colorNames, onColorsChange]);
 
   useEffect(() => {
     if (!open || colorOptions.length === 0) return;
     const normalizedColors = normalizeColorSelection(colors, colorOptions);
-    if (arraysEqual(colors, normalizedColors)) return;
-    onColorsChange(normalizedColors);
-  }, [open, colors, colorOptions, onColorsChange]);
+    const resolvedColors =
+      normalizedColors.length > 0
+        ? normalizedColors
+        : resolveColorsByName(colorNames, colorOptions);
+    if (arraysEqual(colors, resolvedColors)) return;
+    onColorsChange(resolvedColors);
+  }, [open, colors, colorNames, colorOptions, onColorsChange]);
 
   /* -------------------- Sizes (FIXED) -------------------- */
 
