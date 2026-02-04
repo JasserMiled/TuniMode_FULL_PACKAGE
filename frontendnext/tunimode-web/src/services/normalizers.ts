@@ -339,7 +339,10 @@ export const normalizeListing = (listing: ListingLike): Listing => {
     sizes: listing.sizes ?? [],
     colors: normalizeListingColors(listing.colors),
     categoryId: parseOptionalNumber(
-      listing.categoryId ?? (listing as any).category_id
+      listing.categoryId ??
+        (listing as any).category_id ??
+        (listing as any).category?.id ??
+        (listing as any).category?.category_id
     ),
     deliveryAvailable:
       listing.deliveryAvailable ??
@@ -367,6 +370,7 @@ export const normalizeListing = (listing: ListingLike): Listing => {
     categoryName:
       listing.categoryName ??
       (listing as any).category_name ??
+      (listing as any).category?.name ??
       null,
     sellerName:
       listing.sellerName ??
