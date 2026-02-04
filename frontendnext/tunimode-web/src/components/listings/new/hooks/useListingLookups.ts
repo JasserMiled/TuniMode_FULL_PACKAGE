@@ -10,6 +10,9 @@ const normalizeSelection = (selected: string[], options: string[]) =>
 const normalizeColorSelection = (selected: number[], options: Color[]) =>
   selected.filter((value) => options.some((option) => option.id === value));
 
+const arraysEqual = <T>(left: T[], right: T[]) =>
+  left.length === right.length && left.every((value, index) => Object.is(value, right[index]));
+
 type UseListingLookupsArgs = {
   open: boolean;
   categoryId: number | null;
@@ -50,7 +53,10 @@ export const useListingLookups = ({
       .fetchColors()
       .then((data) => {
         setColorOptions(data);
-        onColorsChange(normalizeColorSelection(colors, data));
+        const normalizedColors = normalizeColorSelection(colors, data);
+        if (!arraysEqual(colors, normalizedColors)) {
+          onColorsChange(normalizedColors);
+        }
       })
       .catch(() => setColorsError("Impossible de charger les couleurs."))
       .finally(() => setColorsLoading(false));
@@ -58,7 +64,9 @@ export const useListingLookups = ({
 
   useEffect(() => {
     if (!open || colorOptions.length === 0) return;
-    onColorsChange(normalizeColorSelection(colors, colorOptions));
+    const normalizedColors = normalizeColorSelection(colors, colorOptions);
+    if (arraysEqual(colors, normalizedColors)) return;
+    onColorsChange(normalizedColors);
   }, [open, colors, colorOptions, onColorsChange]);
 
   /* -------------------- Sizes (FIXED) -------------------- */
@@ -88,7 +96,10 @@ export const useListingLookups = ({
         if (!active) return;
         setSizeOptions(list);
         setSizesLoadedCategoryId(categoryId);
-        onSizesChange(normalizeSelection(sizes, list));
+        const normalizedSizes = normalizeSelection(sizes, list);
+        if (!arraysEqual(sizes, normalizedSizes)) {
+          onSizesChange(normalizedSizes);
+        }
       })
       .catch(() => {
         if (!active) return;
@@ -109,7 +120,9 @@ export const useListingLookups = ({
   useEffect(() => {
     if (!open || !categoryId || sizesLoadedCategoryId !== categoryId) return;
     if (sizeOptions.length === 0) return;
-    onSizesChange(normalizeSelection(sizes, sizeOptions));
+    const normalizedSizes = normalizeSelection(sizes, sizeOptions);
+    if (arraysEqual(sizes, normalizedSizes)) return;
+    onSizesChange(normalizedSizes);
   }, [open, categoryId, sizesLoadedCategoryId, sizes, sizeOptions, onSizesChange]);
 
   /* -------------------- Memoized states -------------------- */
