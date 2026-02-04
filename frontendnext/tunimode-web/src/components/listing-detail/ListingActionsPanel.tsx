@@ -64,7 +64,15 @@ export default function ListingActionsPanel({
   }));
   const isVariantRequired = Boolean(listing.variants?.length);
   const hasValidVariant = !isVariantRequired || Boolean(selectedVariantId);
+  const isDeleted = listing.status === "deleted";
 
+console.log("DEBUG ListingActionsPanel", {
+  isOwner,
+  isSeller,
+  listingId: listing.id,
+  isDeleted: listing.isDeleted,
+  listing,
+});
   return (
     <>
       {actionError && <p className="text-red-600 text-sm">{actionError}</p>}
@@ -125,7 +133,7 @@ export default function ListingActionsPanel({
       )}
 
       {isOwner ? (
-        listing.isDeleted ? (
+        isDeleted ? (
           <div className="flex flex-col gap-3 mt-5">
             <Button
               size="md"
@@ -137,6 +145,15 @@ export default function ListingActionsPanel({
               "
             >
               Republier l'annonce
+            </Button>
+			            <Button
+              size="md"
+              variant="error"
+              onClick={onPermanentDelete}
+              disabled={isPermanentDeleting}
+              className="w-full py-3"
+            >
+              {isPermanentDeleting ? "Suppression..." : "Supprimer définitivement"}
             </Button>
           </div>
         ) : (
