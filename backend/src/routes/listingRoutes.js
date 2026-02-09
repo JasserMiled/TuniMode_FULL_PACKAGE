@@ -1037,11 +1037,13 @@ await db.query(
             "SELECT id, size, color_id FROM listing_variants WHERE listing_id = $1",
             [listingId]
           );
-          const variantIdSet = new Set(updatedVariantsRes.rows.map((variant) => variant.id));
+          const variantIdSet = new Set(
+            updatedVariantsRes.rows.map((variant) => String(variant.id))
+          );
           const variantIdByKey = new Map(
             updatedVariantsRes.rows.map((variant) => [
               buildVariantKey(variant.size, variant.color_id),
-              variant.id,
+              String(variant.id),
             ])
           );
           const tempVariantIdMap = new Map();
@@ -1051,7 +1053,7 @@ await db.query(
               buildVariantKey(variant.size, variant.color_id)
             );
             if (actualId) {
-              tempVariantIdMap.set(tempId, actualId);
+              tempVariantIdMap.set(String(tempId), actualId);
             }
           });
 
@@ -1061,7 +1063,7 @@ await db.query(
           const params = [
             listingId,
             ...images.flatMap((image, idx) => {
-              const candidateId = Number(image.variant_id);
+              const candidateId = String(image.variant_id);
               const resolvedVariantId = variantIdSet.has(candidateId)
                 ? candidateId
                 : tempVariantIdMap.get(candidateId);
