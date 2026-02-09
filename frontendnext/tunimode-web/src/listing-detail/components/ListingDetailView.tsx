@@ -130,9 +130,11 @@ export default function ListingDetailView({
               canShowOfferButton={permissions.canShowOfferButton}
               isDeleting={adminActions.isDeleting}
               isPermanentDeleting={adminActions.isPermanentDeleting}
+              isRepublishing={adminActions.isRepublishing}
               onEdit={adminActions.openEditModal}
               onDelete={adminActions.handleDeleteListing}
               onPermanentDelete={adminActions.openPermanentDeleteModal}
+              onRepublish={adminActions.handleRepublishListing}
               onOrder={orderFlow.openOrderModal}
               onOffer={offerFlow.openOfferModal}
               actionError={actionError}
