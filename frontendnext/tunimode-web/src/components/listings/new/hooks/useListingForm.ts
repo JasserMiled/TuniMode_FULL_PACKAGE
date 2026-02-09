@@ -38,15 +38,24 @@ export const useListingForm = ({ open, listing }: UseListingFormArgs) => {
       >();
       const variantColorIds = new Set<number>();
       const variantSizes = new Set<string>();
+listing.variants?.forEach((variant) => {
+  console.log("DEBUG VARIANT SIZE", variant.size, typeof variant.size);
+});
+
 
       listing.variants?.forEach((variant) => {
         const colorKey = variant.color?.id ?? null;
         if (colorKey !== null) {
           variantColorIds.add(colorKey);
         }
-        if (variant.size) {
-          variantSizes.add(variant.size);
-        }
+const size =
+  typeof variant.size === "string"
+    ? variant.size
+    : variant.size?.value ?? variant.size?.name;
+
+if (size) {
+  variantSizes.add(size);
+}
 
         const bucket =
           imagesByColor.get(colorKey) ?? { urls: new Set<string>(), list: [] };

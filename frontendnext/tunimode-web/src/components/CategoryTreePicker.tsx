@@ -33,20 +33,7 @@ export default function CategoryTreePicker({
     listingsClient.fetchCategoryTree().then(setCategories);
   }, [categories.length]);
 
-  const findCategoryPath = (
-    nodes: Category[],
-    targetId: number,
-    trail: Category[] = []
-  ): Category[] | null => {
-    for (const node of nodes) {
-      if (node.id === targetId) return [...trail, node];
-      if (node.children?.length) {
-        const found = findCategoryPath(node.children, targetId, [...trail, node]);
-        if (found) return found;
-      }
-    }
-    return null;
-  };
+const findCategoryPath = ( nodes: Category[], targetId: number, trail: Category[] = [] ): Category[] | null => { for (const node of nodes) { if (Number(node.id) === Number(targetId)) { return [...trail, node]; } if (node.children?.length) { const found = findCategoryPath(node.children, targetId, [...trail, node]); if (found) return found; } } return null; };
 
   // sync breadcrumb depuis value
   useEffect(() => {

@@ -15,7 +15,11 @@ export default function SizesSection({
   error,
   onToggleSize,
 }: SizesSectionProps) {
+	console.log("DEBUG sizes", sizes);
+console.log("DEBUG sizeOptions", sizeOptions);
+
   return (
+  
     <div className="space-y-2">
       <label className="text-sm font-medium text-neutral-700">Tailles</label>
 

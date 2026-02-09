@@ -40,6 +40,7 @@ export const useSubmitListing = ({ listing, onSuccess }: UseSubmitListingArgs) =
         values.sizes,
         values.colors
       );
+	  
       const payload = normalizePayload(values, variants);
 
       const ok =

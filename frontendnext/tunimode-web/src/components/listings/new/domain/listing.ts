@@ -98,11 +98,11 @@ const normalizeImagesByColor = (
     const colorImages = (imagesByColor.get(colorKey) ?? []).sort(
       (a, b) => a.sort_order - b.sort_order
     );
-    return colorImages.map((image) => ({
-      url: image.url,
-      variant_id: variant.id,
-      sort_order: image.sort_order,
-    }));
+return colorImages.map((image) => ({
+  url: image.url,
+  variant_id: variant.isTemp ? null : variant.id,
+  sort_order: image.sort_order,
+}));
   });
 };
 

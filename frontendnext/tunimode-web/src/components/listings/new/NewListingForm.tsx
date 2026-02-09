@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import type { Listing } from "@/src/models/Listing";
 import { useAuth } from "@/src/context/AuthContext";
 import { useListingForm } from "@/src/components/listings/new/hooks/useListingForm";
@@ -38,6 +38,16 @@ export default function NewListingForm({
 }: NewListingFormProps) {
   const { user } = useAuth();
   const { values, resetForm, updateField, colorNames } = useListingForm({ open, listing });
+  const handleSizesChange = useCallback(
+  (sizes: string[]) => {
+    // En mode édition: si on a déjà des tailles (venues du listing), ne pas les écraser
+    if (isEditMode && values.sizes.length > 0) return;
+
+    updateField("sizes", sizes);
+  },
+  [isEditMode, updateField, values.sizes]
+);
+
   const { colorOptions, sizeOptions, loading, errors } = useListingLookups({
     open,
     categoryId: values.categoryId,
@@ -45,7 +55,7 @@ export default function NewListingForm({
     colorNames,
     sizes: values.sizes,
     onColorsChange: (colors) => updateField("colors", colors),
-    onSizesChange: (sizes) => updateField("sizes", sizes),
+onSizesChange: handleSizesChange,
   });
   const { hasFulfillmentConfig, configurationError, setConfigurationError, clearConfigurationError } =
     useListingFulfillmentGuard({ user });
@@ -93,7 +103,9 @@ export default function NewListingForm({
     clearStatus,
     setConfigurationError,
   });
-
+useEffect(() => {
+  console.log("FORM VALUES", values);
+}, [values]);
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {!hasFulfillmentConfig && (

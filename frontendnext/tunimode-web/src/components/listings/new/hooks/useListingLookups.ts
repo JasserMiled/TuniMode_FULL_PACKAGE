@@ -115,7 +115,6 @@ export const useListingLookups = ({
     if (!categoryId) {
       setSizeOptions([]);
       setSizesLoadedCategoryId(null);
-      onSizesChange([]);
       return;
     }
 
@@ -134,17 +133,19 @@ export const useListingLookups = ({
         setSizeOptions(list);
         setSizesLoadedCategoryId(categoryId);
         const normalizedSizes = normalizeSelection(sizes, list);
-        if (!arraysEqual(sizes, normalizedSizes)) {
-          onSizesChange(normalizedSizes);
-        }
+if (sizes.length > 0) {
+  const normalizedSizes = normalizeSelection(sizes, list);
+  if (!arraysEqual(sizes, normalizedSizes)) {
+    onSizesChange(normalizedSizes);
+  }
+}
+
       })
-      .catch(() => {
-        if (!active) return;
-        setSizesError("Impossible de charger les tailles.");
-        setSizeOptions([]);
-        setSizesLoadedCategoryId(categoryId);
-        onSizesChange([]);
-      })
+.catch(() => {
+  setSizesError("Impossible de charger les tailles.");
+  setSizeOptions([]);
+  setSizesLoadedCategoryId(categoryId);
+})
       .finally(() => {
         if (active) setSizesLoading(false);
       });
