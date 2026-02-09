@@ -71,6 +71,30 @@ export const useListingAdminActions = ({
     },
   });
 
+  const republishListingMutation = useMutation({
+    mutationFn: async () => {
+      if (!listing) return false;
+      return listingsClient.updateListing({ id: listing.id, status: "active" });
+    },
+    onSuccess: (ok) => {
+      if (!ok) {
+        setErrorMessage("Republication impossible pour le moment.");
+        return;
+      }
+      if (listing) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.listing(listing.id) });
+      }
+      void queryClient.invalidateQueries({ queryKey: queryKeys.listings(undefined) });
+    },
+    onError: (error) => {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Republication impossible pour le moment."
+      );
+    },
+  });
+
   const handleDeleteListing = () => {
     if (!listing || !isOwner) return;
     const confirmed = window.confirm(
@@ -88,6 +112,12 @@ export const useListingAdminActions = ({
     deleteListingPermanentlyMutation.mutate();
   };
 
+  const handleRepublishListing = () => {
+    if (!listing || !isOwner) return;
+    setErrorMessage(null);
+    republishListingMutation.mutate();
+  };
+
   return {
     isEditModalOpen,
     openEditModal: () => setIsEditModalOpen(true),
@@ -99,6 +129,8 @@ export const useListingAdminActions = ({
     handlePermanentDeleteListing,
     isDeleting: deleteListingMutation.isPending,
     isPermanentDeleting: deleteListingPermanentlyMutation.isPending,
+    isRepublishing: republishListingMutation.isPending,
+    handleRepublishListing,
     errorMessage,
     clearError: () => setErrorMessage(null),
   };

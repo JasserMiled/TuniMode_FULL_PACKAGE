@@ -17,9 +17,11 @@ export type ListingActionsPanelProps = {
   canShowOfferButton: boolean;
   isDeleting: boolean;
   isPermanentDeleting: boolean;
+  isRepublishing: boolean;
   onEdit: () => void;
   onDelete: () => void;
   onPermanentDelete: () => void;
+  onRepublish: () => void;
   onOrder: () => void;
   onOffer: () => void;
   actionError: string | null;
@@ -41,9 +43,11 @@ export default function ListingActionsPanel({
   canShowOfferButton,
   isDeleting,
   isPermanentDeleting,
+  isRepublishing,
   onEdit,
   onDelete,
   onPermanentDelete,
+  onRepublish,
   onOrder,
   onOffer,
   actionError,
@@ -129,16 +133,17 @@ export default function ListingActionsPanel({
           <div className="flex flex-col gap-3 mt-5">
             <Button
               size="md"
-              onClick={onEdit}
+              onClick={onRepublish}
+              disabled={isRepublishing}
               className="
                 w-full py-3
                 !bg-[#660033] hover:!bg-[#520026]
                 !text-white
               "
             >
-              Republier l'annonce
+              {isRepublishing ? "Republication..." : "Republier l'annonce"}
             </Button>
-			            <Button
+            <Button
               size="md"
               variant="error"
               onClick={onPermanentDelete}
